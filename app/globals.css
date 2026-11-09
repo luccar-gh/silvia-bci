@@ -1,0 +1,254 @@
+@import "tailwindcss";
+@import "lenis/dist/lenis.css";
+
+/* ─────────────────────────────────────────────────────────────
+   SILVIA design tokens (SILVIA_LANDING.md §6). Neural Blue only.
+   ───────────────────────────────────────────────────────────── */
+@theme {
+  --color-void: #000000;
+  --color-carbon: #05070d;
+  --color-surface: #0f172a;
+  --color-raised: #1e293b;
+  --color-divider: #334155;
+  --color-dim: #64748b;
+  --color-muted: #94a3b8;
+  --color-soft: #cbd5e1;
+  --color-bone: #f1f5f9;
+  --color-deep: #0b2a80;
+  --color-neural: #2563eb;
+  --color-pulse: #60a5fa;
+  --color-glow: #8ae4fb;
+  --color-core: #eaf6ff;
+  --color-hair: rgb(241 245 249 / 0.06);
+  --color-rule: rgb(241 245 249 / 0.12);
+
+  --ease-expo: cubic-bezier(0.16, 1, 0.3, 1);
+  --ease-quart: cubic-bezier(0.76, 0, 0.24, 1);
+}
+
+@theme inline {
+  --font-display: var(--font-switzer), "Arial Black", sans-serif;
+  --font-heavy: var(--font-switzer-heavy), "Arial Black", sans-serif;
+  --font-sans: var(--font-geist-sans), ui-sans-serif, system-ui, sans-serif;
+  --font-mono: var(--font-geist-mono), ui-monospace, monospace;
+}
+
+/* Typography scale */
+@utility display-xxl {
+  font-family: var(--font-heavy);
+  font-weight: 900;
+  font-size: clamp(2.75rem, 13vw, 15rem);
+  line-height: 0.82;
+  letter-spacing: -0.05em;
+  text-transform: uppercase;
+}
+@utility display-xl {
+  font-family: var(--font-display);
+  font-weight: 800;
+  font-size: clamp(2.5rem, 8.4vw, 10rem);
+  line-height: 0.86;
+  letter-spacing: -0.045em;
+  text-transform: uppercase;
+}
+@utility display-l {
+  font-family: var(--font-display);
+  font-weight: 800;
+  font-size: clamp(1.9rem, 4.8vw, 4.75rem);
+  line-height: 0.9;
+  letter-spacing: -0.035em;
+  text-transform: uppercase;
+}
+@utility display-m {
+  font-family: var(--font-display);
+  font-weight: 700;
+  font-size: clamp(1.4rem, 2.4vw, 2.4rem);
+  line-height: 1;
+  letter-spacing: -0.02em;
+}
+@utility mono-label {
+  font-family: var(--font-mono);
+  font-weight: 500;
+  font-size: 12px;
+  @media (width >= 48rem) {
+    font-size: 11px;
+  }
+  line-height: 1.45;
+  letter-spacing: 0.12em;
+  text-transform: uppercase;
+}
+@utility mono-data {
+  font-family: var(--font-mono);
+  font-size: 13px;
+  line-height: 20px;
+  font-variant-numeric: tabular-nums;
+}
+@utility outline-num {
+  -webkit-text-stroke: 1px rgb(241 245 249 / 0.28);
+  color: transparent;
+}
+
+/* Base */
+html {
+  background: var(--color-void);
+  color-scheme: dark;
+  scrollbar-width: thin;
+  scrollbar-color: var(--color-divider) transparent;
+}
+body {
+  background: var(--color-void);
+  color: var(--color-soft);
+  font-family: var(--font-sans);
+  -webkit-font-smoothing: antialiased;
+  text-rendering: optimizeLegibility;
+}
+::selection {
+  background: var(--color-neural);
+  color: #fff;
+}
+:focus-visible {
+  outline: 2px solid var(--color-pulse);
+  outline-offset: 3px;
+}
+
+/* Custom cursor hides the system pointer (fine pointers only, set by <Cursor />) */
+html.has-cursor body,
+html.has-cursor a,
+html.has-cursor button,
+html.has-cursor [role="switch"],
+html.has-cursor label {
+  cursor: none;
+}
+html.has-cursor input,
+html.has-cursor textarea {
+  cursor: text;
+}
+html.booted .preloader {
+  display: none;
+}
+
+/* Marquee */
+@keyframes marquee-left {
+  to { transform: translate3d(-50%, 0, 0); }
+}
+@keyframes marquee-right {
+  from { transform: translate3d(-50%, 0, 0); }
+  to { transform: translate3d(0, 0, 0); }
+}
+@keyframes blink {
+  50% { opacity: 0; }
+}
+@keyframes soft-pulse {
+  0%, 100% { opacity: 1; box-shadow: 0 0 0 0 rgb(96 165 250 / 0.6); }
+  50% { opacity: 0.55; box-shadow: 0 0 0 4px rgb(96 165 250 / 0); }
+}
+.animate-blink { animation: blink 1s steps(1) infinite; }
+.animate-soft-pulse { animation: soft-pulse 2s ease-in-out infinite; }
+
+@media (prefers-reduced-motion: reduce) {
+  *, *::before, *::after {
+    animation-duration: 0.001ms !important;
+    animation-iteration-count: 1 !important;
+    transition-duration: 0.001ms !important;
+    scroll-behavior: auto !important;
+  }
+}
+
+/* ─────────────────────────────────────────────────────────────
+   PITCH (made to be printed) and print
+   ───────────────────────────────────────────────────────────── */
+/* PITCH is static on screen too: what you see is what prints */
+html[data-mode="pitch"] main *,
+html[data-mode="pitch"] main *::before,
+html[data-mode="pitch"] main *::after {
+  animation: none !important;
+}
+
+@media print {
+  @page {
+    margin: 0;
+  }
+  html,
+  body {
+    background: var(--color-void) !important;
+    -webkit-print-color-adjust: exact;
+    print-color-adjust: exact;
+  }
+  *,
+  *::before,
+  *::after {
+    animation: none !important;
+    transition: none !important;
+  }
+  /* never split a card, a row or a screen across two sheets */
+  .print-keep {
+    break-inside: avoid;
+  }
+}
+
+/* ─────────────────────────────────────────────────────────────
+   A3 poster (app/poster): two 1600 × 2260 px sheets → 297 × 420 mm
+   ───────────────────────────────────────────────────────────── */
+/* a named page: only the poster's sheets print on A3 portrait */
+@page poster {
+  size: A3 portrait;
+  margin: 0;
+}
+@media print {
+  .poster-screen {
+    padding: 0 !important;
+    gap: 0 !important;
+    background: var(--color-void) !important;
+  }
+  .poster-root {
+    /* 1600 px → 297 mm (1122.5 CSS px at 96 dpi) */
+    zoom: 0.70157 !important;
+    gap: 0 !important;
+  }
+  .poster-sheet {
+    page: poster;
+    break-after: page;
+    break-inside: avoid;
+  }
+  .poster-sheet:last-child {
+    break-after: auto;
+  }
+}
+
+/* ─────────────────────────────────────────────────────────────
+   PITCH is light (the landing in ?mode=pitch and the A3 poster):
+   the same tokens, redefined for paper-white. Plain and Technical stay dark.
+   ───────────────────────────────────────────────────────────── */
+html[data-mode="pitch"],
+.theme-light {
+  --color-void: #ffffff;
+  --color-carbon: #f3f5f9;
+  --color-surface: #ffffff;
+  --color-raised: #e2e7ef;
+  --color-divider: #c9d1dd;
+  --color-dim: #8a97aa;
+  --color-muted: #56667d;
+  --color-soft: #2a384d;
+  --color-bone: #0a1222;
+  --color-deep: #0b2a80;
+  --color-neural: #2563eb;
+  --color-pulse: #1d4ed8;
+  --color-glow: #0e7490;
+  --color-core: #0b2a80;
+  --color-hair: rgb(10 18 34 / 0.06);
+  --color-rule: rgb(10 18 34 / 0.13);
+  color-scheme: light;
+}
+html[data-mode="pitch"] .outline-num,
+.theme-light .outline-num {
+  -webkit-text-stroke-color: rgb(10 18 34 / 0.22);
+}
+/* the live particle layer draws light on dark (additive): on white it is inverted into ink-blue, kept soft behind the type */
+html[data-mode="pitch"] .cortex-layer canvas {
+  filter: invert(1) hue-rotate(180deg) saturate(1.4);
+  opacity: 0.62;
+}
+/* the poster's page around and behind the sheets is white too (screen and paper) */
+html:has(.poster-screen.theme-light),
+html:has(.poster-screen.theme-light) body {
+  background: #ffffff !important;
+}
