@@ -2,7 +2,6 @@
 
 import type { ReactNode } from "react";
 import type { Lines } from "@/content/copy";
-import { resolveLines, useMode } from "@/lib/mode";
 import { Accent, LineReveal } from "./LineReveal";
 
 /** `"*between* the brain"` → <Accent>between</Accent> the brain */
@@ -12,7 +11,7 @@ function parse(line: string): ReactNode {
   return parts.map((p, i) => (i % 2 ? <Accent key={i}>{p}</Accent> : p));
 }
 
-/** A mode-aware giant title: PITCH has its own, literal wording. */
+/** A giant title; `*word*` becomes the blue italic accent. */
 export function Title({
   lines,
   id,
@@ -24,13 +23,12 @@ export function Title({
   className?: string;
   dimLast?: boolean;
 }) {
-  const { mode } = useMode();
   return (
     <LineReveal
       id={id}
       className={className}
       dimLast={dimLast}
-      lines={resolveLines(lines, mode).map(parse)}
+      lines={lines.map(parse)}
     />
   );
 }

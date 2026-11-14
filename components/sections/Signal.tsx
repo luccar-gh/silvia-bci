@@ -1,6 +1,7 @@
 "use client";
 
 import { m } from "motion/react";
+import { useMode } from "@/lib/mode";
 import { useStill } from "@/lib/use-still";
 import { useState } from "react";
 import { signal } from "@/content/copy";
@@ -84,13 +85,14 @@ function Gripper() {
 const VISUALS = [HeadsetDots, NoiseToSquare, Gripper];
 
 function Glossary() {
+  const { mode } = useMode();
   const [active, setActive] = useState<string | null>(null);
   const current = signal.glossary.find((g) => g.term === active);
   return (
     <div className="flex flex-col gap-3">
       <Swap v={signal.glossaryLabel} className="mono-label text-muted" />
       <ul className="flex flex-wrap gap-2">
-        {signal.glossary.map((g) => (
+        {signal.glossary.filter((g) => !g.only || g.only === mode).map((g) => (
           <li key={g.term}>
             <button
               type="button"

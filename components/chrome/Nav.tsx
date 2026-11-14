@@ -2,11 +2,12 @@
 
 import { AnimatePresence, m } from "motion/react";
 import { useEffect, useState } from "react";
-import { nav } from "@/content/copy";
+import { POSTER_PDF, nav } from "@/content/copy";
 import { track } from "@/lib/analytics";
-import { useMode } from "@/lib/mode";
+import { resolve, useMode } from "@/lib/mode";
 import { Button } from "@/components/ui/primitives";
 import { ModeSwitch } from "./ModeSwitch";
+import { ThemeToggle } from "./ThemeToggle";
 
 export function Wordmark({ className = "" }: { className?: string }) {
   return (
@@ -16,10 +17,20 @@ export function Wordmark({ className = "" }: { className?: string }) {
   );
 }
 
+/** an arrow into a tray: the poster download, where there's only room for an icon */
+function DownloadIcon() {
+  return (
+    <svg viewBox="0 0 24 24" className="h-4 w-4" fill="none" stroke="currentColor" strokeWidth="1.6" strokeLinecap="round" strokeLinejoin="round" aria-hidden="true">
+      <path d="M12 4v11M7.5 10.5 12 15l4.5-4.5M5 19h14" />
+    </svg>
+  );
+}
+
 export function Nav() {
   const [scrolled, setScrolled] = useState(false);
   const [open, setOpen] = useState(false);
-  const links = useMode().mode === "pitch" ? nav.pitchLinks : nav.links;
+  const { mode } = useMode();
+  const links = nav.links;
 
   useEffect(() => {
     const onScroll = () => setScrolled(window.scrollY > 80);
@@ -57,11 +68,12 @@ export function Nav() {
             <Wordmark />
           </a>
           <nav aria-label="Primary" className="hidden lg:block print:hidden">
-            <ul className="flex items-center gap-8">
+            {/* 1024–1279 px: tighter, so the five links and the buttons share one row */}
+            <ul className="flex items-center gap-5 xl:gap-8">
               {links.map((l) => (
                 <li key={l.href}>
-                  <a href={l.href} data-cursor="open" className="mono-label text-muted transition-colors hover:text-bone">
-                    {l.label}
+                  <a href={l.href} data-cursor="open" className="mono-label whitespace-nowrap text-muted transition-colors hover:text-bone">
+                    {resolve(l.label, mode)}
                   </a>
                 </li>
               ))}
@@ -69,12 +81,47 @@ export function Nav() {
           </nav>
           <div className="hidden items-center gap-3 md:flex print:hidden">
             <ModeSwitch />
-            <Button href="#open-channel" size="sm" onClick={() => track("cta_click", { place: "nav" })}>
-              {nav.cta}
-            </Button>
+            <ThemeToggle />
+            {/* the poster: a labelled button on laptops (1280 px and up); below that the bar only has room for an icon */}
+            <span className="hidden xl:flex">
+              <Button
+                href={POSTER_PDF}
+                download
+                size="sm"
+                variant="secondary"
+                arrow="↓"
+                title={nav.posterHint}
+                onClick={() => track("poster_download", { place: "nav" })}
+              >
+                {nav.poster}
+              </Button>
+            </span>
+            <a
+              href={POSTER_PDF}
+              download
+              aria-label={nav.posterHint}
+              title={nav.posterHint}
+              data-cursor="open"
+              onClick={() => track("poster_download", { place: "nav" })}
+              className="inline-flex h-10 w-10 shrink-0 items-center justify-center border border-rule bg-void/60 text-muted transition-colors hover:text-bone xl:hidden"
+            >
+              <DownloadIcon />
+            </a>
+            {/* the main call to action: the prototype; below 1024 px (where it can't be used) the "Try the prototype" block */}
+            <span className="hidden lg:flex">
+              <Button href="/prototype" size="sm" arrow="→" onClick={() => track("proto_open", { place: "nav" })}>
+                {nav.cta}
+              </Button>
+            </span>
+            <span className="flex lg:hidden">
+              <Button href="#try" size="sm" arrow="↓" onClick={() => track("cta_click", { place: "nav", to: "try" })}>
+                {nav.cta}
+              </Button>
+            </span>
           </div>
           <div className="flex items-center gap-2 md:hidden print:hidden">
             <ModeSwitch compact className="h-10" />
+            <ThemeToggle />
             <button
               type="button"
               className="mono-label h-10 shrink-0 whitespace-nowrap border border-rule px-3 text-bone"
@@ -103,7 +150,7 @@ export function Nav() {
                 <li key={l.href} className="border-b border-rule pb-2">
                   <a href={l.href} onClick={() => setOpen(false)} className="display-l flex items-baseline gap-3 text-bone">
                     <span className="mono-label text-muted">0{i + 1}</span>
-                    {l.label}
+                    {resolve(l.label, mode)}
                   </a>
                 </li>
               ))}
@@ -111,10 +158,24 @@ export function Nav() {
             <div className="flex flex-col gap-4">
               <ModeSwitch className="self-start" />
               <Button
-                href="#open-channel"
+                href={POSTER_PDF}
+                download
+                variant="secondary"
+                arrow="↓"
                 onClick={() => {
                   setOpen(false);
-                  track("cta_click", { place: "menu" });
+                  track("poster_download", { place: "menu" });
+                }}
+              >
+                {nav.poster}
+              </Button>
+              {/* phones can't use the prototype: the main button goes to the "Try the prototype" block (copy the link) */}
+              <Button
+                href="#try"
+                arrow="↓"
+                onClick={() => {
+                  setOpen(false);
+                  track("cta_click", { place: "menu", to: "try" });
                 }}
               >
                 {nav.cta}

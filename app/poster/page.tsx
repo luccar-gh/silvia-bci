@@ -7,7 +7,7 @@ export const metadata: Metadata = {
   robots: { index: false, follow: false },
 };
 
-/** The PITCH story as an A3 poster on two sheets. Print it with `npm run poster:pdf`. */
+/** The pitch as an A3 poster on one sheet. Print it with `npm run poster:pdf`. */
 export default function PosterPage() {
   return <Poster qr={liveQr()} />;
 }

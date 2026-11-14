@@ -1,8 +1,9 @@
 /**
- * Prints the A3 poster (app/poster: the PITCH story on two sheets) to a PDF
- * ready for paper: A3 portrait, no margins, dark background and particles kept.
+ * Prints the A3 poster (app/poster: the pitch on one light sheet) to a PDF
+ * ready for paper: A3 portrait, no margins, background and particles kept.
+ * It's saved in public/, so the landing's "Download the poster" serves this file.
  *
- *   npm run poster:pdf                      # dev server on :3000 → ./silvia-poster-a3.pdf
+ *   npm run poster:pdf                      # dev server on :3000 → public/silvia-poster-a3.pdf
  *   npm run poster:pdf -- <url> <out.pdf>   # e.g. the production URL
  *
  * The page sets its own A3 size and scale in CSS (globals.css, "A3 poster"),
@@ -13,9 +14,10 @@ import { spawn } from "node:child_process";
 import { mkdtemp, rm, writeFile } from "node:fs/promises";
 import { tmpdir } from "node:os";
 import { join, resolve } from "node:path";
+import { ANALYTICS } from "./lib/chrome.mjs";
 
 const base = process.argv[2] ?? "http://localhost:3000/";
-const out = resolve(process.argv[3] ?? "silvia-poster-a3.pdf");
+const out = resolve(process.argv[3] ?? "public/silvia-poster-a3.pdf");
 const CHROME = process.env.CHROME_PATH ?? "/Applications/Google Chrome.app/Contents/MacOS/Google Chrome";
 
 const url = new URL("/poster", base);
@@ -69,6 +71,8 @@ try {
   const { targetId } = await send("Target.createTarget", { url: "about:blank" });
   const { sessionId } = await send("Target.attachToTarget", { targetId, flatten: true });
   await send("Page.enable", {}, sessionId);
+  await send("Network.enable", {}, sessionId);
+  await send("Network.setBlockedURLs", { urls: ANALYTICS }, sessionId);
   // about the CSS width of an A3 sheet, so the app screens' breakpoints match paper
   await send("Emulation.setDeviceMetricsOverride", { width: 1123, height: 1588, deviceScaleFactor: 2, mobile: false }, sessionId);
 
@@ -76,7 +80,7 @@ try {
   await send("Page.navigate", { url: url.toString() }, sessionId);
   await loaded;
 
-  // hydration, fonts, every particle still, and the app screens' first canvas frames
+  // hydration, fonts, every particle still and every image
   const { result } = await send(
     "Runtime.evaluate",
     {
@@ -87,7 +91,9 @@ try {
         const check = () => {
           const stills = document.querySelectorAll("canvas[data-still]");
           const pending = document.querySelectorAll("canvas[data-still]:not([data-drawn])").length;
-          if ((stills.length && !pending) || Date.now() - t0 > 30000)
+          // the prototype screenshots, too
+          const images = [...document.images].every((i) => i.complete && i.naturalWidth > 0);
+          if ((stills.length && !pending && images) || Date.now() - t0 > 30000)
             document.fonts.ready.then(() => setTimeout(() => ok({ stills: stills.length, pending }), 1500));
           else setTimeout(check, 150);
         };

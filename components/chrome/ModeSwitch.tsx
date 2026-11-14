@@ -3,7 +3,7 @@
 import { modeSwitch } from "@/content/copy";
 import { MODES, useMode } from "@/lib/mode";
 
-/** PLAIN · TECHNICAL · PITCH: rewrites the page for everyone, for engineers, or as a 3-minute pitch. */
+/** PLAIN · TECHNICAL: rewrites the page for everyone, or for developers. */
 export function ModeSwitch({ className = "", compact = false }: { className?: string; compact?: boolean }) {
   const { mode, setMode } = useMode();
   return (

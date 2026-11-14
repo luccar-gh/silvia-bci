@@ -3,6 +3,7 @@ import { Geist, Geist_Mono } from "next/font/google";
 import localFont from "next/font/local";
 import { Analytics } from "@vercel/analytics/next";
 import { Providers } from "@/components/chrome/Providers";
+import { THEME_SCRIPT } from "@/lib/theme-script";
 import "./globals.css";
 
 const geistSans = Geist({ variable: "--font-geist-sans", subsets: ["latin"] });
@@ -54,10 +55,10 @@ export default function RootLayout({ children }: LayoutProps<"/">) {
       suppressHydrationWarning
     >
       <head>
-        {/* returning visitors skip the preloader before first paint */}
+        {/* before first paint: returning visitors skip the preloader, and a light-mode choice applies at once */}
         <script
           dangerouslySetInnerHTML={{
-            __html: "try{if(sessionStorage.getItem('silvia-booted'))document.documentElement.classList.add('booted')}catch(e){}",
+            __html: `try{if(sessionStorage.getItem('silvia-booted'))document.documentElement.classList.add('booted')}catch(e){}${THEME_SCRIPT}`,
           }}
         />
       </head>

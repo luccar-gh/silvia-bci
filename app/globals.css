@@ -1,6 +1,9 @@
 @import "tailwindcss";
 @import "lenis/dist/lenis.css";
 
+/* short laptop screens (the prototype compacts its spacing so a step fits without scrolling) */
+@custom-variant short (@media (max-height: 860px));
+
 /* ─────────────────────────────────────────────────────────────
    SILVIA design tokens (SILVIA_LANDING.md §6). Neural Blue only.
    ───────────────────────────────────────────────────────────── */
@@ -21,6 +24,11 @@
   --color-core: #eaf6ff;
   --color-hair: rgb(241 245 249 / 0.06);
   --color-rule: rgb(241 245 249 / 0.12);
+  /* status colours: the prototype app only (sensor contact, warnings, errors) */
+  --color-warn: #fbbf24;
+  --color-bad: #f87171;
+  /* safety controls (Pause, the confidence gate): the story map's pink */
+  --color-safety: #f472b6;
 
   --ease-expo: cubic-bezier(0.16, 1, 0.3, 1);
   --ease-quart: cubic-bezier(0.76, 0, 0.24, 1);
@@ -154,15 +162,8 @@ html.booted .preloader {
 }
 
 /* ─────────────────────────────────────────────────────────────
-   PITCH (made to be printed) and print
+   Print
    ───────────────────────────────────────────────────────────── */
-/* PITCH is static on screen too: what you see is what prints */
-html[data-mode="pitch"] main *,
-html[data-mode="pitch"] main *::before,
-html[data-mode="pitch"] main *::after {
-  animation: none !important;
-}
-
 @media print {
   @page {
     margin: 0;
@@ -215,17 +216,18 @@ html[data-mode="pitch"] main *::after {
 }
 
 /* ─────────────────────────────────────────────────────────────
-   PITCH is light (the landing in ?mode=pitch and the A3 poster):
-   the same tokens, redefined for paper-white. Plain and Technical stay dark.
+   Light: the same tokens, redefined for paper-white. The A3 poster is always
+   light (.theme-light); the landing's light mode sets html[data-theme="light"].
    ───────────────────────────────────────────────────────────── */
-html[data-mode="pitch"],
+html[data-theme="light"],
 .theme-light {
   --color-void: #ffffff;
   --color-carbon: #f3f5f9;
   --color-surface: #ffffff;
   --color-raised: #e2e7ef;
   --color-divider: #c9d1dd;
-  --color-dim: #8a97aa;
+  /* the faint last line of big titles: ≥ 3:1 on white (large text) */
+  --color-dim: #7b889c;
   --color-muted: #56667d;
   --color-soft: #2a384d;
   --color-bone: #0a1222;
@@ -236,19 +238,114 @@ html[data-mode="pitch"],
   --color-core: #0b2a80;
   --color-hair: rgb(10 18 34 / 0.06);
   --color-rule: rgb(10 18 34 / 0.13);
+  /* status colours one step darker, so they read as text on white */
+  --color-warn: #b45309;
+  --color-bad: #c81e1e;
+  --color-safety: #be185d;
   color-scheme: light;
 }
-html[data-mode="pitch"] .outline-num,
+html[data-theme="light"] .outline-num,
 .theme-light .outline-num {
   -webkit-text-stroke-color: rgb(10 18 34 / 0.22);
 }
 /* the live particle layer draws light on dark (additive): on white it is inverted into ink-blue, kept soft behind the type */
-html[data-mode="pitch"] .cortex-layer canvas {
-  filter: invert(1) hue-rotate(180deg) saturate(1.4);
-  opacity: 0.62;
+html[data-theme="light"] .cortex-layer canvas {
+  filter: invert(1) hue-rotate(180deg) saturate(2.2) brightness(0.92);
+  opacity: 0.8;
+}
+/* images in both themes (the prototype screenshots): only the page's own one shows, and a hidden lazy image never loads */
+html[data-theme="light"] .only-dark,
+html:not([data-theme="light"]) .only-light {
+  display: none;
 }
 /* the poster's page around and behind the sheets is white too (screen and paper) */
 html:has(.poster-screen.theme-light),
 html:has(.poster-screen.theme-light) body {
   background: #ffffff !important;
+}
+
+/* ─────────────────────────────────────────────────────────────
+   Prototype (app/prototype): the app's own colours, dark and light.
+   Small text in the app needs WCAG AA (≥ 4.5:1) on every surface;
+   scripts/contrast.mjs checks both themes.
+   ───────────────────────────────────────────────────────────── */
+.theme-app {
+  --color-void: #000000;
+  --color-carbon: #05070d;
+  --color-surface: #0f172a;
+  --color-raised: #1e293b;
+  --color-divider: #334155;
+  /* one step lighter than the landing's dim */
+  --color-dim: #7c8aa0;
+  --color-muted: #94a3b8;
+  --color-soft: #cbd5e1;
+  --color-bone: #f1f5f9;
+  --color-deep: #0b2a80;
+  --color-neural: #2563eb;
+  --color-pulse: #60a5fa;
+  --color-glow: #8ae4fb;
+  --color-core: #eaf6ff;
+  --color-hair: rgb(241 245 249 / 0.06);
+  --color-rule: rgb(241 245 249 / 0.12);
+  color-scheme: dark;
+}
+/* light: a grey canvas, white cards and bars, deep-blue accents */
+html[data-theme="light"] .theme-app {
+  --color-void: #ffffff;
+  --color-carbon: #f3f5f9;
+  --color-surface: #ffffff;
+  --color-raised: #e4e9f0;
+  --color-divider: #c4cdd9;
+  --color-dim: #5b6a7f;
+  --color-muted: #4a596e;
+  --color-soft: #263445;
+  --color-bone: #0a1222;
+  --color-deep: #0b2a80;
+  --color-neural: #2563eb;
+  --color-pulse: #1d4ed8;
+  --color-glow: #0e7490;
+  --color-core: #0b2a80;
+  --color-hair: rgb(10 18 34 / 0.06);
+  --color-rule: rgb(10 18 34 / 0.12);
+  color-scheme: light;
+}
+html:has(.proto-root),
+html:has(.proto-root) body {
+  background: var(--color-carbon) !important;
+}
+@keyframes proto-in {
+  from {
+    opacity: 0;
+    transform: translateY(8px);
+  }
+}
+.proto-in {
+  animation: proto-in 0.4s var(--ease-expo) both;
+}
+@keyframes proto-count {
+  from {
+    width: 100%;
+  }
+  to {
+    width: 0%;
+  }
+}
+/* commands flowing from the model to the interface (Send to an app) */
+@keyframes proto-flow {
+  to {
+    background-position: 24px 0;
+  }
+}
+.proto-flow {
+  background: repeating-linear-gradient(90deg, var(--color-pulse) 0 6px, transparent 6px 24px);
+  animation: proto-flow 0.9s linear infinite;
+}
+/* notes on, on a short laptop screen: the notes explain the screen, so its one-line description steps aside */
+@media (max-height: 860px) {
+  .notes-on .step-lead {
+    display: none;
+  }
+  .notes-on .proto-main > div {
+    padding-top: 1rem;
+  }
 }

@@ -4,36 +4,34 @@ import { m } from "motion/react";
 import type { AnchorHTMLAttributes, ReactNode } from "react";
 import type { Brand } from "@/content/brands";
 import type { Copy } from "@/content/copy";
-import { resolve, useMode, usePitch } from "@/lib/mode";
+import { resolve, useMode } from "@/lib/mode";
 import { Decode } from "./Decode";
 
-/** `[ 03 ] // THE_PROBLEM` preceded by a hairline. PITCH renumbers it to the order of the story. */
+/** `[ 03 ] // THE_PROBLEM` preceded by a hairline. */
 export function SectionCode({ code, className = "" }: { code: Copy; className?: string }) {
   const { mode } = useMode();
-  const still = mode === "pitch";
   return (
     <div className={`flex items-center gap-4 ${className}`}>
       <m.span
         aria-hidden="true"
         className="h-px w-12 origin-left bg-muted/60"
-        initial={still ? false : { scaleX: 0 }}
+        initial={{ scaleX: 0 }}
         whileInView={{ scaleX: 1 }}
         viewport={{ once: true }}
         transition={{ duration: 1.2, ease: [0.76, 0, 0.24, 1] }}
       />
-      <Decode text={resolve(code, mode)} still={still} className="mono-label text-muted" />
+      <Decode text={resolve(code, mode)} className="mono-label text-muted" />
     </div>
   );
 }
 
 /** Horizontal rule with "+" crosshairs on the 12-column grid. */
 export function Rule({ className = "" }: { className?: string }) {
-  const still = usePitch();
   return (
     <div aria-hidden="true" className={`relative z-[2] print:hidden ${className}`}>
       <m.div
         className="h-px origin-left bg-rule"
-        initial={still ? false : { scaleX: 0 }}
+        initial={{ scaleX: 0 }}
         whileInView={{ scaleX: 1 }}
         viewport={{ once: true }}
         transition={{ duration: 1.4, ease: [0.76, 0, 0.24, 1] }}

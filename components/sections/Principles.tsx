@@ -19,9 +19,9 @@ export function Principles() {
             id="principles-title"
             dimLast={false}
             lines={[
-              "Honest",
+              "What we",
               <>
-                by <Accent>design</Accent>.
+                <Accent>promise</Accent>.
               </>,
             ]}
           />

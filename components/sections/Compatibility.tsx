@@ -17,7 +17,7 @@ export function Compatibility() {
           <SectionCode code={compatibility.code} />
         </div>
         <div className="col-span-4 md:col-span-8 lg:col-span-7">
-          <LineReveal id="compatibility-title" lines={["Any headset.", "One language."]} />
+          <LineReveal id="compatibility-title" lines={["What it", "works with."]} />
         </div>
         <div className="col-span-4 self-end md:col-span-6 lg:col-span-5">
           <Swap v={compatibility.lead} as="p" className="text-[17px] leading-[28px] text-soft md:text-[19px] md:leading-[30px]" />
@@ -30,9 +30,11 @@ export function Compatibility() {
                 <span className="mono-label text-bone">{band.label}</span>
                 <MonoTag className="hidden md:inline-block">{compatibility.tag}</MonoTag>
               </div>
-              {/* phones: one swipeable row per band; tablets and up: the spec grid */}
+              {/* phones: one swipeable row per band; tablets and up: the spec grid.
+                  -horizontal: smooth scrolling steps aside only for sideways swipes; a plain
+                  data-lenis-prevent made vertical scrolling over the logos jerky ("stuck") */}
               <ul
-                data-lenis-prevent
+                data-lenis-prevent-horizontal
                 className="relative flex snap-x snap-mandatory overflow-x-auto border-l border-rule [scrollbar-width:none] md:grid md:grid-cols-4 md:overflow-visible lg:grid-cols-8 [&::-webkit-scrollbar]:hidden"
               >
                 {band.brands.map((b, i) => (

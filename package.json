@@ -8,7 +8,10 @@
     "start": "next start",
     "lint": "eslint",
     "db:setup": "node --env-file=.env.local scripts/db-setup.mjs",
-    "poster:pdf": "node scripts/poster-pdf.mjs"
+    "poster:pdf": "node scripts/poster-pdf.mjs",
+    "wireframes": "node scripts/wireframes.mjs",
+    "screens": "node scripts/screens.mjs",
+    "contrast": "node scripts/contrast.mjs"
   },
   "dependencies": {
     "@neondatabase/serverless": "^1.2.0",

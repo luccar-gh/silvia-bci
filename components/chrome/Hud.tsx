@@ -1,8 +1,7 @@
 "use client";
 
 import { useEffect, useRef } from "react";
-import { pitchSectors, sectors } from "@/content/copy";
-import { useMode } from "@/lib/mode";
+import { sectors } from "@/content/copy";
 import { pointer } from "@/lib/pointer";
 import { store, useStore } from "@/lib/store";
 
@@ -20,7 +19,6 @@ export function LiveIndicator() {
 export function HudPanel() {
   const chapter = useStore((s) => s.chapter);
   const phase = useStore((s) => s.problemPhase);
-  const pitch = useMode().mode === "pitch";
   const scrollRef = useRef<HTMLSpanElement>(null);
   const bars = useRef<HTMLSpanElement[]>([]);
 
@@ -73,7 +71,7 @@ export function HudPanel() {
         <span className="mono-label flex items-center gap-2 text-[10px] text-muted">
           <span className="animate-blink h-1.5 w-1.5 bg-neural" /> Sector
         </span>
-        <span className="mono-label text-[10px] text-bone">{(pitch ? pitchSectors : sectors)[chapter]}</span>
+        <span className="mono-label text-[10px] text-bone">{sectors[chapter]}</span>
       </div>
 
       <div className="flex items-center justify-between border-b border-rule px-3 py-2.5">
@@ -101,10 +99,8 @@ export function HudPanel() {
   );
 }
 
-/** RETURN TO TOP ↗ (desktop). Not in PITCH: it is printed, and the corner holds the QR code. */
+/** RETURN TO TOP ↗ (desktop). */
 export function CornerControls() {
-  const pitch = useMode().mode === "pitch";
-  if (pitch) return null;
   return (
     <>
       <a

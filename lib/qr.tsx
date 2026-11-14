@@ -3,7 +3,7 @@
 import { createContext, useContext, type ReactNode } from "react";
 
 /**
- * PITCH (printed): QR codes rendered on the server (app/page.tsx) and handed to
+ * The live address and QR codes, rendered on the server (app/page.tsx) and handed to
  * the client sections that show them. `site` opens the page, `join` the early-access form.
  */
 export type Qr = { host: string; site: ReactNode; join: ReactNode };

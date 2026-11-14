@@ -30,7 +30,7 @@ export function QrCode({ value, label, className = "" }: { value: string; label:
   );
 }
 
-/** Where the printed PITCH and the poster point people: production, always in PLAIN (the mode made for browsing). */
+/** Where the printed poster points people: production, always in PLAIN (the mode made for browsing). */
 const host = process.env.VERCEL_PROJECT_PRODUCTION_URL ?? "silvia-snowy.vercel.app";
 const live = `https://${host}/?mode=plain`;
 

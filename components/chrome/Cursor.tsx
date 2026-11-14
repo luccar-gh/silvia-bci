@@ -70,16 +70,18 @@ export function Cursor() {
   if (!enabled) return null;
 
   return (
+    // pure white under mix-blend-difference: it inverts what's below, so it's black on the light
+    // theme and white on the dark one (a theme colour would vanish on one of them)
     <div ref={root} aria-hidden="true" className="pointer-events-none fixed left-0 top-0 z-[60] opacity-0 mix-blend-difference print:hidden">
-      <div className="absolute -left-[10px] top-0 h-px w-5 bg-bone" />
-      <div className="absolute -top-[10px] left-0 h-5 w-px bg-bone" />
+      <div className="absolute -left-[10px] top-0 h-px w-5 bg-white" />
+      <div className="absolute -top-[10px] left-0 h-5 w-px bg-white" />
       <div
         ref={ring}
-        className="absolute left-0 top-0 h-0 w-0 -translate-x-1/2 -translate-y-1/2 rounded-full border border-bone opacity-0 transition-[width,height,opacity] duration-300 ease-[cubic-bezier(0.16,1,0.3,1)]"
+        className="absolute left-0 top-0 h-0 w-0 -translate-x-1/2 -translate-y-1/2 rounded-full border border-white opacity-0 transition-[width,height,opacity] duration-300 ease-[cubic-bezier(0.16,1,0.3,1)]"
       />
       <div className="absolute left-4 top-3 flex flex-col gap-0.5 whitespace-nowrap">
-        <span ref={label} className="mono-label text-[10px] text-bone" />
-        <span ref={coords} className="font-mono text-[9px] tracking-[0.08em] text-bone/70" />
+        <span ref={label} className="mono-label text-[10px] text-white" />
+        <span ref={coords} className="font-mono text-[9px] tracking-[0.08em] text-white/70" />
       </div>
     </div>
   );

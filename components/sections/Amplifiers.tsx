@@ -3,16 +3,14 @@
 import { useEffect } from "react";
 import { amplifiers } from "@/content/copy";
 import { digitalLogos, physicalLogos } from "@/content/brands";
-import { resolveLines, useMode } from "@/lib/mode";
 import { store, useStore } from "@/lib/store";
 import { Frame, Section } from "@/components/ui/Section";
 import { BrandMark, SectionCode } from "@/components/ui/primitives";
 import { Swap } from "@/components/ui/Swap";
 import { Title } from "@/components/ui/Title";
 
-/** The base layer of Amplifiers: the software people already use. */
+/** The base layer: the software people already use. */
 function SoftwareBand() {
-  const { mode } = useMode();
   const sw = amplifiers.software;
   return (
     <div
@@ -23,7 +21,7 @@ function SoftwareBand() {
       <div className="flex flex-col gap-6">
         <span className="mono-label text-muted">{sw.code}</span>
         <h3 className="display-l whitespace-nowrap text-bone">
-          {resolveLines(sw.title, mode).map((t, k) => (
+          {sw.title.map((t, k) => (
             <span key={t} className={`block ${k === 1 ? "text-dim" : ""}`}>
               {t}
             </span>
@@ -59,10 +57,10 @@ function SoftwareBand() {
 }
 
 /**
- * [ 05 ] AMPLIFIERS: everyday software first, then two worlds; hovering a world lets it take over the screen.
+ * [ 05 ] WHAT IT CONTROLS (Technical: AMPLIFIERS): everyday software first, then two worlds;
+ * hovering a world lets it take over the screen.
  */
 export function Amplifiers() {
-  const { mode } = useMode();
   const focus = useStore((s) => s.splitFocus);
   const set = (v: number) => store.set({ splitFocus: v });
 
@@ -112,7 +110,7 @@ export function Amplifiers() {
               <div className="flex flex-col gap-6">
                 <span className="mono-label text-muted">{w.code}</span>
                 <h3 className="display-l whitespace-nowrap text-bone">
-                  {resolveLines(w.title, mode).map((t, k) => (
+                  {w.title.map((t, k) => (
                     <span key={t} className={`block ${k === 1 ? "text-dim" : ""}`}>
                       {t}
                     </span>

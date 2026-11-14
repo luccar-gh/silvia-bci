@@ -2,7 +2,6 @@
 
 import { m, type Variants } from "motion/react";
 import type { ReactNode } from "react";
-import { usePitch } from "@/lib/mode";
 
 const EASE = [0.16, 1, 0.3, 1] as const;
 
@@ -18,7 +17,6 @@ const TAGS = { h2: m.h2, h3: m.h3, p: m.p, div: m.div } as const;
  * The in-view trigger lives on the title (the lines themselves start clipped
  * by their masks, which an IntersectionObserver would never see).
  * The last line is gray by default (two-tone studio signature).
- * PITCH (made to be printed) renders the lines in place, with no reveal.
  */
 export function LineReveal({
   lines,
@@ -34,20 +32,7 @@ export function LineReveal({
   dimLast?: boolean;
 }) {
   const Tag = TAGS[as];
-  const still = usePitch();
   const dim = (i: number) => (dimLast && i === lines.length - 1 && lines.length > 1 ? "text-dim" : "");
-  if (still) {
-    const Plain = as;
-    return (
-      <Plain id={id} className={className}>
-        {lines.map((content, i) => (
-          <span key={i} className={`block ${dim(i)}`}>
-            {content}
-          </span>
-        ))}
-      </Plain>
-    );
-  }
   return (
     <Tag id={id} className={className} initial="hidden" whileInView="show" viewport={{ once: true, amount: 0.3 }}>
       {lines.map((content, i) => (

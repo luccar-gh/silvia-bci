@@ -1,14 +1,17 @@
 "use client";
 
 import { useEffect, useRef } from "react";
-import { footer, nav, questions } from "@/content/copy";
-import { useMode } from "@/lib/mode";
+import { POSTER_PDF, footer, nav, poster, questions } from "@/content/copy";
+import { track } from "@/lib/analytics";
+import { resolve, useMode } from "@/lib/mode";
 import { store } from "@/lib/store";
 import { Wordmark } from "@/components/chrome/Nav";
 
 export function Footer() {
   const ref = useRef<HTMLElement>(null);
-  const links = useMode().mode === "pitch" ? nav.pitchLinks : nav.links;
+  const { mode } = useMode();
+  // the menu's links, then the prototype (its main button lives in the top bar)
+  const links = [...nav.links, nav.prototype];
   useEffect(() => {
     const el = ref.current;
     if (!el) return;
@@ -24,11 +27,37 @@ export function Footer() {
       <div className="mx-auto grid max-w-[1600px] grid-cols-2 gap-x-6 gap-y-10 px-4 md:grid-cols-4 md:px-8">
         <div className="flex flex-col gap-3">
           <span className="mono-label text-muted">[ Navigate ]</span>
-          {links.map((l) => (
-            <a key={l.href} href={l.href} data-cursor="open" className="mono-label text-muted hover:text-bone">
-              {l.label}
-            </a>
-          ))}
+          {links.map((l) =>
+            l.small ? (
+              // the prototype needs a laptop: below 1024 px this goes to the tour's "Try the prototype" block
+              <span key={l.href} className="contents">
+                <a
+                  href={l.href}
+                  data-cursor="open"
+                  onClick={() => track("proto_open", { place: "footer" })}
+                  className="mono-label hidden text-muted hover:text-bone lg:inline"
+                >
+                  {resolve(l.label, mode)}
+                </a>
+                <a href={l.small} className="mono-label text-muted hover:text-bone lg:hidden">
+                  {resolve(l.label, mode)}
+                </a>
+              </span>
+            ) : (
+              <a key={l.href} href={l.href} data-cursor="open" className="mono-label text-muted hover:text-bone">
+                {resolve(l.label, mode)}
+              </a>
+            ),
+          )}
+          <a
+            href={POSTER_PDF}
+            download
+            data-cursor="open"
+            onClick={() => track("poster_download", { place: "footer" })}
+            className="mono-label text-muted hover:text-bone"
+          >
+            {poster.download} ↓
+          </a>
         </div>
         <div className="flex flex-col gap-3">
           <span className="mono-label text-muted">[ Channels ]</span>

@@ -97,7 +97,8 @@ function untangleFrame(cables: ReturnType<typeof buildStates>, p: number, time: 
 }
 
 /** The Untangle: 25 ridiculous custom bridges → flatline → one Silvia bus. */
-export function Untangle({ progress, fixed }: { progress?: () => number; fixed?: number }) {
+/** `bare`: the cables and the hub only (no logos, column names or cable labels), for small sizes */
+export function Untangle({ progress, fixed, bare = false }: { progress?: () => number; fixed?: number; bare?: boolean }) {
   const cables = useMemo(() => buildStates(), []);
   const paths = useRef<(SVGPathElement | null)[]>([]);
   const labels = useRef<SVGTextElement | null>(null);
@@ -175,7 +176,7 @@ export function Untangle({ progress, fixed }: { progress?: () => number; fixed?:
           fontSize="10"
           letterSpacing="0.06em"
           fill="var(--color-muted)"
-          style={{ opacity: initial.labels }}
+          style={{ opacity: bare ? 0 : initial.labels }}
         >
           {problem.cables.map((name, k) => (
             <textPath key={k} href={`#${idPrefix}-${k}`} startOffset={`${18 + ((k * 37) % 60)}%`}>
@@ -201,7 +202,7 @@ export function Untangle({ progress, fixed }: { progress?: () => number; fixed?:
       </svg>
 
       {/* logo columns aligned to the cable endpoints */}
-      {headsetLogos.map((b, i) => (
+      {!bare && headsetLogos.map((b, i) => (
         <div
           key={b.name}
           className="absolute -translate-y-1/2 text-bone/80"
@@ -210,7 +211,7 @@ export function Untangle({ progress, fixed }: { progress?: () => number; fixed?:
           <BrandMark brand={b} className="flex-row-reverse text-right [&_span]:text-[11px]" />
         </div>
       ))}
-      {outputLogos.map((b, i) => (
+      {!bare && outputLogos.map((b, i) => (
         <div
           key={b.name}
           className="absolute -translate-y-1/2 text-bone/80"
@@ -220,6 +221,8 @@ export function Untangle({ progress, fixed }: { progress?: () => number; fixed?:
         </div>
       ))}
       {/* column names: both diagrams hold the same equipment; only the wiring in between changes */}
+      {!bare && (
+        <>
       <span
         className="mono-label absolute bottom-full whitespace-nowrap pb-1 text-right text-[10px] text-muted"
         style={{ right: `${100 - (LX / W) * 100 + 1.2}%` }}
@@ -232,11 +235,13 @@ export function Untangle({ progress, fixed }: { progress?: () => number; fixed?:
       >
         {problem.columns[1]}
       </span>
+        </>
+      )}
     </div>
   );
 }
 
-/** PITCH and the poster: a frame's heading that says in words what its diagram shows. */
+/** The poster: a frame's heading that says in words what its diagram shows. */
 export function FrameHeading({ side, size = "md" }: { side: "before" | "after"; size?: "md" | "lg" }) {
   const f = problem.frames[side];
   const after = side === "after";
@@ -286,17 +291,14 @@ export function Problem() {
   const [pinned, setPinned] = useState(false);
   const { mode } = useMode();
 
-  const still = mode === "pitch";
-
   useEffect(() => {
-    // PITCH is printed: the static before/after frames tell the story without scrolling
     const mq = window.matchMedia("(min-width: 768px) and (prefers-reduced-motion: no-preference)");
     // eslint-disable-next-line react-hooks/set-state-in-effect -- layout depends on viewport + motion preference
-    setPinned(mq.matches && !still);
-    const onChange = () => setPinned(mq.matches && !still);
+    setPinned(mq.matches);
+    const onChange = () => setPinned(mq.matches);
     mq.addEventListener("change", onChange);
     return () => mq.removeEventListener("change", onChange);
-  }, [still]);
+  }, []);
 
   useMotionValueEvent(scrollYProgress, "change", (p) => {
     const next = phaseOf(p);
@@ -308,8 +310,7 @@ export function Problem() {
 
   return (
     <Section id="problem" chapter="problem" className="pt-20 md:pt-48">
-      {/* PITCH (printed): tighter spacing, so the before/after frames share the sheet */}
-      <Frame className={still ? "gap-y-10" : "gap-y-14"}>
+      <Frame className="gap-y-14">
         <div className="col-span-4 md:col-span-8 lg:col-span-12">
           <SectionCode code={problem.code} />
         </div>
@@ -321,7 +322,7 @@ export function Problem() {
         </div>
       </Frame>
 
-      <div ref={pinRef} className={pinned ? "relative mt-16 h-[320vh]" : still ? "relative mt-8" : "relative mt-16"}>
+      <div ref={pinRef} className={pinned ? "relative mt-16 h-[320vh]" : "relative mt-16"}>
       {pinned ? (
           <div className="sticky top-0 flex h-[100svh] flex-col justify-center gap-8 overflow-hidden px-4 md:px-8">
             <div className="mx-auto flex w-full max-w-[1400px] items-center justify-between">
@@ -337,19 +338,10 @@ export function Problem() {
           </div>
       ) : (
         <Frame className="gap-y-10 pb-8">
-          {/* PITCH: only "Today" here; "With Silvia" is the next chapter, the solution */}
-          {still ? (
-            <div className="print-keep col-span-4 flex flex-col gap-6 md:col-span-8 lg:col-span-8 lg:col-start-3">
-              <FrameHeading side="before" />
-              <div className="px-[14%]">
-                <Untangle fixed={0.2} />
-              </div>
-            </div>
-          ) : (
             <>
               <div className="print-keep col-span-4 flex flex-col gap-4 md:col-span-8">
                 <span className="mono-label text-muted">
-                  {resolve(problem.beforeLabel, mode)} · {resolve(problem.before, mode)}
+                  {problem.beforeLabel} · {resolve(problem.before, mode)}
                 </span>
                 <div className="px-[14%]">
                   <Untangle fixed={0.2} />
@@ -357,7 +349,7 @@ export function Problem() {
               </div>
               <div className="print-keep col-span-4 flex flex-col gap-4 md:col-span-8">
                 <span className="mono-label text-pulse">
-                  {resolve(problem.afterLabel, mode)} · {resolve(problem.after, mode)}
+                  {problem.afterLabel} · {resolve(problem.after, mode)}
                 </span>
                 <div className="px-[14%]">
                   <Untangle fixed={1} />
@@ -365,7 +357,6 @@ export function Problem() {
                 <Swap v={problem.caption} as="p" className="text-[18px] leading-[28px] text-bone" />
               </div>
             </>
-          )}
         </Frame>
       )}
       </div>

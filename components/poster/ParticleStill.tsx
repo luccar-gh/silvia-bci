@@ -147,7 +147,7 @@ export type StillProps = {
   intensity?: number;
   /** frozen animation time for moving kinds (arm pose, waves) */
   time?: number;
-  /** dark: glowing dust on black (the site); light: blue ink on white (PITCH) */
+  /** dark: glowing dust on black (the site); light: blue ink on white (the poster) */
   tone?: Tone;
   className?: string;
 };

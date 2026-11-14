@@ -27,7 +27,7 @@ type State = {
   assembled: boolean;
   /** the visitor has disturbed the brain at least once */
   disturbed: boolean;
-  /** PITCH: shapes only on their own stages; text chapters get faint dust (as on phones) */
+  /** calm setting: shapes only on their own stages; text chapters get faint dust (as on phones). Off for now. */
   quiet: boolean;
 };
 

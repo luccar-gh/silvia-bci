@@ -1,6 +1,21 @@
 import { track as vercelTrack } from "@vercel/analytics";
 
-type Event = "cta_click" | "mode_toggle" | "early_access_submit";
+/**
+ * proto_open: a click from the landing to the prototype, with where it came from.
+ * cta_click: a main button below 1024 px, which scrolls to the "Try the prototype" block (to: "try").
+ * poster_download: the A3 poster PDF, with where it was downloaded from.
+ * proto_*: step durations from the prototype (/prototype). No personal data.
+ */
+type Event =
+  | "cta_click"
+  | "mode_toggle"
+  | "theme_toggle"
+  | "early_access_submit"
+  | "proto_open"
+  | "proto_step"
+  | "proto_finish"
+  | "proto_vote"
+  | "poster_download";
 
 export function track(event: Event, data?: Record<string, string | number | boolean>) {
   try {

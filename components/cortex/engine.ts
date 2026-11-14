@@ -18,7 +18,7 @@ const still: Xf = { s: [1, 1, 1], o: [0, 0, 0], spin: 0 };
 
 /** Where and how the particles live in each chapter (SILVIA_LANDING.md §8.5). */
 /**
- * On phones (and in the calm PITCH) the text fills the screen, so shapes only
+ * On phones (and in the calm `quiet` setting) the text fills the screen, so shapes only
  * appear where the layout gives them a stage of their own (hero, Amplifiers,
  * the neurons, the signup terminal). Elsewhere they dissolve into faint dust.
  */

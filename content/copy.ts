@@ -1,100 +1,85 @@
 /**
  * Every user-facing string on the page (SILVIA_LANDING.md §9, §12).
- * A string is shared by every mode. An object swaps with the mode switch:
- * `plain` is required, and `technical` / `pitch` fall back to it when missing.
- * PITCH is the 3-minute presentation, made to fit one A3 poster: what it is,
- * then the problem, the solution, what it looks like and who it's for
- * (components/Story.tsx, app/poster). Literal titles, light theme, nothing hidden.
+ * Two modes: PLAIN, the default, for everyone (literal titles, no jargon), and
+ * TECHNICAL, for developers. A string is shared by both; an object swaps with
+ * the mode switch, and `technical` falls back to `plain` when it's missing.
  */
-export type Copy = string | { plain: string; technical?: string; pitch?: string };
+export type Copy = string | { plain: string; technical?: string };
 
 /** A giant title, one string per line; `*word*` is the blue italic accent. */
-export type Lines = string[] | { plain: string[]; pitch: string[] };
+export type Lines = string[];
+
+/** `small`: where the link goes below 1024 px, where the prototype can't be used */
+type NavLink = { label: Copy; href: string; small?: string };
 
 export const nav = {
   links: [
     { label: "How it works", href: "#protocol" },
-    { label: "Amplifiers", href: "#amplifiers" },
+    { label: { plain: "What it controls", technical: "Amplifiers" }, href: "#amplifiers" },
     { label: "Developers", href: "#developers" },
     { label: "FAQ", href: "#questions" },
-  ],
-  /** PITCH: the four things the audience must understand. */
-  pitchLinks: [
-    { label: "Problem", href: "#problem" },
-    { label: "Solution", href: "#manifesto" },
-    { label: "Product", href: "#protocol" },
-    { label: "Customers", href: "#use-cases" },
-  ],
-  cta: "Get early access",
+    { label: "Early access", href: "#open-channel" },
+  ] as NavLink[],
+  /** the footer's way to the prototype (its main button is in the top bar) */
+  prototype: { label: "Prototype", href: "/prototype", small: "#try" } as NavLink,
+  /** the main call to action everywhere: the prototype (below 1024 px it scrolls to the "Try the prototype" block) */
+  cta: "Try the prototype",
+  /** the poster PDF, always one click away */
+  poster: "Download poster",
+  posterHint: "Download the poster (PDF, A3)",
 };
 
 export const modeSwitch = {
-  label: { plain: "Plain", technical: "Technical", pitch: "Pitch" },
-  short: { plain: "Plain", technical: "Tech", pitch: "Pitch" },
+  label: { plain: "Plain", technical: "Technical" },
+  short: { plain: "Plain", technical: "Tech" },
   hint: {
     plain: "Rewrite this page in plain words",
-    technical: "Rewrite this page for engineers",
-    pitch: "Turn this page into a 3-minute pitch",
+    technical: "Rewrite this page for developers",
   },
 };
 
 export const hero = {
-  hud: ["[ SILVIA // CORTEX_001 ]", "CH 08 · 256 HZ · SIMULATED", "The platform between minds and machines."],
-  line1: "Brain in.",
-  line2: "World out.",
-  /** PITCH: say what it is, literally, before anything else. */
-  pitch: {
-    hud: ["[ SILVIA ]", "Early development · 2026"],
-    title: ["Software that", "connects brain", "headsets to any", "interface."],
-    /** the poster's wider headline: three lines */
-    posterTitle: ["Software that connects", "brain headsets to", "any interface."],
-    qr: "Scan to open the live page",
-  },
+  /** the small lines above the title; the last is the old headline, kept small */
+  hud: ["[ SILVIA ]", "Early development · 2026", "Brain in. World out."],
+  /** what it is, literally, before anything else */
+  title: ["Software that", "connects brain", "headsets to any", "interface."],
   lead: {
     plain:
-      "Silvia is one place to connect brain-sensing headsets, teach software what a person's signals mean, and use them to control apps, robots and virtual worlds.",
+      "Headsets can already read the brain's electrical signals. Silvia turns them into commands for any interface: apps, robots or virtual reality.",
     technical:
       "A hardware-agnostic platform for brain-computer interfaces. Ingest signals from any supported headset, train and evaluate per-user decoders, and route outputs to any application, robot or XR endpoint in real time.",
-    pitch:
-      "Headsets can already read the brain's electrical signals. Silvia turns them into commands for any interface: apps, robots or virtual reality.",
   } satisfies Copy,
-  primary: "Get early access",
+  /** the main button: opens the prototype from 1024 px up, scrolls to the "Try the prototype" block below */
+  tryIt: "Try the prototype",
+  /** the second button: scrolls to the tour */
   secondary: "See how it works",
   hint: "Move your cursor through the brain",
   hintTouch: "Touch the brain",
-  ticker: {
-    plain: "Protocol ↘ Connect · Prepare · Train · Amplify · Iterate",
-    pitch: "Problem · Solution · What it looks like · Who it's for",
-  } satisfies Copy,
+  ticker: "Five steps ↘ Connect · Record · Train · Send · Test",
 };
 
 export const manifesto = {
-  code: { plain: "[ 01 ] // MANIFESTO", pitch: "[ 02 ] // THE_SOLUTION" } satisfies Copy,
-  title: {
-    plain: ["We don't make the headset.", "We make everything", "*between* the brain", "and the world."],
-    pitch: ["Silvia connects", "everything once."],
-  } satisfies Lines,
+  code: "[ 01 ] // WHAT_SILVIA_DOES",
+  title: ["Silvia connects", "*everything* once."] satisfies Lines,
   spec: [
     { key: "Product", value: { plain: "Brain-computer interface platform", technical: "BCI developer platform" } },
     { key: "Input", value: { plain: "Headsets from any brand", technical: "EEG · biosensing · multi-vendor" } },
     { key: "Output", value: { plain: "Apps · robots · VR · AR", technical: "Any app via API · ROS 2 · Unity · WebXR" } },
-    { key: "Method", value: { plain: "Connect → Train → Amplify", technical: "Ingest → Decode → Route" } },
+    { key: "Steps", value: { plain: "Connect · Record · Train · Send · Test", technical: "Ingest → Decode → Route" } },
     { key: "Standards", value: { plain: "Open, not locked in", technical: "LSL · BrainFlow · MNE · PyTorch" } },
     { key: "Status", value: "Early access · open" },
   ] satisfies { key: string; value: Copy }[],
   body: {
     plain:
-      "Brain-sensing headsets already exist. What's missing is the part in the middle: the software that makes any headset talk to any app or machine. That's Silvia.",
+      "Silvia is the software in the middle. It reads the brain signals, learns what they mean and sends the commands. Each headset and each interface connects to it once.",
     technical:
       "Silvia is the neutral middleware layer between neurotech hardware and applications: device abstraction, synchronization, training infrastructure and output APIs, with no hardware lock-in.",
-    pitch:
-      "Silvia is the software in the middle. It reads the brain signals, learns what they mean and sends the commands. Each headset and each interface connects to it once.",
   } satisfies Copy,
 };
 
 export const signal = {
-  code: "[ 02 ] // THE_SIGNAL",
-  title: ["Your brain", "is already", "talking."] satisfies Lines,
+  code: "[ 02 ] // HOW_A_HEADSET_WORKS",
+  title: ["How a brain", "headset", "*works*."] satisfies Lines,
   lead: {
     plain:
       "Every time you think about moving your hand, your brain sends out tiny electrical signals. A brain-computer interface (BCI) is a headset that picks up those signals and turns them into commands a machine can follow. No surgery. No mind reading. Just patterns, learned with practice.",
@@ -129,25 +114,20 @@ export const signal = {
     { term: "BCI", def: "Brain-computer interface: a way for brain signals to control a machine." },
     { term: "EEG", def: "Electroencephalography: reading the brain's electrical activity through sensors on the scalp." },
     { term: "VR / AR", def: "Virtual and augmented reality: digital worlds you see through a headset." },
-    { term: "Amplifier", def: "In Silvia: any app, robot or virtual world a mind can control." },
-  ],
+    { term: "Amplifier", def: "In Silvia: any app, robot or virtual world a mind can control.", only: "technical" },
+  ] as { term: string; def: string; only?: "technical" }[],
 };
 
 export const problem = {
-  code: { plain: "[ 03 ] // THE_PROBLEM", pitch: "[ 01 ] // THE_PROBLEM" } satisfies Copy,
-  title: {
-    plain: ["Every team", "rebuilds the", "same machine."],
-    pitch: ["Today, every", "team builds it", "from scratch."],
-  } satisfies Lines,
+  code: "[ 03 ] // THE_PROBLEM",
+  title: ["Today, every", "team builds it", "from scratch."] satisfies Lines,
   /** the poster's half-width column: two lines, level with the solution's title */
   posterTitle: ["Every team builds", "it from scratch."],
   lead: {
     plain:
-      "Every headset speaks its own language. So every lab, startup and clinic builds the same plumbing again: capturing signals, syncing them, cleaning them, training models, wiring them to an app, a robot or a game. By the time anyone tests an idea, the setup has eaten the calendar.",
+      "Headsets, apps, robots and VR don't speak the same language. So every lab, clinic and startup writes its own code to connect them, again and again.",
     technical:
       "BCI development is fragmented. Acquisition, synchronization, preprocessing and deployment layers are rebuilt per headset, per experiment and per application, raising cost and slowing every iteration.",
-    pitch:
-      "Headsets, apps, robots and VR don't speak the same language. So every lab, clinic and startup writes its own code to connect them, again and again.",
   } satisfies Copy,
   cables: [
     "muse_to_unity_v3_FINAL.py",
@@ -177,14 +157,14 @@ export const problem = {
     "README_nobody_reads.md",
   ],
   before: {
-    plain: "5 headsets × 5 amplifiers = 25 custom bridges",
-    pitch: "5 headsets × 5 interfaces = 25 custom connections",
+    plain: "5 headsets × 5 interfaces = 25 custom connections",
+    technical: "5 headsets × 5 amplifiers = 25 custom bridges",
   } satisfies Copy,
   flat: "No signal",
   after: "5 + 5 = 10 connections. Built once.",
   /** the two columns of both diagrams: the same equipment before and after, only the wiring changes */
   columns: ["Headsets", "Interfaces"],
-  /** PITCH and the poster: what each of the two diagrams says, in words */
+  /** the poster: what each of the two diagrams says, in words */
   frames: {
     before: {
       label: "Today",
@@ -197,9 +177,9 @@ export const problem = {
       text: "Each headset and each interface connects once, to Silvia. Same equipment, far less wiring.",
     },
   },
-  /** labels of the static before/after frames (phones, reduced motion, PITCH) */
-  beforeLabel: { plain: "Before", pitch: "Today" } satisfies Copy,
-  afterLabel: { plain: "After", pitch: "With Silvia" } satisfies Copy,
+  /** labels of the static before/after frames (phones, reduced motion) */
+  beforeLabel: "Today",
+  afterLabel: "With Silvia",
   caption: {
     plain: "Connect each headset once. Connect each app or machine once. Silvia handles everything in between.",
     technical: "N × M point-to-point integrations become N + M adapters behind one common interface.",
@@ -207,70 +187,99 @@ export const problem = {
 };
 
 export const protocol = {
-  code: { plain: "[ 04 ] // THE_PROTOCOL", pitch: "[ 03 ] // WHAT_IT_LOOKS_LIKE" } satisfies Copy,
-  title: { plain: ["Five steps.", "One place."], pitch: ["What Silvia", "looks like."] } satisfies Lines,
-  /** PITCH only */
-  lead: "One app, five steps, from putting on the headset to the result. Screens use simulated data.",
+  code: "[ 04 ] // WHAT_IT_LOOKS_LIKE",
+  title: ["What Silvia", "looks like."] satisfies Lines,
+  lead: "One app, five steps, from putting on the headset to the result. These are screens from the clickable prototype, with simulated data.",
+  /**
+   * The prototype's steps after Set up (a form). `name` is set very large, `step` is the
+   * prototype's own menu name, `shot` its screenshot in public/screens (npm run screens),
+   * `demo` the ?demo= link that opens that step with sample data.
+   */
   steps: [
     {
       n: "01",
       name: "Connect",
+      step: "Connect headset",
+      shot: "01-connect",
+      demo: 2,
+      alt: "The Connect headset screen: a simulated headset is connected, a 3D head shows the sensor TP10 with poor contact, and the live signal runs below.",
       text: {
-        plain: "Put on any supported headset. Silvia recognizes it and checks the signal is good.",
+        plain: "Put on a headset. Silvia finds it and checks every sensor.",
         technical:
-          "Auto-discovery for supported EEG and biosensing devices. Unified device model, channel metadata, impedance and signal-quality checks.",
-        pitch: "Put on a headset. Silvia recognizes it and checks the signal.",
+          "Auto-discovery for supported EEG headsets, then a contact and signal-quality check on every sensor, with a guided fix before you record.",
       },
     },
     {
       n: "02",
-      name: "Prepare",
+      name: "Record",
+      step: "Record data",
+      shot: "02-record",
+      demo: 3,
+      alt: "The Record data screen: the cue “Imagine moving your LEFT hand” during trial 4 of 8, the live signal, and a list of trials with one flagged as noisy.",
       text: {
-        plain: "Watch brain signals live, record sessions, keep everything organized.",
+        plain: "Follow the cues on screen while Silvia records the brain signals.",
         technical:
-          "Real-time stream viewer, session and marker management, filtering, artifact rejection, versioned datasets.",
-        pitch: "See the brain signals live and record every session.",
+          "Cue-based recording: every trial is labeled and marked on the signal, and blinks or movement are flagged automatically.",
       },
     },
     {
       n: "03",
       name: "Train",
+      step: "Train model",
+      shot: "03-train",
+      demo: 4,
+      alt: "The Train model screen: 83% accuracy, 162 ms, the model marked ready to use, and the trials where it was unsure.",
       text: {
-        plain: "Teach Silvia what each pattern means for one person, like “imagine moving left”.",
-        technical:
-          "Calibration protocols, preprocessing pipelines, decoder training, cross-validation and per-user adaptation.",
-        pitch: "Teach Silvia what one person's patterns mean, like “imagine moving left”.",
+        plain: "Silvia learns what one person's signals mean, and says how accurate it is.",
+        technical: "Per-user decoder training with cross-validated accuracy, latency, and the trials where the model is unsure.",
       },
     },
     {
       n: "04",
-      name: "Amplify",
+      name: "Send",
+      step: "Send to an app",
+      shot: "04-send",
+      demo: 5,
+      alt: "The Send to an app screen: the demo game is chosen, LEFT and RIGHT are mapped to moves, and only commands at least 75% sure are sent.",
       text: {
-        plain:
-          "Send the result to an Amplifier: an everyday app, a robot in the physical world, or an experience in the digital one.",
+        plain: "Choose what the commands control: a game or your own app today, robots and VR later.",
         technical:
-          "Route decoder outputs to any endpoint through SDKs and APIs: desktop and web apps, ROS 2, Unity, Unreal, WebXR, WebSocket.",
-        pitch: "Send the result to an app, a robot or a virtual world, and watch it respond.",
+          "Map decoded classes to actions in your app through the SDK, behind a confidence gate. Adapters for Unity, ROS 2 and WebXR are planned.",
       },
     },
     {
       n: "05",
-      name: "Test & iterate",
+      name: "Test",
+      step: "Test and improve",
+      shot: "05-test",
+      demo: 6,
+      alt: "The Test and improve screen: a live run moves a dot toward a target, and a log lists each command and whether it moved the dot.",
       text: {
-        plain: "Try it, see what happened, adjust, try again. Every run is saved.",
-        technical: "Logged experiment runs with latency and accuracy, side-by-side comparison, one-click retraining.",
-        pitch: "See what worked, adjust, and try again. Every run is saved.",
+        plain: "Try it live, see what worked, and improve it.",
+        technical: "Live closed-loop runs with per-command confidence and latency, a manual override, and saved runs to compare.",
       },
     },
-  ] satisfies { n: string; name: string; text: Copy }[],
+  ] satisfies { n: string; name: string; step: string; shot: string; demo: number; alt: string; text: Copy }[],
+  /** the block that closes the tour (id "try") */
+  tryIt: {
+    title: "Try the prototype",
+    text: "Click through the whole flow with a simulated headset: connect, record, train, send and test. No hardware needed.",
+    open: "Open the prototype",
+    small: "The prototype needs a laptop or desktop screen.",
+    copy: "Copy the link",
+    copied: "Link copied",
+    step: "Open this step in the prototype",
+    /** the A3 poster's line under the screens, before the address */
+    poster: "Try it on a laptop:",
+  },
 };
 
 export const amplifiers = {
-  code: "[ 05 ] // AMPLIFIERS",
-  title: ["Any interface.", "One *mind*."] satisfies Lines,
+  code: { plain: "[ 05 ] // WHAT_IT_CONTROLS", technical: "[ 05 ] // AMPLIFIERS" } satisfies Copy,
+  title: ["What Silvia", "can *control*."] satisfies Lines,
   intro: {
     plain:
-      "We call the things Silvia controls Amplifiers, because they amplify what a person can do with a thought. Most are everyday software. Others live in the physical world, or in virtual ones.",
+      "Silvia sends commands to three kinds of interface. Most are everyday software. Others are machines in the physical world, or virtual worlds.",
     technical:
       "Amplifiers are output endpoints: applications, physical actuators and XR environments that consume decoder outputs through Silvia's SDKs and APIs.",
   } satisfies Copy,
@@ -374,61 +383,52 @@ $ silvia amplify --to ros2://robot-arm/gripper
 };
 
 export const useCases = {
-  code: { plain: "[ 08 ] // USE_CASES", pitch: "[ 04 ] // WHO_ITS_FOR" } satisfies Copy,
-  title: { plain: ["Built for", "the people", "building it."], pitch: ["Who", "it's for."] } satisfies Lines,
+  code: "[ 08 ] // WHO_ITS_FOR",
+  title: ["Who", "it's for."] satisfies Lines,
   rows: [
     {
       n: "01",
       title: "Research labs",
-      hook: { plain: "Run the study, not the setup.", pitch: "Scientists who study the brain." },
+      hook: "Scientists who study the brain.",
       text: {
         plain:
-          "Use different headsets in the same study, keep every session organized, and repeat experiments without starting over.",
-        technical: "Multi-device studies, versioned sessions and datasets, reproducible pipelines, exportable results.",
-        pitch:
           "Today, much of their time goes into setting up equipment. With Silvia they plug in, run the study and repeat it anytime.",
+        technical: "Multi-device studies, versioned sessions and datasets, reproducible pipelines, exportable results.",
       },
       tags: "Neuroscience · HCI · Psychology",
     },
     {
       n: "02",
-      title: { plain: "Rehab in XR", pitch: "Rehab teams" },
-      hook: { plain: "Practice movement in virtual worlds.", pitch: "Therapists helping people move again." },
+      title: "Rehab teams",
+      hook: "Therapists helping people move again.",
       text: {
-        plain:
-          "Rehabilitation teams can design guided exercises in VR that respond to a person's brain signals, and see progress session by session.",
+        plain: "They can create VR exercises that respond to a patient's brain signals, and track progress session by session.",
         technical:
           "Closed-loop XR training protocols with synchronized stimuli, per-session metrics and adaptive difficulty.",
-        pitch:
-          "They can create VR exercises that respond to a patient's brain signals, and track progress session by session.",
       },
       tags: "Neurorehab · XR · Research",
       note: "Silvia is a research and development tool, not a medical device.",
     },
     {
       n: "03",
-      title: { plain: "Robotics", pitch: "Robotics teams" },
-      hook: { plain: "Move machines with intention.", pitch: "Engineers building robots and assistive devices." },
+      title: "Robotics teams",
+      hook: "Engineers building robots and assistive devices.",
       text: {
-        plain:
-          "Prototype robot arms and assistive devices controlled by brain signals, with a person always able to stop or correct them.",
+        plain: "They can test a robot arm controlled by brain signals, with a person always able to stop it.",
         technical:
           "BCI-driven teleoperation and assistive control prototypes over ROS 2, with confidence gating and human-in-the-loop override.",
-        pitch: "They can test a robot arm controlled by brain signals, with a person always able to stop it.",
       },
       tags: "Robotics · Assistive tech · HRI",
     },
     {
       n: "04",
-      title: { plain: "Apps & games", pitch: "Software teams" },
-      hook: { plain: "Brain input for everyday software.", pitch: "Developers adding brain input to apps and games." },
+      title: "Software teams",
+      hook: "Developers adding brain input to apps and games.",
       text: {
         plain:
-          "Let a person type, click or play with brain signals inside the apps they already use, from games to communication tools.",
+          "They can let a person type, click or play with brain signals, without building the headset and decoding part themselves.",
         technical:
           "Map decoder outputs to keyboard, pointer and app events; build spellers, neurofeedback loops and BCI-controlled games.",
-        pitch:
-          "They can let a person type, click or play with brain signals, without building the headset and decoding part themselves.",
       },
       tags: "Accessibility · Neurofeedback · Games",
     },
@@ -437,7 +437,7 @@ export const useCases = {
 
 export const marquee = {
   rowA: ["Any headset", "Any app", "Any robot", "Any world", "Open standards", "Human in the loop"],
-  rowB: ["Connect", "Prepare", "Train", "Amplify", "Iterate"],
+  rowB: ["Connect", "Record", "Train", "Send", "Test"],
 };
 
 export const principles = {
@@ -461,7 +461,7 @@ export const questions = {
     { q: "Do I need surgery?", a: "No. Silvia works with headsets you wear, like a cap or a headband." },
     {
       q: "What can it control?",
-      a: "Any interface: everyday software like apps, games and communication tools, robots in the real world, and virtual reality. We call them Amplifiers.",
+      a: "Any interface: everyday software like apps, games and communication tools, robots in the real world, and virtual reality.",
     },
     {
       q: "Can Silvia read my thoughts?",
@@ -479,29 +479,48 @@ export const questions = {
       q: "Do I need to know how to code?",
       a: "To build new integrations, yes. To run sessions and studies, Silvia's interface is designed for non-coders too.",
     },
-    { q: "When can I try it?", a: "Silvia is in early development. Join early access and you'll hear first." },
+    {
+      q: "When can I try it?",
+      a: "Now, as a clickable prototype: open it on a laptop and use a simulated headset. The full product is in early development; join early access to hear first.",
+    },
   ],
 };
 
 export const openChannel = {
-  code: "[ 11 ] // OPEN_CHANNEL",
-  title: ["Be first", "to *connect*."] satisfies Lines,
-  lead: "Silvia is in early development. Leave your email and we'll open the channel when it's ready. Brutal honesty, both directions.",
+  code: "[ 11 ] // EARLY_ACCESS",
+  title: ["Get early", "*access*."] satisfies Lines,
+  lead: "Silvia is in early development. Leave your email and we'll write to you first when you can try it.",
   roles: ["Researcher", "Developer", "Clinician / rehab", "Robotics", "XR", "Student", "Just curious"],
   small: "We'll only email you about Silvia. Unsubscribe anytime.",
   states: {
-    loading: "> transmitting… ▮▮▯▯▯",
-    success: "> access requested · signal locked · we'll write to you first.",
-    invalid: "[ ! ] that email doesn't parse. try again.",
-    error: "[ ! ] channel dropped. your data wasn't sent. try again in a moment.",
+    loading: "Sending…",
+    success: "Done. You're on the list, and we'll write to you first.",
+    invalid: "That email doesn't look right. Please check it and try again.",
+    error: "Something went wrong, so your email wasn't sent. Please try again in a moment.",
   },
 };
 
-/** The A3 poster (app/poster): the PITCH story on one sheet. Everything else reuses PITCH copy. */
+/** Where the landing serves the poster PDF (scripts/poster-pdf.mjs writes it to public/). */
+export const POSTER_PDF = "/silvia-poster-a3.pdf";
+
+/** The A3 poster (app/poster): the story on one sheet. Everything else reuses the landing's Plain copy. */
 export const poster = {
   label: "[ SILVIA // A3 POSTER ]",
   status: "Early development · early access open",
   help: "A3 portrait, one sheet. Print with npm run poster:pdf, or ⌘P → A3, margins none, background graphics on.",
+  /** the headline, three lines on the sheet's width */
+  title: ["Software that connects", "brain headsets to", "any interface."],
+  qr: "Scan to open the live page",
+  /** the sheet tells the story in its own order: problem, solution, what it looks like, who it's for */
+  agenda: "Problem · Solution · What it looks like · Who it's for",
+  codes: {
+    problem: "[ 01 ] // THE_PROBLEM",
+    solution: "[ 02 ] // THE_SOLUTION",
+    product: "[ 03 ] // WHAT_IT_LOOKS_LIKE",
+    customers: "[ 04 ] // WHO_ITS_FOR",
+  },
+  download: "Download the poster",
+  downloadNote: "PDF · A3",
 };
 
 export const footer = {
@@ -510,28 +529,17 @@ export const footer = {
 };
 
 export const sectors = {
-  hero: "[00] INDEX",
-  manifesto: "[01] MANIFESTO",
-  signal: "[02] SIGNAL",
+  hero: "[00] SILVIA",
+  manifesto: "[01] SOLUTION",
+  signal: "[02] HEADSETS",
   problem: "[03] PROBLEM",
-  protocol: "[04] PROTOCOL",
-  amplifiers: "[05] AMPLIFIERS",
-  compat: "[06] COMPAT",
+  protocol: "[04] PRODUCT",
+  amplifiers: "[05] CONTROLS",
+  compat: "[06] WORKS WITH",
   developers: "[07] DEVELOPERS",
-  usecases: "[08] USE CASES",
+  usecases: "[08] WHO IT'S FOR",
   principles: "[09] PRINCIPLES",
   faq: "[10] FAQ",
-  cta: "[11] CHANNEL",
+  cta: "[11] EARLY ACCESS",
   footer: "[12] END",
 } as const;
-
-/** The HUD's sector labels in PITCH, numbered in the order the pitch tells the story. */
-export const pitchSectors: Record<keyof typeof sectors, string> = {
-  ...sectors,
-  hero: "[00] SILVIA",
-  problem: "[01] PROBLEM",
-  manifesto: "[02] SOLUTION",
-  protocol: "[03] PRODUCT",
-  usecases: "[04] CUSTOMERS",
-  footer: "[END]",
-};
