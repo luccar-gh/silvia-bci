@@ -1,9 +1,7 @@
 "use client";
 
 import { m } from "motion/react";
-import { useMode } from "@/lib/mode";
 import { useStill } from "@/lib/use-still";
-import { useState } from "react";
 import { signal } from "@/content/copy";
 import { Frame, Section } from "@/components/ui/Section";
 import { SectionCode } from "@/components/ui/primitives";
@@ -84,48 +82,7 @@ function Gripper() {
 
 const VISUALS = [HeadsetDots, NoiseToSquare, Gripper];
 
-function Glossary() {
-  const { mode } = useMode();
-  const [active, setActive] = useState<string | null>(null);
-  const current = signal.glossary.find((g) => g.term === active);
-  return (
-    <div className="flex flex-col gap-3">
-      <Swap v={signal.glossaryLabel} className="mono-label text-muted" />
-      <ul className="flex flex-wrap gap-2">
-        {signal.glossary.filter((g) => !g.only || g.only === mode).map((g) => (
-          <li key={g.term}>
-            <button
-              type="button"
-              data-cursor="open"
-              aria-pressed={active === g.term}
-              aria-controls="glossary-definition"
-              onMouseEnter={() => setActive(g.term)}
-              onFocus={() => setActive(g.term)}
-              onClick={() => setActive(g.term)}
-              className={`mono-label border border-dashed px-2.5 py-1.5 ${
-                active === g.term ? "border-pulse text-pulse" : "border-rule text-bone hover:border-pulse"
-              }`}
-            >
-              {g.term}
-            </button>
-          </li>
-        ))}
-      </ul>
-      <p id="glossary-definition" aria-live="polite" className="min-h-[44px] max-w-[52ch] text-[14px] leading-[22px] text-muted">
-        {current ? (
-          <>
-            <span className="font-mono text-[12px] uppercase tracking-[0.1em] text-pulse">{current.term} — </span>
-            {current.def}
-          </>
-        ) : (
-          "Unfamiliar word? Pick one."
-        )}
-      </p>
-    </div>
-  );
-}
-
-/** [ 02 ] THE SIGNAL: what a BCI is, for total beginners. */
+/** [ 01 ] THE SIGNAL: what a BCI is, for total beginners, naming the exact signal (EEG, motor imagery). */
 export function Signal() {
   return (
     <Section id="signal" chapter="signal" className="py-20 md:py-48">
@@ -138,7 +95,6 @@ export function Signal() {
         </div>
         <div className="col-span-4 flex flex-col gap-10 md:col-span-8 lg:col-span-6 lg:col-start-5">
           <Swap v={signal.lead} as="p" className="text-[17px] leading-[28px] text-soft md:text-[20px] md:leading-[32px]" />
-          <Glossary />
         </div>
       </Frame>
 

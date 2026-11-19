@@ -29,14 +29,27 @@ const QUIET_DUST: Partial<Record<Chapter, number>> = {
   protocol: 0.08,
   compat: 0.1,
   developers: 0.1,
+  usecases: 0.1,
+  principles: 0.1,
   faq: 0.1,
   footer: 0.08,
+};
+
+/** The calm setting on larger screens: the brain and the signal stay; the rest is faint dust (the problem too: its wave behind the untangling was too much). */
+const CALM_DUST: Partial<Record<Chapter, number>> = {
+  problem: 0.06,
+  protocol: 0.06,
+  developers: 0.08,
+  usecases: 0.08,
+  principles: 0.08,
+  faq: 0.08,
+  footer: 0.06,
 };
 
 function chapterConfig(ch: Chapter, vw: number, vh: number, mobile: boolean, phase: number, quiet = false): Cfg {
   const brainSize = mobile ? Math.min(vw * 0.4, vh * 0.28) : Math.min(vh * 0.44, vw * 0.27);
   const uni = (k: number): Vec => [k, k, k];
-  const dust = mobile || quiet ? QUIET_DUST[ch] : undefined;
+  const dust = mobile ? QUIET_DUST[ch] : quiet ? CALM_DUST[ch] : undefined;
   if (dust !== undefined)
     return { shape: "dust", a: { s: [vw * 0.62, vh * 0.6, 1.2], o: [0, 0, 0], spin: 0 }, b: still, intensity: dust, pulses: false };
   switch (ch) {

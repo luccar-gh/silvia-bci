@@ -29,7 +29,7 @@ function StepLabel({ s }: { s: Step }) {
 function StepLink({ s }: { s: Step }) {
   return (
     <a
-      href={`/prototype?demo=${s.demo}`}
+      href={`/prototype?demo=${s.demo}&story=rehab`}
       data-cursor="open"
       onClick={() => track("proto_open", { place: "step", step: s.step })}
       className="mono-label hidden items-center gap-2 self-start text-pulse transition-colors hover:text-bone lg:inline-flex print:hidden"
@@ -39,7 +39,7 @@ function StepLink({ s }: { s: Step }) {
   );
 }
 
-/** Phones: the five steps as a swipeable strip of cards, each with its screenshot. */
+/** Phones: the steps as a swipeable strip of cards, each with its screenshot. */
 function StepCarousel() {
   const strip = useRef<HTMLDivElement>(null);
   const [at, setAt] = useState(0);
@@ -58,7 +58,7 @@ function StepCarousel() {
         data-lenis-prevent-horizontal
         // relative: absolutely positioned children (screen-reader text) must be clipped by the strip, not widen the page
         className="relative flex snap-x snap-mandatory gap-4 overflow-x-auto scroll-px-4 px-4 pb-2 [scrollbar-width:none] [&::-webkit-scrollbar]:hidden"
-        aria-label="Five steps"
+        aria-label="The steps, one example"
       >
         {STEPS.map((s) => (
           <div key={s.n} className="flex w-[86%] shrink-0 snap-start flex-col gap-4" aria-roledescription="slide" aria-label={`${s.n} ${s.name}`}>
@@ -156,7 +156,7 @@ function TryIt() {
   );
 }
 
-/** [ 04 ] THE PROTOCOL: pinned product tour, one prototype screenshot per step (phones: a swipeable strip), then the way in. */
+/** [ 03 ] THE PROTOCOL: pinned product tour, one prototype screenshot per step (phones: a swipeable strip), then the way in. */
 export function Protocol() {
   const pinRef = useRef<HTMLDivElement>(null);
   const { scrollYProgress } = useScroll({ target: pinRef, offset: ["start start", "end end"] });
@@ -200,7 +200,7 @@ export function Protocol() {
         </p>
       </Frame>
 
-      <div ref={pinRef} className={pinned ? "relative mt-10 h-[520vh]" : "relative mt-12 md:mt-16"}>
+      <div ref={pinRef} className={pinned ? "relative mt-10 h-[420vh]" : "relative mt-12 md:mt-16"}>
         {phone ? (
           <StepCarousel />
         ) : pinned ? (
@@ -256,7 +256,7 @@ export function Protocol() {
                     <span key={s.n} className={`h-[3px] flex-1 ${i <= active ? "bg-neural" : "bg-raised"}`} />
                   ))}
                 </div>
-                {/* all five stacked: the next one wipes in over the last, in both scroll directions */}
+                {/* all stacked: the next one wipes in over the last, in both scroll directions */}
                 <div className={`${SHOT_FRAME} grid`}>
                   {STEPS.map((s, i) => (
                     <m.div

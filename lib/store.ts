@@ -27,7 +27,7 @@ type State = {
   assembled: boolean;
   /** the visitor has disturbed the brain at least once */
   disturbed: boolean;
-  /** calm setting: shapes only on their own stages; text chapters get faint dust (as on phones). Off for now. */
+  /** calm setting (iteration 3): shapes only in the key moments (hero, signal, sign-up); the rest gets faint dust */
   quiet: boolean;
 };
 
@@ -37,7 +37,7 @@ const state: State = {
   splitFocus: 0,
   assembled: false,
   disturbed: false,
-  quiet: false,
+  quiet: true,
 };
 
 const listeners = new Set<() => void>();

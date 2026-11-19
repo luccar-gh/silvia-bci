@@ -1,13 +1,14 @@
 "use client";
 
 import { useEffect, useRef, useState } from "react";
-import { STEPS } from "./model";
+import { FAULTS, STEPS, type Fault } from "./model";
 
 /**
  * The usability-test panel (`/prototype?test=1`), for the person running the test:
- * time per step, whether the participant needed help, and the two key metrics
+ * time per step, whether the operator needed help, and the two key metrics
  * from the lean canvas. Nothing personal is recorded; "Copy results" gives a
- * plain-text summary for the validation report.
+ * plain-text summary for the validation report. "Show an error" arms one of the four
+ * errors of point 12; it shows once, where it would happen.
  */
 
 export type Clock = {
@@ -15,7 +16,7 @@ export type Clock = {
   enter: (number | null)[];
   /** when each step was finished */
   done: (number | null)[];
-  /** ticked by the facilitator when the participant needed help on that step */
+  /** ticked by the facilitator when the operator needed help on that step */
   help: boolean[];
   cleanSignal: number | null;
   firstCommand: number | null;
@@ -33,11 +34,15 @@ export function Facilitator({
   done,
   step,
   setHelp,
+  faults,
+  setFault,
 }: {
   clock: Clock;
   done: boolean[];
   step: number;
   setHelp: (i: number, v: boolean) => void;
+  faults: Fault[];
+  setFault: (f: Fault, on: boolean) => void;
 }) {
   const [open, setOpen] = useState(false);
   const [now, setNow] = useState(0);
@@ -133,7 +138,7 @@ export function Facilitator({
                       type="checkbox"
                       checked={clock.help[i]}
                       onChange={(e) => setHelp(i, e.target.checked)}
-                      aria-label={`${s.name}: the participant needed help`}
+                      aria-label={`${s.name}: the operator needed help`}
                       className="accent-warn"
                     />
                   </td>
@@ -157,6 +162,18 @@ export function Facilitator({
               </dd>
             </div>
           </dl>
+          <fieldset className="flex flex-col gap-1 border-t border-raised px-4 py-2.5">
+            <legend className="sr-only">Show an error</legend>
+            <span className="mb-0.5 text-[10.5px] uppercase tracking-[0.1em] text-dim">Show an error (once)</span>
+            {FAULTS.map((f) => (
+              <label key={f.id} className="flex cursor-pointer items-center justify-between gap-3 text-muted hover:text-bone">
+                <span>
+                  {f.name} <span className="text-dim">· {f.where}</span>
+                </span>
+                <input type="checkbox" checked={faults.includes(f.id)} onChange={(e) => setFault(f.id, e.target.checked)} className="accent-warn" />
+              </label>
+            ))}
+          </fieldset>
           <div className="flex gap-2 border-t border-raised px-4 py-2.5">
             <button
               type="button"

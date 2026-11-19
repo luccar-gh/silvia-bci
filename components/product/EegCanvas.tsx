@@ -18,6 +18,8 @@ export function EegCanvas({
   color,
   noisy,
   mark,
+  artifact = "ARTIFACT",
+  names,
 }: {
   labels: string[];
   markers?: boolean;
@@ -29,6 +31,10 @@ export function EegCanvas({
   noisy?: number[];
   /** drop a marker now (each new id adds one), e.g. the cue the participant sees (the prototype's Record step) */
   mark?: { id: number; label: string };
+  /** the tag on a flagged blink: the prototype's plain words say "BLINK" */
+  artifact?: string;
+  /** what each row is called, if not its sensor code (the prototype's plain words: "L ear") */
+  names?: string[];
 }) {
   const canvas = useRef<HTMLCanvasElement>(null);
   // read live by the draw loop, so a change never restarts the trace
@@ -36,6 +42,14 @@ export function EegCanvas({
   useEffect(() => {
     noisyRef.current = noisy ?? [];
   }, [noisy]);
+  const namesRef = useRef(names);
+  useEffect(() => {
+    namesRef.current = names;
+  }, [names]);
+  const artifactRef = useRef(artifact);
+  useEffect(() => {
+    artifactRef.current = artifact;
+  }, [artifact]);
   const markRef = useRef(mark);
   useEffect(() => {
     markRef.current = mark;
@@ -147,7 +161,7 @@ export function EegCanvas({
       }
 
       ctx.clearRect(0, 0, w, h);
-      const labelW = 44;
+      const labelW = namesRef.current ? 78 : 44;
       const plotW = w - labelW;
       const rowH = h / n;
       const xAt = (sampleIndex: number) => labelW + ((sampleIndex - (total - len)) / len) * plotW;
@@ -160,7 +174,7 @@ export function EegCanvas({
         ctx.fillRect(x - 10, 0, 50, rowH * 2);
         ctx.fillStyle = pal.note;
         ctx.font = "9px ui-monospace, monospace";
-        ctx.fillText("ARTIFACT", x - 8, rowH * 2 - 4);
+        ctx.fillText(artifactRef.current, x - 8, rowH * 2 - 4);
       }
 
       // grid
@@ -178,7 +192,7 @@ export function EegCanvas({
         const mid = rowH * (c + 0.5);
         ctx.fillStyle = pal.label;
         ctx.font = "10px ui-monospace, monospace";
-        ctx.fillText(labels[c], 4, mid + 3);
+        ctx.fillText(namesRef.current?.[c] ?? labels[c], 4, mid + 3);
         ctx.strokeStyle = pal.trace;
         ctx.globalAlpha = 0.9;
         ctx.lineWidth = 1;

@@ -7,31 +7,28 @@ import { LineReveal } from "@/components/ui/LineReveal";
 import { SectionCode } from "@/components/ui/primitives";
 import { Swap } from "@/components/ui/Swap";
 
-type Tab = "python" | "typescript" | "cli";
+/** the snippets connect an app (they receive commands); training happens in Silvia's app */
+type Tab = "javascript" | "python" | "message";
 const TABS: { key: Tab; label: string }[] = [
+  { key: "javascript", label: "JavaScript" },
   { key: "python", label: "Python" },
-  { key: "typescript", label: "TypeScript" },
-  { key: "cli", label: "CLI" },
+  { key: "message", label: "What Silvia sends" },
 ];
 
 /** Tiny highlighter using only palette colors (§9.8). Works on partial text while typing. */
 function highlight(code: string, lang: Tab): ReactNode[] {
   const out: ReactNode[] = [];
-  const kw = lang === "python" ? /^(import|from|as|def|return)\b/ : /^(import|from|const|await|async|export)\b/;
+  const kw = lang === "python" ? /^(import|from|as|for|in|if|elif|def|return)\b/ : /^(import|from|const|new|if|await|async|export)\b/;
   let i = 0;
   let k = 0;
   while (i < code.length) {
     const rest = code.slice(i);
     let m: RegExpMatchArray | null;
-    if ((m = rest.match(lang === "python" || lang === "cli" ? /^#[^\n]*/ : /^\/\/[^\n]*/))) {
+    if ((m = rest.match(lang === "javascript" ? /^\/\/[^\n]*/ : /^#[^\n]*/))) {
       out.push(<span key={k++} className="italic text-muted">{m[0]}</span>);
     } else if ((m = rest.match(/^"[^"\n]*"?/))) {
       out.push(<span key={k++} className="text-glow">{m[0]}</span>);
-    } else if (lang === "cli" && (m = rest.match(/^(\$|✓|●)/))) {
-      out.push(<span key={k++} className={m[0] === "$" ? "text-dim" : "text-pulse"}>{m[0]}</span>);
-    } else if (lang === "cli" && (m = rest.match(/^--[a-z-]+/))) {
-      out.push(<span key={k++} className="text-pulse">{m[0]}</span>);
-    } else if ((m = rest.match(kw))) {
+    } else if (lang !== "message" && (m = rest.match(kw))) {
       out.push(<span key={k++} className="text-pulse">{m[0]}</span>);
     } else if ((m = rest.match(/^[A-Za-z_][\w]*(?=\()/))) {
       out.push(<span key={k++} className="text-bone">{m[0]}</span>);
@@ -47,7 +44,7 @@ function highlight(code: string, lang: Tab): ReactNode[] {
 }
 
 function CodeWindow() {
-  const [tab, setTab] = useState<Tab>("python");
+  const [tab, setTab] = useState<Tab>("javascript");
   const [typed, setTyped] = useState(0);
   const [started, setStarted] = useState(false);
   const [copied, setCopied] = useState(false);
@@ -158,7 +155,7 @@ function CodeWindow() {
       </pre>
       <div className="border-t border-raised bg-void/50 px-5 py-3.5">
         <div className="mb-2 flex items-center justify-between">
-          <span className="font-mono text-[11px] uppercase tracking-[0.12em] text-muted">Output</span>
+          <span className="font-mono text-[11px] uppercase tracking-[0.12em] text-muted">Silvia sends → your app does</span>
           <span className="font-mono text-[11px] uppercase tracking-[0.12em] text-muted">[ simulated ]</span>
         </div>
         <div className="flex h-[132px] flex-col justify-end font-mono text-[11.5px] leading-[22px]" aria-hidden="true">
@@ -188,13 +185,13 @@ export function Developers() {
           <SectionCode code={developers.code} />
         </div>
         <div className="col-span-4 md:col-span-8 lg:col-span-12">
-          <LineReveal id="developers-title" lines={["From headset", "to robot in", "five lines."]} />
+          <LineReveal id="developers-title" lines={["Connect your", "app in a", "few lines."]} />
         </div>
         <div className="col-span-4 flex flex-col gap-10 md:col-span-8 lg:col-span-4">
           <Swap v={developers.lead} as="p" className="text-[17px] leading-[28px] text-soft md:text-[19px] md:leading-[30px]" />
           <dl className="border-t border-rule">
             {developers.features.map((f) => (
-              <div key={f.key} className="grid grid-cols-[90px_1fr] gap-4 border-b border-rule py-3">
+              <div key={f.key} className="grid grid-cols-[120px_1fr] gap-4 border-b border-rule py-3">
                 <dt className="mono-label text-muted">{f.key}</dt>
                 <dd className="text-[14px] text-bone">{f.value}</dd>
               </div>

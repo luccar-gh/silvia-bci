@@ -121,7 +121,15 @@ function profileGeometry() {
 /** the headset itself, one shape per device, as paths for glowing tubes */
 function headsetPaths(id: string, sensors: string[]): THREE.Vector3[][] {
   const paths: THREE.Vector3[][] = [];
-  if (id === "sim" || id === "muse") {
+  if (id === "sim") {
+    // a simple cap: a band round the head, an arc ear to ear over the top, and a strut to each sensor
+    paths.push(Array.from({ length: 37 }, (_, i) => at((i / 36) * Math.PI * 2, 0.32, 1.1)));
+    paths.push(Array.from({ length: 19 }, (_, i) => at(-Math.PI / 2, 0.32 + (i / 18) * (Math.PI - 0.64), 1.1)));
+    for (const s of sensors) {
+      const [az, el] = POS[s] ?? [0, 1];
+      paths.push([at(az, el, 1.01), at(az, el, 1.1)]);
+    }
+  } else if (id === "muse") {
     // a band across the forehead, down to pods behind the ears
     paths.push([at(-2.05, -0.1, 1.05), at(-1.3, 0.3, 1.05), at(-0.62, 0.34, 1.05), at(0, 0.4, 1.05), at(0.62, 0.34, 1.05), at(1.3, 0.3, 1.05), at(2.05, -0.1, 1.05)]);
     for (const s of ["TP9", "TP10"]) {
@@ -323,6 +331,33 @@ export function HeadsetThumb({ id, className = "h-6 w-6" }: { id: string; classN
         <>
           <path d="M5 14.4C5 7.8 10 2.8 16 2.8s11 5 11 11.6" {...common} />
           <path d="M16 2.8v6.8M10 4.6l2.4 6M22 4.6l-2.4 6M5.6 10.6l4.8 2.4M26.4 10.6l-4.8 2.4" {...common} />
+        </>
+      )}
+      {id === "muse2" && (
+        <>
+          <path d="M6.6 13.4C9 11 12.4 10 16 10s7 1 9.4 3.4" {...common} />
+          <path d="M6.6 13.4l-.6 4.6M25.4 13.4l.6 4.6" {...common} />
+        </>
+      )}
+      {id === "insight" && (
+        <>
+          <path d="M6.4 13.6C9 11.4 12.4 10.4 16 10.4s7 1 9.6 3.2" {...common} />
+          <path d="M8 12.2C10 7.6 13 5.6 16 5.4M24 12.2C22 7.6 19 5.6 16 5.4" {...common} strokeOpacity={0.7} />
+          <circle cx="16" cy="5.4" r="1" fill="currentColor" />
+        </>
+      )}
+      {id === "unicorn" && (
+        <>
+          <path d="M6 14.4C6 8.6 10 4 16 4s10 4.6 10 10.4" {...common} />
+          {[[11, 7], [16, 5.6], [21, 7], [9, 11], [16, 9.4], [23, 11]].map(([x, y]) => (
+            <circle key={`${x}-${y}`} cx={x} cy={y} r="1" fill="currentColor" />
+          ))}
+        </>
+      )}
+      {id === "ganglion" && (
+        <>
+          <path d="M12.5 9h7l5 5v6l-5 5h-7l-5-5v-6z" {...common} strokeOpacity={1} />
+          <path d="M13 13h6v6h-6z" {...common} />
         </>
       )}
       {id === "emotiv" && (

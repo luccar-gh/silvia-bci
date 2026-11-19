@@ -6,15 +6,15 @@ import { Frame, Section } from "@/components/ui/Section";
 import { Accent, LineReveal } from "@/components/ui/LineReveal";
 import { SectionCode } from "@/components/ui/primitives";
 
-/** [ 09 ] PRINCIPLES */
+/** [ 06 ] PRINCIPLES: three promises, then privacy with its details folded away */
 export function Principles() {
   return (
-    <Section id="principles" chapter="principles" className="py-20 md:py-48">
+    <Section id="principles" chapter="principles" className="py-20 md:py-40">
       <Frame className="gap-y-10 md:gap-y-14">
         <div className="col-span-4 md:col-span-8 lg:col-span-12">
           <SectionCode code={principles.code} />
         </div>
-        <div className="col-span-4 md:col-span-4 lg:col-span-7">
+        <div className="col-span-4 md:col-span-8 lg:col-span-12">
           <LineReveal
             id="principles-title"
             dimLast={false}
@@ -26,16 +26,11 @@ export function Principles() {
             ]}
           />
         </div>
-        <div
-          data-anchor="neuron-principles"
-          aria-hidden="true"
-          className="col-span-4 h-[30svh] md:col-span-4 md:h-auto md:min-h-[260px] lg:col-span-5"
-        />
-        <ul className="col-span-4 grid grid-cols-1 border-t border-rule md:col-span-8 md:grid-cols-2 lg:col-span-12 lg:grid-cols-4">
+        <ul className="col-span-4 grid grid-cols-1 border-t border-rule md:col-span-8 md:grid-cols-3 lg:col-span-12">
           {principles.items.map((p, i) => (
             <m.li
               key={p.code}
-              className="print-keep flex flex-col justify-between gap-6 border-b border-rule py-8 md:min-h-[260px] md:gap-10 md:px-6 md:odd:border-r lg:border-b-0 lg:border-r lg:first:pl-0 lg:last:border-r-0"
+              className="print-keep flex flex-col justify-between gap-6 border-b border-rule py-8 md:min-h-[220px] md:gap-10 md:border-b-0 md:border-r md:px-6 md:first:pl-0 md:last:border-r-0"
               initial={{ opacity: 0, y: 20 }}
               whileInView={{ opacity: 1, y: 0 }}
               viewport={{ once: true, amount: 0.4 }}
@@ -49,6 +44,31 @@ export function Principles() {
             </m.li>
           ))}
         </ul>
+        {/* privacy: a short note, with the details folded away for whoever wants them */}
+        <div className="col-span-4 grid grid-cols-1 gap-6 border-b border-rule pb-10 md:col-span-8 md:grid-cols-[1fr_1fr] md:gap-10 lg:col-span-12 lg:grid-cols-[1fr_2fr]">
+          <div className="flex flex-col gap-4">
+            <span className="mono-label text-pulse">{principles.privacy.code}</span>
+            <h3 className="display-m uppercase text-bone">{principles.privacy.title}</h3>
+          </div>
+          <div className="flex flex-col gap-4">
+            <p className="max-w-[60ch] text-[15px] leading-[24px] text-soft">{principles.privacy.text}</p>
+            <p className="max-w-[60ch] text-[13.5px] leading-[22px] text-muted">{principles.privacy.status}</p>
+            <details className="group max-w-[60ch] border-t border-rule pt-4">
+              <summary data-cursor="open" className="mono-label flex cursor-pointer list-none items-center gap-2 text-bone hover:text-pulse">
+                <span aria-hidden="true" className="inline-block transition-transform group-open:rotate-90">›</span>
+                {principles.privacy.more}
+              </summary>
+              <dl className="mt-4 flex flex-col">
+                {principles.privacy.details.map(([k, v]) => (
+                  <div key={k} className="grid grid-cols-1 gap-1 border-b border-rule py-3 md:grid-cols-[150px_1fr] md:gap-4">
+                    <dt className="mono-label text-muted">{k}</dt>
+                    <dd className="text-[14px] leading-[22px] text-soft">{v}</dd>
+                  </div>
+                ))}
+              </dl>
+            </details>
+          </div>
+        </div>
       </Frame>
     </Section>
   );

@@ -322,7 +322,7 @@ export function Problem() {
         </div>
       </Frame>
 
-      <div ref={pinRef} className={pinned ? "relative mt-16 h-[320vh]" : "relative mt-16"}>
+      <div ref={pinRef} className={pinned ? "relative mt-16 h-[230vh]" : "relative mt-16"}>
       {pinned ? (
           <div className="sticky top-0 flex h-[100svh] flex-col justify-center gap-8 overflow-hidden px-4 md:px-8">
             <div className="mx-auto flex w-full max-w-[1400px] items-center justify-between">

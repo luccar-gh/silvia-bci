@@ -1,11 +1,9 @@
-import { GridLines } from "@/components/chrome/GridLines";
 import { Nav } from "@/components/chrome/Nav";
-import { CornerControls, HudPanel, LiveIndicator } from "@/components/chrome/Hud";
-import { Cursor } from "@/components/chrome/Cursor";
+import { CornerControls } from "@/components/chrome/Hud";
 import { Preloader } from "@/components/chrome/Preloader";
 import { CortexMount } from "@/components/cortex/CortexMount";
 
-/** The landing page's chrome: grid, particle layer, nav, HUD, cursor, preloader. */
+/** The landing page's chrome: particle layer, nav, back to top, preloader. Iteration 3 removed the grid, the HUD and the custom cursor. */
 export default function SiteLayout({ children }: LayoutProps<"/">) {
   return (
     <>
@@ -19,14 +17,10 @@ export default function SiteLayout({ children }: LayoutProps<"/">) {
       >
         Skip to content
       </a>
-      <GridLines />
       <CortexMount />
       <Nav />
-      <LiveIndicator />
       <main id="content">{children}</main>
-      <HudPanel />
       <CornerControls />
-      <Cursor />
       <Preloader />
     </>
   );

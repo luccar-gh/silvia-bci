@@ -1,96 +1,48 @@
 "use client";
 
-import { AnimatePresence, m } from "motion/react";
-import { useRef, useState } from "react";
 import { useCases } from "@/content/copy";
-import { pulses } from "@/lib/store";
 import { Frame, Section } from "@/components/ui/Section";
 import { SectionCode } from "@/components/ui/primitives";
 import { Swap } from "@/components/ui/Swap";
 import { Title } from "@/components/ui/Title";
+import { Marks } from "@/components/ui/Mark";
 
-/** [ 08 ] WHO IT'S FOR: brutal accordion; each open row fires a pulse through the neuron. */
+/**
+ * WHO IT'S FOR: four groups, each with one concrete example of what Silvia does for them,
+ * and the marks of what they'd connect (a brand's own mark, or a line icon).
+ * It replaces "What Silvia can control" and the accordion, so the page says it once, plainly.
+ */
 export function UseCases() {
-  const [open, setOpen] = useState<number | null>(0);
-  // rows opened by hover stay open on the click that usually follows
-  const hoverOpened = useRef<number | null>(null);
-
   return (
-    <Section id="use-cases" chapter="usecases" className="py-20 md:py-48">
-      <Frame className="gap-y-10 md:gap-y-14">
+    <Section id="use-cases" chapter="usecases" className="py-20 md:py-40">
+      <Frame className="gap-y-10 md:gap-y-12">
         <div className="col-span-4 md:col-span-8 lg:col-span-12">
           <SectionCode code={useCases.code} />
         </div>
-        <div className="col-span-4 md:col-span-8 lg:col-span-12">
+        <div className="col-span-4 flex flex-col gap-6 md:col-span-8 lg:col-span-12 lg:flex-row lg:items-end lg:justify-between">
           <Title id="use-cases-title" lines={useCases.title} />
+          <p className="max-w-[40ch] text-[16px] leading-[26px] text-soft md:text-[18px] md:leading-[29px]">{useCases.lead}</p>
         </div>
-          <>
-            {/* the neuron's stage: a band on phones, a sticky column on desktop */}
-            <div
-              data-anchor="neuron-usecases"
-              aria-hidden="true"
-              className="col-span-4 h-[30svh] md:col-span-8 md:h-[44svh] lg:sticky lg:top-[18vh] lg:col-span-4 lg:col-start-9 lg:row-start-3 lg:h-[64vh] lg:self-start"
-            />
-            <div className="col-span-4 md:col-span-8 lg:col-span-8 lg:col-start-1 lg:row-start-3">
-              {useCases.rows.map((row, i) => {
-                const isOpen = open === i;
-                return (
-                  <div key={row.n} className="border-t border-rule last:border-b">
-                    <h3>
-                    <button
-                      type="button"
-                      data-cursor="open"
-                      aria-expanded={isOpen}
-                      aria-controls={`use-case-${i}`}
-                      onClick={() => {
-                        if (isOpen && hoverOpened.current === i) {
-                          hoverOpened.current = null;
-                          return;
-                        }
-                        hoverOpened.current = null;
-                        setOpen(isOpen ? null : i);
-                        if (!isOpen) pulses.fire(2);
-                      }}
-                      onMouseEnter={() => {
-                        if (!isOpen) {
-                          hoverOpened.current = i;
-                          setOpen(i);
-                          pulses.fire(1);
-                        }
-                      }}
-                      className="group grid w-full grid-cols-[auto_1fr_auto] items-center gap-5 py-6 text-left md:gap-10"
-                    >
-                      <span className={`display-xl ${isOpen ? "text-neural" : "outline-num"} transition-colors duration-200`}>{row.n}</span>
-                      <span className="flex flex-col gap-2">
-                        <Swap v={row.title} className="display-m uppercase text-bone" />
-                        <Swap v={row.hook} className="text-[15px] text-muted md:text-[17px]" />
-                      </span>
-                      <span className="mono-label text-[16px] text-muted group-hover:text-bone">{isOpen ? "−" : "+"}</span>
-                    </button>
-                    </h3>
-                    <AnimatePresence initial={false}>
-                      {isOpen && (
-                        <m.div
-                          id={`use-case-${i}`}
-                          initial={{ height: 0 }}
-                          animate={{ height: "auto" }}
-                          exit={{ height: 0 }}
-                          transition={{ duration: 0.5, ease: [0.76, 0, 0.24, 1] }}
-                          className="overflow-hidden"
-                        >
-                          <div className="flex flex-col gap-5 pb-8 md:pl-[calc(clamp(2.5rem,8.4vw,10rem)*1.2+2.5rem)]">
-                            <Swap v={row.text} as="p" className="max-w-[52ch] text-[16px] leading-[26px] text-soft md:text-[18px] md:leading-[29px]" />
-                            <span className="mono-label text-pulse">{row.tags}</span>
-                            {row.note && <span className="text-[13px] text-muted">{row.note}</span>}
-                          </div>
-                        </m.div>
-                      )}
-                    </AnimatePresence>
-                  </div>
-                );
-              })}
-            </div>
-          </>
+        <ol className="col-span-4 grid grid-cols-1 border-t border-rule md:col-span-8 md:grid-cols-2 lg:col-span-12 lg:grid-cols-4">
+          {useCases.rows.map((row) => (
+            <li
+              key={row.n}
+              className="flex flex-col gap-4 border-b border-rule py-8 md:px-6 md:odd:border-r lg:border-b-0 lg:border-r lg:first:pl-0 lg:last:border-r-0"
+            >
+              <span className="text-bone">
+                <Marks keys={row.marks} className="h-7 w-7" gap="gap-3" />
+              </span>
+              <span className="flex items-baseline gap-3">
+                <span className="font-display text-[28px] font-extrabold leading-none tracking-[-0.04em] text-neural">{row.n}</span>
+                <Swap v={row.hook} className="mono-label text-muted" />
+              </span>
+              <Swap v={row.title} as="h3" className="font-display text-[22px] font-bold uppercase leading-[1.05] tracking-[-0.02em] text-bone" />
+              <Swap v={row.example} as="p" className="text-[15px] leading-[24px] text-soft" />
+              {row.note && <span className="mt-auto pt-2 text-[12.5px] leading-[18px] text-muted">{row.note}</span>}
+            </li>
+          ))}
+        </ol>
+        <p className="col-span-4 text-[12.5px] leading-[18px] text-muted md:col-span-8 lg:col-span-12">{useCases.footnote}</p>
       </Frame>
     </Section>
   );

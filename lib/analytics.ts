@@ -15,6 +15,7 @@ type Event =
   | "proto_step"
   | "proto_finish"
   | "proto_vote"
+  | "proto_headset_request"
   | "poster_download";
 
 export function track(event: Event, data?: Record<string, string | number | boolean>) {

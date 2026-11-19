@@ -73,12 +73,12 @@ export function Card({ children, className = "" }: { children: ReactNode; classN
 }
 
 /** The top of every screen: where you are, what this screen is for. */
-export function StepHeader({ n, title, lead }: { n: number; title: string; lead: string }) {
+export function StepHeader({ n, title, lead, eyebrow }: { n: number; title: string; lead: ReactNode; eyebrow?: string }) {
   return (
     <header className="flex flex-col gap-2">
-      <span className="font-mono text-[12px] uppercase tracking-[0.12em] text-pulse">Step {n} of 6</span>
+      <span className="font-mono text-[12px] uppercase tracking-[0.12em] text-pulse">{eyebrow ?? `Step ${n} of 6`}</span>
       <h1 className="text-[28px] font-semibold leading-[1.15] tracking-[-0.02em] text-bone">{title}</h1>
-      <p className="step-lead max-w-[78ch] text-[15.5px] leading-[24px] text-muted">{lead}</p>
+      {typeof lead === "string" ? <p className="step-lead max-w-[78ch] text-[15.5px] leading-[24px] text-muted">{lead}</p> : lead}
     </header>
   );
 }

@@ -1,7 +1,8 @@
 "use client";
 
 import { createContext, useContext } from "react";
-import { STEPS } from "./model";
+import { stepName } from "./model";
+import { useWords } from "./words";
 
 /**
  * The annotation layer: with notes on, numbered markers sit on the screen and a panel
@@ -26,71 +27,94 @@ export const NOTES: Note[][] = [
       n: 1,
       type: "backend",
       title: "The project is saved",
-      text: "Creating a project saves it with its own ID. Devices, recordings, models and runs are kept under it.",
+      text: "Creating a project saves it with its own ID. Devices, recordings, profiles and test results are kept under it.",
       story: "Create a project so my devices, data and runs stay together.",
     },
     {
       n: 2,
       type: "backend",
-      title: "The template loads ready-made settings",
-      text: "Sensors, signal cleaning and model type come from the template, so there's no pipeline to build.",
+      title: "A ready-made setup",
+      text: "Sensors, signal cleaning and the kind of profile come from the setup, so there's no pipeline to build. The headset is chosen in the next step, not here.",
       story: "Start from a ready-made template so I don't have to build a pipeline.",
     },
     {
       n: 3,
       type: "micro",
-      title: "Simulated by default",
-      text: "The simulated headset is pre-selected and labelled “simulated” everywhere, so test data is never mistaken for real data.",
-      story: "Try everything with a simulated headset before I have a real one.",
-    },
-    {
-      n: 4,
-      type: "micro",
       title: "Errors say what to do",
       text: "An empty name shows a plain message under the field and in the bottom bar. The button never fails silently.",
     },
     {
-      n: 5,
+      n: 4,
       type: "micro",
       title: "Steps unlock in order",
-      text: "The menu shows where you are, ticks finished steps and locks the ones that need an earlier step. The status bar always shows headset, signal, model and output.",
+      text: "The menu shows where you are, ticks finished steps and locks the ones that need an earlier step. Test results, below, are always open.",
+    },
+    {
+      n: 5,
+      type: "micro",
+      title: "The chain",
+      text: "Headset → Signal → Profile → Output. Each link lights up when it has produced something and names it, like “Profile v1 · right 8 of 10”. Amber means it needs you.",
     },
   ],
   // 2 · Connect headset
   [
     {
       n: 1,
-      type: "backend",
-      title: "Finding headsets",
-      text: "Silvia scans Bluetooth and USB and turns each brand's data into one common format: sensor names, sample rate and units.",
+      type: "micro",
+      title: "One place to choose",
+      text: "Only here. The simulated headset comes first and is recommended.",
       story: "Pick my headset from a list and connect it.",
     },
     {
       n: 2,
       type: "micro",
-      title: "Connection status",
-      text: "Each headset shows Pairing → Checking sensors → Connected. If it fails, the row says what to do and offers the simulated headset.",
-      story: "See if it's connected, and what to do if it isn't.",
+      title: "Get it ready",
+      text: "Each headset's own steps, from its maker's guide.",
     },
     {
       n: 3,
       type: "backend",
-      title: "Contact checked every second",
-      text: "Silvia measures each sensor's contact every second. Each sensor glows on the 3D head by its contact, and the bars give the number.",
-      story: "See the live signal and each sensor's quality so I can fix a bad one.",
+      title: "Searching, for 10 seconds",
+      text: "Scans Bluetooth and the USB receivers. Nothing after 10 s: what to check, and Search again.",
+      story: "See if it's connected, and what to do if it isn't.",
     },
     {
       n: 4,
-      type: "micro",
-      title: "A warning with one fix",
-      text: "A loose sensor raises a warning with a single action, “I adjusted it”. The head turns to show where it is, and its line on the live signal turns noisy.",
-      story: "Get a warning when the signal drops or gets noisy.",
+      type: "backend",
+      title: "Contact checked every second",
+      text: "Each sensor is named by its place first and glows on the 3D head by its contact.",
+      story: "See the live signal and each sensor's quality so I can fix a bad one.",
     },
     {
       n: 5,
       type: "micro",
+      title: "A warning with one fix",
+      text: "One action, “I adjusted it”; the head turns to the loose sensor. A low battery shows here too.",
+      story: "Get a warning when the signal drops or gets noisy.",
+    },
+    {
+      n: 6,
+      type: "micro",
+      title: "Good or noisy, side by side",
+      text: "Two examples next to the live signal. “BLINK” marks a blink, not a bad sensor.",
+    },
+    {
+      n: 7,
+      type: "micro",
       title: "Next waits for a good signal",
-      text: "The main button unlocks when every sensor is good. “Continue anyway” is there as a fallback.",
+      text: "“Continue anyway” is a fallback, and Record keeps warning about the loose sensor.",
+    },
+    {
+      n: 8,
+      type: "micro",
+      title: "Fit it",
+      text: "Once connected: a drawing from above, the sensors' places, and how to prepare.",
+    },
+    {
+      n: 9,
+      type: "backend",
+      title: "Ask for a headset",
+      text: "For one that isn't listed: how it connects, and whether it streams over LSL. Counted with no personal data.",
     },
   ],
   // 3 · Record data
@@ -98,58 +122,71 @@ export const NOTES: Note[][] = [
     {
       n: 1,
       type: "backend",
-      title: "Code, consent and access",
-      text: "Recordings are stored with the participant code only, never a name, and with the access you chose. Recording can't start without consent.",
+      title: "Code, permission and access",
+      text: "Recordings are stored with the wearer's code only, never a name, and with the access you chose. Recording can't start until you tick that the wearer agreed.",
       story: "Set the participant code, task and permissions before I start.",
     },
     {
       n: 2,
       type: "micro",
-      title: "The same rhythm every trial",
-      text: "Get ready → cue with a countdown → Rest. Silvia times every trial so they're all the same length.",
+      title: "A practice try, then the same rhythm",
+      text: "The first recording opens with one practice try that isn't saved, then “Ready? Recording starts”. Every try: get ready → cue with a countdown → Rest.",
       story: "Follow cues like “imagine moving left” so each trial gets the right label.",
     },
     {
       n: 3,
-      type: "backend",
-      title: "Labels on the signal",
-      text: "Each cue is saved as a marker on the signal, so every trial knows whether it was LEFT or RIGHT.",
+      type: "micro",
+      title: "Show to the wearer",
+      text: "The same cue, full screen, for the person wearing the headset. Esc goes back to the operator's view.",
     },
     {
       n: 4,
       type: "backend",
+      title: "Labels on the signal",
+      text: "Each cue is saved as a marker on the signal, so every try knows whether it was LEFT or RIGHT.",
+    },
+    {
+      n: 5,
+      type: "backend",
       title: "Noise detection",
-      text: "Blinks and movement are detected per trial. Noisy trials are flagged and left out by default.",
+      text: "Blinks and movement are detected per try. Noisy tries are flagged and left out by default. With fewer than 2 clean tries of a command, Silvia asks for more.",
       story: "See which trials are noisy so I can leave them out.",
     },
-    { n: 5, type: "micro", title: "Add a trial back", text: "Each trial has a switch for training; the counts update at once." },
+    { n: 6, type: "micro", title: "Add a try back", text: "Each try has a switch for training; the counts update at once." },
   ],
-  // 4 · Train model
+  // 4 · Train profile
   [
     {
       n: 1,
       type: "backend",
       title: "A training job",
-      text: "Training runs as a job on the server: queued → running → done. Part of the trials is kept aside to score it.",
+      text: "Training runs as a job on the server: queued → running → done. Some tries are kept aside to score it.",
       story: "See the training progress until the model is ready.",
     },
     { n: 2, type: "micro", title: "Progress in plain words", text: "Three named stages and the time left, instead of a spinner with no end." },
     {
       n: 3,
       type: "backend",
-      title: "Tested on unseen trials",
-      text: "Accuracy comes from 5-fold cross-validation: the model is scored on trials it didn't learn from.",
+      title: "Tested on unseen tries",
+      text: "“Right about 8 of 10 times”, in blue: scored on tries it didn't learn from. The % and its range come second.",
       story: "See how accurate and fast the model is so I know if it's ready.",
     },
-    { n: 4, type: "micro", title: "A clear ready line", text: "Above 70% it says “Ready to use”; below, it suggests recording more trials." },
+    {
+      n: 4,
+      type: "micro",
+      title: "A clear ready line",
+      text: "Ready only when right at least 7 of 10 times and clearly above guessing; “Ready to use” from 20 tries.",
+    },
     {
       n: 5,
       type: "micro",
       title: "Where it's unsure",
-      text: "Wrong and low-confidence trials are listed, so you know which command to record more of.",
+      text: "Wrong and barely-right tries are listed with how sure it was, in grey, so you know which command to record more of.",
       story: "See where the model is unsure so I can retrain before going live.",
     },
-    { n: 6, type: "backend", title: "Model versions", text: "Each training makes a new version. New or changed trials mark the old one out of date." },
+    { n: 6, type: "backend", title: "Profile versions", text: "Each training makes a new version or updates one. The newest is used; an older one can be used again from Test results." },
+    { n: 7, type: "micro", title: "Train, update or reuse", text: "When to start a new profile, update one, or check and reuse it on another day." },
+    { n: 8, type: "backend", title: "New tries since this version", text: "They're tries it has never seen: check it on them first, then keep it or update it." },
   ],
   // 5 · Send to an app
   [
@@ -157,27 +194,27 @@ export const NOTES: Note[][] = [
       n: 1,
       type: "backend",
       title: "Commands stream out live",
-      text: "Commands go out over a live connection to the demo game, or to your own app through the SDK. The line shows where they go.",
+      text: "To the demo game or your app. The demo game replays your own tries with these settings: not live, not a score.",
     },
     {
       n: 2,
       type: "micro",
       title: "The code follows your choices",
-      text: "Changing what a command does updates the preview and the code at once; the comment shows the safety gate in use.",
+      text: "The preview, the strip and the code change at once.",
       story: "Link each brain command to an app action, like “left” moves the cursor left.",
     },
     {
       n: 3,
       type: "safety",
-      title: "The confidence gate",
-      text: "Silvia drops any command below the threshold before it's sent. The preview counts how many of your own recorded commands would get through.",
+      title: "Only act when sure",
+      text: "The safety minimum, pink with the shield. Commands below it are dropped; the preview counts how many of your tries get through.",
       story: "Choose how sure the model must be before the app reacts.",
     },
     {
       n: 4,
       type: "micro",
       title: "Is it connected?",
-      text: "Your app's connection shows live, and “Send a test command” shows the exact message it receives, before any brain command is sent.",
+      text: "“Send a test command” shows the exact message your app receives.",
       story: "Get a short code snippet to receive the commands in my own app.",
     },
     { n: 5, type: "backend", title: "A test key", text: "The snippet uses a test key that only works with simulated data." },
@@ -185,8 +222,14 @@ export const NOTES: Note[][] = [
       n: 6,
       type: "backend",
       title: "“I want this” is counted",
-      text: "Integrations that aren't ready yet count requests, with no personal data. That shows which ones to build next.",
+      text: "No personal data. ROS 2 opens a robot arm preview, “coming later”.",
       story: "Connect a VR or robot adapter to control other things.",
+    },
+    {
+      n: 7,
+      type: "micro",
+      title: "Commands, not brain data",
+      text: "The strip on top follows the mapping and the safety minimum below.",
     },
   ],
   // 6 · Test and improve
@@ -195,31 +238,65 @@ export const NOTES: Note[][] = [
       n: 1,
       type: "safety",
       title: "Pause, from anywhere",
-      text: "Space, the Pause button and the top bar all stop the output at once. While paused, the app gets nothing.",
+      text: "Space, Pause or the top bar. While paused, nothing is sent and the arrows are off.",
       story: "Pause or override the output at any moment so I stay in control.",
     },
-    { n: 2, type: "safety", title: "Take over by hand", text: "The arrow keys move the dot directly. These moves are logged apart from brain commands." },
+    { n: 2, type: "safety", title: "Take over by hand", text: "The arrow keys move the dot; logged apart from brain commands." },
     {
       n: 3,
       type: "micro",
-      title: "What the model sent",
-      text: "Each command appears with how sure it was and what happened: moved, ignored or the wrong way.",
+      title: "What the profile guessed",
+      text: "This target's commands only: toward or away from the target, or ignored.",
       story: "Run a supervised test and watch my brain commands move the app.",
     },
     {
       n: 4,
-      type: "backend",
-      title: "Every command logged",
-      text: "Each command is logged with its time, confidence and delay. The results and the delay come from this log.",
-      story: "After the run, check each command against what I expected.",
+      type: "micro",
+      title: "A verdict first",
+      text: "8–10 works well, 5–7 sometimes, under 5 not yet, each with a next step. None if stopped early.",
     },
     {
       n: 5,
       type: "backend",
+      title: "Every command logged",
+      text: "Time, sureness and delay. The results come from this log.",
+      story: "After the run, check each command against what I expected.",
+    },
+    {
+      n: 6,
+      type: "backend",
       title: "Saved together",
-      text: "Saving stores the data, the model version and the settings as one run, so it can be repeated exactly.",
+      text: "Data, profile version and settings as one test result. Reruns vary a little.",
       story: "Save the data, model and settings so I can repeat the run.",
     },
+    {
+      n: 7,
+      type: "micro",
+      title: "Who is thinking",
+      text: "A simulated wearer and their live signal.",
+    },
+    { n: 8, type: "micro", title: "Always reachable", text: "Test results, the 7th item in the menu." },
+    { n: 9, type: "micro", title: "Next time", text: "Put it on, a 1-minute check, then reuse the profile or retrain." },
+  ],
+  // 7 · Test results (not a step)
+  [
+    { n: 1, type: "micro", title: "Every saved test", text: "Newest first, with how many targets it reached, its profile and its time. Pick two to compare." },
+    { n: 2, type: "backend", title: "Profile versions stay", text: "Every version is kept. “Use this” makes an older one the one in use." },
+    {
+      n: 3,
+      type: "micro",
+      title: "Side by side",
+      text: "Targets, commands toward the target, delays, the profile, the safety minimum and more. ✓ marks a clearly better value.",
+      story: "Save the data, model and settings so I can repeat the run.",
+    },
+    { n: 4, type: "backend", title: "Export, coming later", text: "Recordings, profile files, command logs, the raw signal over LSL, and AI assistants over MCP (data only, never live commands), with “I want this”." },
+  ],
+  // 8 · Example: hand rehab (not a step)
+  [
+    { n: 1, type: "micro", title: "The product reacts", text: "An abstract 3D robotic glove: when Silvia is sure enough, it closes the weak hand." },
+    { n: 2, type: "micro", title: "What's happening now", text: "Rest, the cue, then what Silvia read and whether it sent the command." },
+    { n: 3, type: "safety", title: "The therapist can stop it", text: "Pausing the glove stops every command, like Pause in the test." },
+    { n: 4, type: "backend", title: "The same chain", text: "Headset → Silvia (profile and safety minimum) → one command → the glove's software, over the same connection as your app." },
   ],
 ];
 
@@ -245,14 +322,15 @@ export function Marker({ n, step, className = "-left-3 -top-3" }: { n: number; s
 
 /** The panel beside the screen: every note for this step, in marker order. */
 export function NotesPanel({ step }: { step: number }) {
+  const { tech } = useWords();
   const notes = NOTES[step] ?? [];
   return (
-    <aside aria-label="Notes" className="flex w-[300px] shrink-0 flex-col border-l border-raised bg-void/40 2xl:w-[340px]" data-lenis-prevent>
+    <aside aria-label="Notes" className="flex w-[300px] shrink-0 flex-col border-l border-raised bg-void/40 2xl:w-[390px]" data-lenis-prevent>
       <div className="flex flex-col gap-1.5 border-b border-raised px-5 py-3">
         <span className="font-mono text-[11.5px] uppercase tracking-[0.12em] text-muted">
-          Notes · step {step + 1}
+          Notes · {step < 6 ? `step ${step + 1}` : step === 6 ? "always here" : "an example"}
         </span>
-        <span className="text-[16px] font-semibold text-bone">{STEPS[step].name}</span>
+        <span className="text-[16px] font-semibold text-bone">{stepName(step, tech)}</span>
         <span className="flex flex-wrap gap-x-3 gap-y-1 font-mono text-[11px] text-muted">
           {(Object.keys(NOTE_STYLE) as NoteType[]).map((t) => (
             <span key={t} className="flex items-center gap-1.5">
@@ -261,7 +339,7 @@ export function NotesPanel({ step }: { step: number }) {
           ))}
         </span>
       </div>
-      <ol className="notes-list flex flex-1 flex-col gap-3 overflow-y-auto px-5 py-3.5">
+      <ol className="notes-list flex flex-1 flex-col gap-2.5 overflow-y-auto px-5 py-3">
         {notes.map((note) => (
           <li key={note.n} className="flex gap-3">
             <span
