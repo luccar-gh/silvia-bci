@@ -10,18 +10,26 @@ export type Copy = string | { plain: string; technical?: string };
 export type Lines = string[];
 
 /** `small`: where the link goes below 1024 px, where the prototype can't be used */
-type NavLink = { label: Copy; href: string; small?: string };
+/** `n` and `chapter`: a landing section's number and the chapter it reports (lib/store.ts), for the highlight */
+type NavLink = { label: Copy; href: string; small?: string; n?: string; chapter?: string };
 
 export const nav = {
+  /**
+   * Iteration 4: all 8 landing sections, in page order, named as each section's code names itself
+   * ("01 · How a headset works" …). LP-02: the explanation starts at section 01, not at the product tour.
+   */
   links: [
-    { label: "How it works", href: "#protocol" },
-    { label: "Who it's for", href: "#use-cases" },
-    { label: "Developers", href: "#developers" },
-    { label: "FAQ", href: "#questions" },
-    { label: "Early access", href: "#open-channel" },
+    { n: "01", label: "How a headset works", href: "#signal", chapter: "signal" },
+    { n: "02", label: "The problem", href: "#problem", chapter: "problem" },
+    { n: "03", label: "What it looks like", href: "#protocol", chapter: "protocol" },
+    { n: "04", label: "Who it's for", href: "#use-cases", chapter: "usecases" },
+    { n: "05", label: "Developers", href: "#developers", chapter: "developers" },
+    { n: "06", label: "Principles", href: "#principles", chapter: "principles" },
+    { n: "07", label: "Questions", href: "#questions", chapter: "faq" },
+    { n: "08", label: "Early access", href: "#open-channel", chapter: "cta" },
   ] as NavLink[],
   /** the footer's way to the prototype (its main button is in the top bar) */
-  prototype: { label: "Prototype", href: "/prototype", small: "#try" } as NavLink,
+  prototype: { label: "Prototype", href: "/prototype?start=1", small: "#try" } as NavLink,
   /** the main call to action everywhere: the prototype (below 1024 px it scrolls to the "Try the prototype" block) */
   cta: "Try the prototype",
   /** the poster PDF, always one click away */
@@ -32,30 +40,35 @@ export const nav = {
 export const modeSwitch = {
   label: { plain: "Plain", technical: "Technical" },
   short: { plain: "Plain", technical: "Tech" },
+  /** D5: one wording toggle, the same on the site and in the prototype */
   hint: {
-    plain: "Rewrite this page in plain words",
-    technical: "Rewrite this page for developers",
+    plain: "Wording: plain words, with short explanations",
+    technical: "Wording: the usual BCI terms, explanations hidden",
   },
 };
 
 export const hero = {
-  /** the small lines above the title; the last is the old headline, kept small */
-  hud: ["[ SILVIA ]", "Early development · 2026", "Brain in. World out."],
+  /** the small line above the title */
+  hud: ["Early development · 2026"],
   /** what it is, literally, before anything else */
   title: ["Software that", "connects brain", "headsets to any", "interface."],
+  /** LP-01: who it's for, in one line, so nobody reads it as a product for patients */
+  audience: {
+    plain: "For BCI researchers and developers who set up EEG sessions. Not a medical product for patients.",
+    technical: "For BCI researchers and ML engineers who run EEG sessions. A research tool, not a medical device.",
+  } satisfies Copy,
+  /** LP-01: what it does, in two sentences: the product vision (the prototype shows one case of it) */
   lead: {
     plain:
-      "For BCI researchers and ML engineers. A headset reads the brain's electrical activity (EEG). Silvia learns one person's patterns, like imagining a left or right hand squeeze, and turns them into commands for any interface: apps, robots or a robotic glove.",
+      "Silvia connects brain headsets from any maker and learns each person's brain signals. It turns them into commands for apps, games, robots, VR and other devices.",
     technical:
-      "For BCI researchers and ML engineers. A hardware-agnostic platform for brain-computer interfaces. Ingest signals from any supported headset, train and evaluate per-user decoders, and route outputs to any application, robot or XR endpoint in real time.",
+      "A hardware-agnostic BCI platform: acquire EEG from any supported headset, train and evaluate per-user decoders, and route their commands to apps, robots and XR in real time.",
   } satisfies Copy,
   /** the main button: opens the prototype from 1024 px up, scrolls to the "Try the prototype" block below */
   tryIt: "Try the prototype",
-  /** the second button: scrolls to the tour */
+  /** the second button: scrolls to section 01, how a headset works (LP-02) */
   secondary: "See how it works",
-  hint: "Move your cursor through the brain",
-  hintTouch: "Touch the brain",
-  ticker: "Six steps ↘ Set up · Connect · Record · Train · Send · Test",
+  ticker: "Six steps: Set up · Connect · Record · Train · Send · Test",
 };
 
 export const manifesto = {
@@ -78,20 +91,31 @@ export const manifesto = {
 };
 
 export const signal = {
-  code: "[ 01 ] // HOW_A_HEADSET_WORKS",
+  code: "01 · How a headset works",
   title: ["How a brain", "headset", "*works*."] satisfies Lines,
+  /** LP-06: readable on the first go, with no unexplained terms; the detail is folded below */
   lead: {
     plain:
-      "Sensors on the scalp pick up the brain's electrical activity: EEG, voltages of 10 to 100 millionths of a volt. When someone imagines squeezing their left hand, the rhythm over the right side of the brain's movement area quiets down, and the other way round. Software can learn that pattern for one person. That's a brain-computer interface (BCI). No surgery, no mind reading.",
+      "Small sensors on the scalp pick up the brain's electrical activity, called EEG. When someone imagines squeezing one hand, the signal on the other side of the head changes a little. Silvia learns that change for one person and turns it into a command, like LEFT or RIGHT.",
     technical:
-      "Non-invasive EEG from the scalp, in microvolts. In motor imagery, imagining a left- or right-hand movement suppresses the 8–30 Hz mu and beta rhythms over the opposite motor cortex (C4 or C3). A per-user decoder learns that pattern from labelled trials and maps it to LEFT or RIGHT.",
+      "Non-invasive EEG from the scalp. In motor imagery, imagining a left- or right-hand movement weakens the mu and beta rhythms over the opposite motor cortex. A per-user decoder learns that pattern from labelled trials and maps it to a command, such as LEFT or RIGHT.",
   } satisfies Copy,
+  /** LP-05: the longer explanation, folded away */
+  more: {
+    label: "More detail",
+    text: {
+      plain:
+        "The signals are tiny: 10 to 100 millionths of a volt. The change happens over the part of the brain that controls movement, on top of the head. Imagining a movement quiets a rhythm there that beats 8 to 30 times a second. This is called motor imagery. A system that turns it into commands is a brain-computer interface (BCI). It needs no surgery, and it isn't mind reading: the software only learns this one pattern, which the person practises on purpose.",
+      technical:
+        "Amplitudes of 10 to 100 µV. Imagining a left-hand movement suppresses 8–30 Hz mu and beta power over C4, and a right-hand movement over C3 (event-related desynchronization). The default pipeline band-passes 8–30 Hz, learns common spatial patterns, and classifies with LDA, cross-validated per person.",
+    } satisfies Copy,
+  },
   steps: [
     {
       n: "01",
       name: { plain: "Sense", technical: "Acquire" },
       text: {
-        plain: "A headset records EEG over the hand areas of the brain, 256 times a second.",
+        plain: "Sensors over the hand areas of the brain record EEG, 256 times a second.",
         technical: "Multi-channel EEG at 256 Hz over C3, Cz and C4, timestamped and synchronized.",
       },
     },
@@ -99,7 +123,7 @@ export const signal = {
       n: "02",
       name: { plain: "Learn", technical: "Decode" },
       text: {
-        plain: "Silvia learns how one person's EEG changes when they imagine their left or right hand.",
+        plain: "Silvia learns how one person's EEG changes when they imagine using their left or right hand.",
         technical: "Filtering, feature extraction and per-user classification of left- vs right-hand motor imagery.",
       },
     },
@@ -107,23 +131,23 @@ export const signal = {
       n: "03",
       name: { plain: "Act", technical: "Actuate" },
       text: {
-        plain: "It sends LEFT or RIGHT to an app, a game, a robot arm or a robotic glove.",
-        technical: "LEFT / RIGHT commands with their confidence, over a WebSocket; robotics and XR adapters planned.",
+        plain: "It sends the command to an app, a game, a robot arm or a VR world.",
+        technical: "Commands with their confidence, to any app over a WebSocket, and to robots and XR through adapters.",
       },
     },
   ] satisfies { n: string; name: Copy; text: Copy }[],
 };
 
 export const problem = {
-  code: "[ 02 ] // THE_PROBLEM",
+  code: "02 · The problem",
   title: ["Today, every", "team builds it", "from scratch."] satisfies Lines,
   /** the poster's half-width column: two lines, level with the solution's title */
   posterTitle: ["Every team builds", "it from scratch."],
   lead: {
     plain:
-      "Every headset streams EEG in its own format, and every app, robot or VR world expects its own commands. So every lab, clinic and startup writes its own code to connect them, again and again.",
+      "Every headset sends its data in its own format, and every app or robot expects its own commands. So each lab writes its own code to connect them, again and again.",
     technical:
-      "BCI development is fragmented. Acquisition, synchronization, preprocessing and deployment layers are rebuilt per headset, per experiment and per application, raising cost and slowing every iteration.",
+      "Acquisition, synchronization, preprocessing and deployment code is rebuilt for each headset, experiment and application.",
   } satisfies Copy,
   cables: [
     "muse_to_unity_v3_FINAL.py",
@@ -154,7 +178,7 @@ export const problem = {
   ],
   before: {
     plain: "5 headsets × 5 interfaces = 25 custom connections",
-    technical: "5 headsets × 5 amplifiers = 25 custom bridges",
+    technical: "5 headsets × 5 interfaces = 25 custom bridges",
   } satisfies Copy,
   flat: "No signal",
   after: "5 + 5 = 10 connections. Built once.",
@@ -173,9 +197,10 @@ export const problem = {
       text: "Each headset and each interface connects once, to Silvia. Same equipment, far less wiring.",
     },
   },
-  /** labels of the static before/after frames (phones, reduced motion) */
+  /** LP-03: the two states of the diagram, switched by a click (it never takes over the scroll) */
   beforeLabel: "Today",
   afterLabel: "With Silvia",
+  toggle: "Compare the wiring",
   caption: {
     plain: "Connect each headset once. Connect each app or machine once. Silvia handles everything in between.",
     technical: "N × M point-to-point integrations become N + M adapters behind one common interface.",
@@ -183,17 +208,41 @@ export const problem = {
 };
 
 export const protocol = {
-  code: "[ 03 ] // WHAT_IT_LOOKS_LIKE",
+  code: "03 · What it looks like",
   title: ["What Silvia", "looks like."] satisfies Lines,
-  lead: "One example, step by step: a rehab team trains a profile for P-07, a patient after a stroke, so that imagining a hand squeeze can drive a robotic glove. Screens from the clickable prototype, with simulated data.",
   /**
-   * The prototype's steps after Set up (a form), following the rehab example. `name` is set
-   * very large, `step` is the prototype's own menu name, `shot` its screenshot in
-   * public/screens (npm run screens), `demo` the ?demo= link that opens that step with
-   * the same sample data (with ?story=rehab).
+   * LP-01: the example is something a researcher builds; the researcher works the screens.
+   * Iteration 4: rewritten as a plain overview of the prototype (the first version read as jargon).
+   */
+  lead: {
+    plain:
+      "These are screens from the Silvia prototype, in the order a researcher uses them. The example: a stroke patient, P-07, imagines squeezing a hand; Silvia learns that brain signal and uses it to close a robotic glove. The headset and the data are simulated.",
+    technical:
+      "The prototype's screens, in the operator's order. The example: participant P-07, after a stroke, does left/right hand motor imagery; Silvia trains a per-user decoder and uses it to drive a hand orthosis. Simulated headset and data.",
+  } satisfies Copy,
+  /**
+   * The prototype's steps, following the rehab example. `name` is set very large, `step` is the
+   * prototype's own menu name, `shot` its screenshot in public/screens (npm run screens), `demo`
+   * the ?demo= link that opens that step with the same sample data (with ?story=rehab).
+   * Iteration 4: Set up is listed too, but the tour opens on Connect (`open`), the screen that
+   * shows the idea best; the A3 poster leaves Set up out (`poster: false`), its grid holds six.
    */
   steps: [
     {
+      n: "01",
+      name: "Set up",
+      step: "Set up",
+      shot: "00-setup",
+      demo: 1,
+      poster: false,
+      alt: "The Set up screen: the project “Hand therapy after a stroke”, and what it controls: left or right hand.",
+      text: {
+        plain: "The researcher names the study and chooses what P-07 will control: left or right hand.",
+        technical: "Create the project and pick a template: two-class left/right motor imagery, with its settings preset.",
+      },
+    },
+    {
+      open: true,
       n: "02",
       name: "Connect",
       step: "Connect headset",
@@ -201,7 +250,7 @@ export const protocol = {
       demo: 2,
       alt: "The Connect headset screen: a simulated 4-sensor EEG headset over the hand areas, one sensor with poor contact, and the live signal of each sensor.",
       text: {
-        plain: "The therapist puts the headset on P-07. Silvia finds it and checks the 4 sensors over the hand areas, one by one.",
+        plain: "The researcher puts the headset on P-07. Silvia finds it and checks the 4 sensors over the hand areas.",
         technical: "Auto-discovery, then contact and signal quality on C3, Cz, C4 and CPz, with a guided fix before recording.",
       },
     },
@@ -213,19 +262,19 @@ export const protocol = {
       demo: 3,
       alt: "The Record data screen: the cue “Imagine squeezing your left hand”, the live EEG, and the list of tries with a blink left out.",
       text: {
-        plain: "P-07 sees “Imagine squeezing your left hand” or “right hand”, 20 times. Silvia records the EEG of each try and leaves out blinks.",
+        plain: "P-07 sees “Imagine squeezing your left hand” or “right hand”, 20 times. Silvia records each try and sets aside the ones with a blink.",
         technical: "20 cued motor-imagery trials, labelled and marked on the signal; blinks and movement are flagged and left out.",
       },
     },
     {
       n: "04",
       name: "Train",
-      step: "Train profile",
+      step: { plain: "Train profile", technical: "Train model" },
       shot: "03-train",
       demo: 4,
       alt: "The Train profile screen: the profile's score in blue, its likely range, the delay, and whether it's ready to test.",
       text: {
-        plain: "Silvia learns how P-07's EEG differs between left and right, and says how often it gets them right, on tries it didn't learn from.",
+        plain: "Silvia learns how P-07's EEG differs between left and right. It then says how often it tells them apart, on tries it didn't learn from.",
         technical: "A per-user decoder with cross-validated accuracy, its likely range, and a 1 s window plus ~15 ms delay.",
       },
     },
@@ -249,27 +298,27 @@ export const protocol = {
       demo: 6,
       alt: "The Test and improve screen: a live test where P-07 moves a dot toward a target by imagining a hand, with each command logged.",
       text: {
-        plain: "A live test: P-07 moves a dot to 10 targets by imagining a hand. Then a verdict: is the profile good enough to use?",
+        plain: "A live test: P-07 moves a dot to 10 targets by imagining a hand. Then a verdict, next to what guessing would score.",
         technical: "A closed-loop run over 10 targets with per-command confidence and delay, a pause and a manual override, then a verdict.",
       },
     },
     {
-      n: "08",
+      n: "Ex",
       name: "Use",
       step: "Example: hand rehab",
       shot: "06-use",
       demo: 8,
       alt: "The hand rehab example: a robotic glove on the left hand closes when P-07 imagines squeezing it and Silvia is sure enough.",
       text: {
-        plain: "The same profile drives a robotic glove: when P-07 imagines squeezing the weak hand, the glove closes it.",
+        plain: "What the researcher builds with it: when P-07 imagines squeezing the weak hand, a robotic glove closes it.",
         technical: "The LEFT / RIGHT profile triggers a hand orthosis, gated by the confidence minimum, with the therapist able to pause.",
       },
     },
-  ] satisfies { n: string; name: string; step: string; shot: string; demo: number; alt: string; text: Copy }[],
+  ] satisfies { n: string; name: string; step: Copy; shot: string; demo: number; alt: string; text: Copy; open?: boolean; poster?: boolean }[],
   /** the block that closes the tour (id "try") */
   tryIt: {
     title: "Try the prototype",
-    text: "Click through the whole flow with a simulated EEG headset: connect, record, train, send and test. No hardware needed.",
+    text: "Click through the whole flow as the operator. The headset and the person wearing it are simulated, so no hardware is needed.",
     open: "Open the prototype",
     small: "The prototype needs a laptop or desktop screen.",
     copy: "Copy the link",
@@ -344,7 +393,7 @@ export const compatibility = {
 };
 
 export const developers = {
-  code: "[ 05 ] // DEVELOPERS",
+  code: "05 · Developers",
   lead: {
     plain:
       "You train the profile in Silvia's app, with no code. Your app only listens: Silvia sends one small message for each command, and your code decides what it does.",
@@ -395,9 +444,9 @@ for message in ws:                         # one message per command
 };
 
 export const useCases = {
-  code: "[ 04 ] // WHO_ITS_FOR",
+  code: "04 · Who it's for",
   title: ["Who", "it's for."] satisfies Lines,
-  lead: "Researchers first, then the teams who build on their work. One example each.",
+  lead: "The people who set up and run BCI sessions: researchers first, then the teams who build on their work.",
   rows: [
     {
       n: "01",
@@ -413,7 +462,7 @@ export const useCases = {
     },
     {
       n: "02",
-      title: "Rehab teams",
+      title: "Rehab research teams",
       hook: "Collaborators.",
       marks: ["hand"],
       example: {
@@ -455,14 +504,15 @@ export const marquee = {
 };
 
 export const principles = {
-  code: "[ 06 ] // PRINCIPLES",
+  code: "06 · Principles",
   items: [
-    { code: "T.01", title: "Hardware-neutral", text: "We don't sell headsets. We make all of them work together." },
+    { code: "T.01", title: "Hardware-neutral", text: "We don't sell headsets. Silvia is built to work with headsets from different makers." },
     { code: "T.02", title: "Human in the loop", text: "A person can always pause, correct or override." },
     {
       code: "T.03",
       title: "No magic",
-      text: "No mind reading. No miracle claims. Just signals, models and results you can inspect.",
+      // iteration 4: two lines, like the other principles
+      text: "No mind reading, no miracle claims. Signals, models and results you can check.",
     },
   ],
   /** data privacy: what the design intends, not what's built (the prototype only uses simulated data) */
@@ -482,9 +532,13 @@ export const principles = {
 };
 
 export const questions = {
-  code: "[ 07 ] // QUESTIONS",
+  code: "07 · Questions",
   email: "hello@silvia.[tbd]",
   items: [
+    {
+      q: "Who is Silvia for?",
+      a: "For researchers and developers who set up EEG sessions with a person wearing a headset. It isn't a product for patients.",
+    },
     { q: "Do I need surgery?", a: "No. Silvia works with headsets you wear, like a cap or a headband." },
     {
       q: "Can Silvia read my thoughts?",
@@ -506,9 +560,19 @@ export const questions = {
 };
 
 export const openChannel = {
-  code: "[ 08 ] // EARLY_ACCESS",
+  code: "08 · Early access",
   title: ["Get early", "*access*."] satisfies Lines,
   lead: "Silvia is in early development. Leave your email and we'll write to you first when you can try it.",
+  /** LP-07: an ordinary form, with labels and one clear button */
+  fields: {
+    email: "Email",
+    emailHint: "We'll only email you about Silvia. Unsubscribe anytime.",
+    role: "I am a",
+    idea: "What would you build?",
+    optional: "Optional",
+    ideaPlaceholder: "For example: a VR exercise that responds to imagined movement",
+    submit: "Request early access",
+  },
   roles: ["Researcher", "Developer", "Clinician / rehab", "Robotics", "XR", "Student", "Just curious"],
   small: "We'll only email you about Silvia. Unsubscribe anytime.",
   states: {
@@ -521,10 +585,12 @@ export const openChannel = {
 
 /** Where the landing serves the poster PDF (scripts/poster-pdf.mjs writes it to public/). */
 export const POSTER_PDF = "/silvia-poster-a3.pdf";
+/** iteration 4: the site's way into the prototype: a clean prototype, at its first step (Set up) */
+export const PROTOTYPE_START = "/prototype?start=1";
 
 /** The A3 poster (app/poster): the story on one sheet. Everything else reuses the landing's Plain copy. */
 export const poster = {
-  label: "[ SILVIA // A3 POSTER ]",
+  label: "Silvia · A3 poster",
   status: "Early development · early access open",
   help: "A3 portrait, one sheet. Print with npm run poster:pdf, or ⌘P → A3, margins none, background graphics on.",
   /** the headline, three lines on the sheet's width */
@@ -546,14 +612,14 @@ export const poster = {
   },
   product: {
     title: "What it looks like.",
-    sub: "A rehab team trains a profile for P-07, a patient after a stroke, so that imagining a hand squeeze drives a robotic glove. Prototype screens, simulated data.",
+    sub: "A researcher trains a profile for participant P-07, so that imagining a hand squeeze can move a robotic glove. Prototype screens, simulated data.",
   },
   customers: "Researchers first, then the teams who build on their work. What Silvia does for each:",
   codes: {
-    problem: "[ 01 ] // THE_PROBLEM",
-    solution: "[ 02 ] // THE_SOLUTION",
-    product: "[ 03 ] // ONE_EXAMPLE_STEP_BY_STEP",
-    customers: "[ 04 ] // WHO_ITS_FOR",
+    problem: "01 · The problem",
+    solution: "02 · The solution",
+    product: "03 · One example, step by step",
+    customers: "04 · Who it's for",
   },
   download: "Download the poster",
   downloadNote: "PDF · A3",
@@ -561,7 +627,7 @@ export const poster = {
 
 export const footer = {
   status: "Early development · accepting early access",
-  colophon: "Next.js · three.js · custom GLSL · zero templates",
+  colophon: "Next.js · three.js",
 };
 
 export const sectors = {

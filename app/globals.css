@@ -13,9 +13,9 @@
   --color-surface: #0f172a;
   --color-raised: #1e293b;
   --color-divider: #334155;
-  --color-dim: #64748b;
-  --color-muted: #94a3b8;
-  --color-soft: #cbd5e1;
+  --color-dim: #7a889d;
+  --color-muted: #a7b4c6;
+  --color-soft: #d3dbe6;
   --color-bone: #f1f5f9;
   --color-deep: #0b2a80;
   --color-neural: #2563eb;
@@ -23,12 +23,21 @@
   --color-glow: #8ae4fb;
   --color-core: #eaf6ff;
   --color-hair: rgb(241 245 249 / 0.06);
-  --color-rule: rgb(241 245 249 / 0.12);
+  --color-rule: rgb(241 245 249 / 0.14);
   /* status colours: the prototype app only (sensor contact, warnings, errors) */
   --color-warn: #fbbf24;
   --color-bad: #f87171;
   /* safety controls (Pause, the confidence gate): the story map's pink */
   --color-safety: #f472b6;
+
+  /* G-05 (iteration 4): sharper corners, set once here; every rounded-* class follows */
+  --radius-xs: 1px;
+  --radius-sm: 2px;
+  --radius-md: 3px;
+  --radius-lg: 4px;
+  --radius-xl: 4px;
+  --radius-2xl: 6px;
+  --radius-3xl: 8px;
 
   --ease-expo: cubic-bezier(0.16, 1, 0.3, 1);
   --ease-quart: cubic-bezier(0.76, 0, 0.24, 1);
@@ -76,10 +85,8 @@
 @utility mono-label {
   font-family: var(--font-mono);
   font-weight: 500;
-  font-size: 12px;
-  @media (width >= 48rem) {
-    font-size: 11px;
-  }
+  /* G-02 (iteration 4): small labels at least 13 px */
+  font-size: 13px;
   line-height: 1.45;
   letter-spacing: 0.12em;
   text-transform: uppercase;
@@ -99,8 +106,15 @@
 html {
   background: var(--color-void);
   color-scheme: dark;
+  /* LP-02: an anchor lands below the fixed 64 px header (iteration 4: plus the 40 px section row from 1024 px) */
+  scroll-padding-top: 80px;
   scrollbar-width: thin;
   scrollbar-color: var(--color-divider) transparent;
+}
+@media (min-width: 1024px) {
+  html {
+    scroll-padding-top: 120px;
+  }
 }
 body {
   background: var(--color-void);
@@ -130,9 +144,6 @@ html.has-cursor input,
 html.has-cursor textarea {
   cursor: text;
 }
-html.booted .preloader {
-  display: none;
-}
 
 /* Marquee */
 @keyframes marquee-left {
@@ -152,13 +163,15 @@ html.booted .preloader {
 .animate-blink { animation: blink 1s steps(1) infinite; }
 .animate-soft-pulse { animation: soft-pulse 2s ease-in-out infinite; }
 
-@media (prefers-reduced-motion: reduce) {
-  *, *::before, *::after {
-    animation-duration: 0.001ms !important;
-    animation-iteration-count: 1 !important;
-    transition-duration: 0.001ms !important;
-    scroll-behavior: auto !important;
-  }
+/* G-08 (iteration 4): the page's own "Reduce motion" switch. Animations are on by default
+   (the team's choice, 2026-11-28), whatever the system setting; the switch turns them off. */
+html[data-motion="reduce"] *,
+html[data-motion="reduce"] *::before,
+html[data-motion="reduce"] *::after {
+  animation-duration: 0.001ms !important;
+  animation-iteration-count: 1 !important;
+  transition-duration: 0.001ms !important;
+  scroll-behavior: auto !important;
 }
 
 /* ─────────────────────────────────────────────────────────────
@@ -216,8 +229,9 @@ html.booted .preloader {
 }
 
 /* ─────────────────────────────────────────────────────────────
-   Light: the same tokens, redefined for paper-white. The A3 poster is always
-   light (.theme-light); the landing's light mode sets html[data-theme="light"].
+   Light: the same tokens, redefined for paper-white. Dark is the default (the team's
+   choice on 2026-11-28, reversing D4); light applies with html[data-theme="light"].
+   The A3 poster is always light (.theme-light).
    ───────────────────────────────────────────────────────────── */
 html[data-theme="light"],
 .theme-light {
@@ -227,9 +241,9 @@ html[data-theme="light"],
   --color-raised: #e2e7ef;
   --color-divider: #c9d1dd;
   /* the faint last line of big titles: ≥ 3:1 on white (large text) */
-  --color-dim: #7b889c;
-  --color-muted: #56667d;
-  --color-soft: #2a384d;
+  --color-dim: #6b7a90;
+  --color-muted: #475569;
+  --color-soft: #253247;
   --color-bone: #0a1222;
   --color-deep: #0b2a80;
   --color-neural: #2563eb;
@@ -275,10 +289,10 @@ html:has(.poster-screen.theme-light) body {
   --color-surface: #0f172a;
   --color-raised: #1e293b;
   --color-divider: #334155;
-  /* one step lighter than the landing's dim */
-  --color-dim: #7c8aa0;
-  --color-muted: #94a3b8;
-  --color-soft: #cbd5e1;
+  /* G-07: no dark-on-dark text: every grey at least 4.5:1 on the darkest and the raised surfaces */
+  --color-dim: #94a3b8;
+  --color-muted: #aebbcd;
+  --color-soft: #d3dbe6;
   --color-bone: #f1f5f9;
   --color-deep: #0b2a80;
   --color-neural: #2563eb;
@@ -296,9 +310,9 @@ html[data-theme="light"] .theme-app {
   --color-surface: #ffffff;
   --color-raised: #e4e9f0;
   --color-divider: #c4cdd9;
-  --color-dim: #5b6a7f;
-  --color-muted: #4a596e;
-  --color-soft: #263445;
+  --color-dim: #4f5e73;
+  --color-muted: #3f4d61;
+  --color-soft: #223042;
   --color-bone: #0a1222;
   --color-deep: #0b2a80;
   --color-neural: #2563eb;

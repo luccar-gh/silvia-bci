@@ -46,9 +46,9 @@ export function Compatibility() {
                     viewport={{ once: true, amount: 0.5 }}
                     transition={{ delay: i * 0.05, duration: 0.01 }}
                   >
-                    <BrandMark brand={b} className="flex-col [&_span]:text-[11px] [&_svg]:h-7 [&_svg]:w-7" />
+                    <BrandMark brand={b} className="flex-col [&_span]:text-[13px] [&_svg]:h-7 [&_svg]:w-7" />
                     <span
-                      className={`mono-label absolute bottom-2.5 left-0 right-0 text-[10px] text-pulse transition-opacity ${
+                      className={`mono-label absolute bottom-2.5 left-0 right-0 text-[13px] text-pulse transition-opacity ${
                         // phones have no hover: captions always show there
                         "opacity-100 md:opacity-0 md:group-hover:opacity-100"
                       }`}
@@ -60,7 +60,7 @@ export function Compatibility() {
               </ul>
             </div>
           ))}
-          <p className="mt-6 max-w-[80ch] text-[13px] leading-[20px] text-muted">{compatibility.footnote}</p>
+          <p className="mt-6 max-w-[80ch] text-[14px] leading-[20px] text-muted">{compatibility.footnote}</p>
         </div>
       </Frame>
     </Section>

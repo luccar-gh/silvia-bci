@@ -1,18 +1,11 @@
 "use client";
 
-import { useReducedMotion } from "motion/react";
-import { useEffect, useState } from "react";
+import { useReduced } from "@/lib/motion";
 
 /**
- * True when the visitor prefers reduced motion, but only after mount,
- * so the first client render matches the server HTML (no hydration mismatch).
+ * True when motion is reduced (the system setting or the page's own switch, lib/motion.ts).
+ * The server and the first client render say false, so there is no hydration mismatch.
  */
 export function useStill() {
-  const reduce = useReducedMotion();
-  const [mounted, setMounted] = useState(false);
-  useEffect(() => {
-    // eslint-disable-next-line react-hooks/set-state-in-effect -- flip after hydration on purpose
-    setMounted(true);
-  }, []);
-  return mounted && !!reduce;
+  return useReduced();
 }

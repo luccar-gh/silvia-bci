@@ -26,7 +26,7 @@ export function Footer() {
     <footer ref={ref} className="relative z-[2] overflow-hidden border-t border-rule pt-16">
       <div className="mx-auto grid max-w-[1600px] grid-cols-2 gap-x-6 gap-y-10 px-4 md:grid-cols-4 md:px-8">
         <div className="flex flex-col gap-3">
-          <span className="mono-label text-muted">[ Navigate ]</span>
+          <span className="mono-label text-muted">Navigate</span>
           {links.map((l) =>
             l.small ? (
               // the prototype needs a laptop: below 1024 px this goes to the tour's "Try the prototype" block
@@ -60,21 +60,20 @@ export function Footer() {
           </a>
         </div>
         <div className="flex flex-col gap-3">
-          <span className="mono-label text-muted">[ Channels ]</span>
+          <span className="mono-label text-muted">Contact</span>
           <span className="mono-label text-muted">{questions.email}</span>
           <span className="mono-label text-muted">LinkedIn · soon</span>
         </div>
         <div className="flex flex-col gap-3">
-          <span className="mono-label text-muted">[ Status ]</span>
+          <span className="mono-label text-muted">Status</span>
           <span className="mono-label flex items-center gap-2 text-bone">
             <span className="animate-soft-pulse h-1.5 w-1.5 bg-pulse" /> {footer.status}
           </span>
         </div>
         <div className="flex flex-col gap-3">
-          <span className="mono-label text-muted">[ Colophon ]</span>
+          <span className="mono-label text-muted">Built with</span>
           <span className="mono-label text-muted">{footer.colophon}</span>
           <span className="mono-label text-muted">Switzer · Geist · Geist Mono</span>
-          <span className="mono-label text-muted">Particles generated in code</span>
         </div>
       </div>
 

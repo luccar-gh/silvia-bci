@@ -1,7 +1,7 @@
 "use client";
 
-import { useMotionValueEvent, useScroll } from "motion/react";
 import { useEffect, useMemo, useRef, useState } from "react";
+import { isReduced } from "@/lib/motion";
 import { headsetLogos, outputLogos } from "@/content/brands";
 import { problem } from "@/content/copy";
 import { rng } from "@/lib/cortex/noise";
@@ -70,12 +70,15 @@ function phaseOf(p: number): 0 | 1 | 2 {
 function untangleFrame(cables: ReturnType<typeof buildStates>, p: number, time: number, live: boolean) {
   const toFlat = smooth(0.45, 0.52, p);
   const toResolved = smooth(0.6, 0.76, p);
-  const wobble = live ? 1 - toFlat : 0;
+  // iteration 4: the tangled cables sway again, at 40 % of iteration 3's sway and half its speed
+  // (iteration 4 had stopped them); they settle as they untangle, and hold still with reduced motion
+  const wobble = live ? (1 - toFlat) * 0.4 : 0;
+  const slow = time * 0.5;
   const phase = phaseOf(p);
   const d = cables.map((c, k) => {
     const pts: Pts = c.tangled.map((t, n) => {
-      const wx = n > 0 && n < 9 ? Math.sin(time * 1.3 + k * 0.7 + n) * 8 * wobble : 0;
-      const wy = n > 0 && n < 9 ? Math.cos(time * 1.1 + k * 1.3 + n * 0.5) * 10 * wobble : 0;
+      const wx = n > 0 && n < 9 ? Math.sin(slow * 1.3 + k * 0.7 + n) * 8 * wobble : 0;
+      const wy = n > 0 && n < 9 ? Math.cos(slow * 1.1 + k * 1.3 + n * 0.5) * 10 * wobble : 0;
       const ax = t[0] + wx + (c.flat[n][0] - t[0]) * toFlat;
       const ay = t[1] + wy + (c.flat[n][1] - t[1]) * toFlat;
       return [ax + (c.resolved[n][0] - ax) * toResolved, ay + (c.resolved[n][1] - ay) * toResolved];
@@ -105,7 +108,7 @@ export function Untangle({ progress, fixed, bare = false }: { progress?: () => n
   const hub = useRef<SVGGElement | null>(null);
   const glow = useRef<SVGGElement | null>(null);
   const box = useRef<HTMLDivElement | null>(null);
-  const idPrefix = useMemo(() => `cable-${fixed ?? "live"}`, [fixed]);
+  const idPrefix = useMemo(() => `cable-${fixed ?? "live"}${bare ? "-bare" : ""}`, [fixed, bare]);
 
   // First paint (server included): the fixed frame, or the still tangle for the live one.
   const initial = useMemo(() => untangleFrame(cables, fixed ?? 0, 0, false), [cables, fixed]);
@@ -122,10 +125,11 @@ export function Untangle({ progress, fixed, bare = false }: { progress?: () => n
       raf = requestAnimationFrame(draw);
       if (!visible) return;
       const p = progress?.() ?? 0;
-      const f = untangleFrame(cables, p, (performance.now() - t0) / 1000, true);
+      const f = untangleFrame(cables, p, (performance.now() - t0) / 1000, !isReduced());
       // nothing moves once the cables are still and the scroll position hasn't changed
       if (!f.moving && Math.abs(p - lastP) < 1e-4) return;
       lastP = p;
+      // iteration 4: the resolved cables glow again (a still glow, it doesn't pulse)
       glow.current?.setAttribute("filter", f.phase === 2 ? `url(#${idPrefix}-glow)` : "");
       f.d.forEach((d, k) => {
         const el = paths.current[k];
@@ -208,7 +212,7 @@ export function Untangle({ progress, fixed, bare = false }: { progress?: () => n
           className="absolute -translate-y-1/2 text-bone/80"
           style={{ top: `${(ys[i] / H) * 100}%`, right: `${100 - (LX / W) * 100 + 1.2}%` }}
         >
-          <BrandMark brand={b} className="flex-row-reverse text-right [&_span]:text-[11px]" />
+          <BrandMark brand={b} className="flex-row-reverse text-right [&_span]:text-[13px]" />
         </div>
       ))}
       {!bare && outputLogos.map((b, i) => (
@@ -217,20 +221,20 @@ export function Untangle({ progress, fixed, bare = false }: { progress?: () => n
           className="absolute -translate-y-1/2 text-bone/80"
           style={{ top: `${(ys[i] / H) * 100}%`, left: `${(RX / W) * 100 + 1.2}%` }}
         >
-          <BrandMark brand={b} className="[&_span]:text-[11px]" />
+          <BrandMark brand={b} className="[&_span]:text-[13px]" />
         </div>
       ))}
       {/* column names: both diagrams hold the same equipment; only the wiring in between changes */}
       {!bare && (
         <>
       <span
-        className="mono-label absolute bottom-full whitespace-nowrap pb-1 text-right text-[10px] text-muted"
+        className="mono-label absolute bottom-full whitespace-nowrap pb-1 text-right text-[13px] text-muted"
         style={{ right: `${100 - (LX / W) * 100 + 1.2}%` }}
       >
         {problem.columns[0]}
       </span>
       <span
-        className="mono-label absolute bottom-full whitespace-nowrap pb-1 text-[10px] text-muted"
+        className="mono-label absolute bottom-full whitespace-nowrap pb-1 text-[13px] text-muted"
         style={{ left: `${(RX / W) * 100 + 1.2}%` }}
       >
         {problem.columns[1]}
@@ -255,7 +259,7 @@ export function FrameHeading({ side, size = "md" }: { side: "before" | "after"; 
         >
           {f.label}
         </span>
-        <span className={`mono-label ${size === "lg" ? "text-[14px]" : ""} ${after ? "text-pulse" : "text-muted"}`}>{f.stat}</span>
+        <span className={`mono-label ${size === "lg" ? "text-[15px]" : ""} ${after ? "text-pulse" : "text-muted"}`}>{f.stat}</span>
       </div>
       <p className={`${size === "lg" ? "text-[17px] leading-[26px]" : "text-[15px] leading-[24px]"} text-soft`}>{f.text}</p>
     </div>
@@ -274,7 +278,7 @@ function Counter({ phase }: { phase: 0 | 1 | 2 }) {
     return scramble(from, target, 420, setText);
   }, [target]);
   return (
-    <p className={`mono-label text-[12px] ${phase === 2 ? "text-pulse" : phase === 1 ? "text-muted" : "text-bone"}`}>
+    <p className={`mono-label text-[13px] ${phase === 2 ? "text-pulse" : phase === 1 ? "text-muted" : "text-bone"}`}>
       <span className="sr-only" aria-live="polite">
         {target}
       </span>
@@ -283,34 +287,47 @@ function Counter({ phase }: { phase: 0 | 1 | 2 }) {
   );
 }
 
-/** [ 03 ] THE PROBLEM */
+/**
+ * 02 · THE PROBLEM. Iteration 4 (LP-03, LP-04): the diagram no longer pins the page and takes
+ * over the scroll. A click switches it between "Today" and "With Silvia", and the cables
+ * untangle on their own; with reduced motion it switches at once. Scrolling always passes by.
+ */
 export function Problem() {
-  const pinRef = useRef<HTMLDivElement>(null);
-  const { scrollYProgress } = useScroll({ target: pinRef, offset: ["start start", "end end"] });
+  const [after, setAfter] = useState(false);
   const [phase, setPhase] = useState<0 | 1 | 2>(0);
-  const [pinned, setPinned] = useState(false);
-  const { mode } = useMode();
+  const prog = useRef(0.2);
+  const progress = useMemo(() => () => prog.current, []);
 
   useEffect(() => {
-    const mq = window.matchMedia("(min-width: 768px) and (prefers-reduced-motion: no-preference)");
-    // eslint-disable-next-line react-hooks/set-state-in-effect -- layout depends on viewport + motion preference
-    setPinned(mq.matches);
-    const onChange = () => setPinned(mq.matches);
-    mq.addEventListener("change", onChange);
-    return () => mq.removeEventListener("change", onChange);
-  }, []);
+    const target = after ? 1 : 0.2;
+    if (isReduced()) {
+      prog.current = target;
+      // eslint-disable-next-line react-hooks/set-state-in-effect -- reduced motion: jump to the end state
+      setPhase(phaseOf(target));
+      return;
+    }
+    const from = prog.current;
+    const t0 = performance.now();
+    const duration = 1500;
+    let raf = 0;
+    const step = (now: number) => {
+      const t = Math.min((now - t0) / duration, 1);
+      const e = t < 0.5 ? 2 * t * t : 1 - Math.pow(-2 * t + 2, 2) / 2;
+      prog.current = from + (target - from) * e;
+      setPhase(phaseOf(prog.current));
+      if (t < 1) raf = requestAnimationFrame(step);
+    };
+    raf = requestAnimationFrame(step);
+    return () => cancelAnimationFrame(raf);
+  }, [after]);
 
-  useMotionValueEvent(scrollYProgress, "change", (p) => {
-    const next = phaseOf(p);
-    setPhase(next);
-    store.set({ problemPhase: next });
-  });
-
-  const progress = useMemo(() => () => scrollYProgress.get(), [scrollYProgress]);
+  useEffect(() => {
+    store.set({ problemPhase: phase });
+  }, [phase]);
 
   return (
-    <Section id="problem" chapter="problem" className="pt-20 md:pt-48">
-      <Frame className="gap-y-14">
+    <Section id="problem" chapter="problem" className="py-16 md:py-28">
+      <Frame className="gap-y-8 md:gap-y-12">
         <div className="col-span-4 md:col-span-8 lg:col-span-12">
           <SectionCode code={problem.code} />
         </div>
@@ -320,46 +337,44 @@ export function Problem() {
         <div className="col-span-4 md:col-span-6 lg:col-span-6 lg:col-start-7">
           <Swap v={problem.lead} as="p" className="text-[17px] leading-[28px] text-soft md:text-[19px] md:leading-[30px]" />
         </div>
-      </Frame>
 
-      <div ref={pinRef} className={pinned ? "relative mt-16 h-[230vh]" : "relative mt-16"}>
-      {pinned ? (
-          <div className="sticky top-0 flex h-[100svh] flex-col justify-center gap-8 overflow-hidden px-4 md:px-8">
-            <div className="mx-auto flex w-full max-w-[1400px] items-center justify-between">
-              <Counter phase={phase} />
-              <span className="mono-label text-muted">Scroll to untangle ↓</span>
+        <div className="print-keep col-span-4 flex flex-col gap-6 md:col-span-8 lg:col-span-12">
+          <div className="flex flex-wrap items-center justify-between gap-4">
+            {/* an explicit control: the diagram changes on a click, never on the scroll */}
+            <div role="group" aria-label={problem.toggle} className="inline-flex border border-rule font-mono text-[14px] font-medium uppercase tracking-[0.12em]">
+              {([false, true] as const).map((v) => (
+                <button
+                  key={String(v)}
+                  type="button"
+                  aria-pressed={after === v}
+                  data-cursor="open"
+                  onClick={() => setAfter(v)}
+                  className={`h-11 px-4 ${v ? "border-l border-rule" : ""} ${after === v ? "bg-neural text-white" : "text-muted hover:text-bone"}`}
+                >
+                  {v ? problem.afterLabel : problem.beforeLabel}
+                </button>
+              ))}
             </div>
-            <div className="mx-auto w-full max-w-[1400px] px-[9%]">
-              <Untangle progress={progress} />
-            </div>
-            <div className={`mx-auto w-full max-w-[1400px] transition-opacity duration-500 ${phase === 2 ? "opacity-100" : "opacity-0"}`}>
-              <Swap v={problem.caption} as="p" className="max-w-[56ch] text-[18px] leading-[28px] text-bone md:text-[22px] md:leading-[32px]" />
-            </div>
+            <Counter phase={after ? 2 : 0} />
           </div>
-      ) : (
-        <Frame className="gap-y-10 pb-8">
-            <>
-              <div className="print-keep col-span-4 flex flex-col gap-4 md:col-span-8">
-                <span className="mono-label text-muted">
-                  {problem.beforeLabel} · {resolve(problem.before, mode)}
-                </span>
-                <div className="px-[14%]">
-                  <Untangle fixed={0.2} />
-                </div>
-              </div>
-              <div className="print-keep col-span-4 flex flex-col gap-4 md:col-span-8">
-                <span className="mono-label text-pulse">
-                  {problem.afterLabel} · {resolve(problem.after, mode)}
-                </span>
-                <div className="px-[14%]">
-                  <Untangle fixed={1} />
-                </div>
-                <Swap v={problem.caption} as="p" className="text-[18px] leading-[28px] text-bone" />
-              </div>
-            </>
-        </Frame>
-      )}
-      </div>
+          {/* phones: the cables only, with the two columns named in text (the logos and labels don't fit) */}
+          <div className="mx-auto hidden w-full max-w-[1200px] px-[9%] md:block">
+            <Untangle progress={progress} />
+          </div>
+          <div className="flex flex-col gap-2 md:hidden">
+            <div className="flex justify-between">
+              <span className="mono-label text-muted">{problem.columns[0]}</span>
+              <span className="mono-label text-muted">{problem.columns[1]}</span>
+            </div>
+            <Untangle progress={progress} bare />
+          </div>
+          <Swap
+            v={after ? problem.caption : problem.frames.before.text}
+            as="p"
+            className={`max-w-[56ch] text-[18px] leading-[28px] md:text-[20px] md:leading-[30px] ${after ? "text-bone" : "text-soft"}`}
+          />
+        </div>
+      </Frame>
     </Section>
   );
 }

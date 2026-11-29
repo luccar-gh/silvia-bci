@@ -32,19 +32,20 @@ const site = process.env.VERCEL_PROJECT_PRODUCTION_URL
 
 export const metadata: Metadata = {
   metadataBase: new URL(site),
-  title: "Silvia: the platform between minds and machines",
+  title: "Silvia: software for setting up brain-computer interface sessions",
   description:
-    "Connect brain-sensing headsets, train models that understand a person's signals, and use them to control apps, robots and virtual worlds. Join early access.",
+    "For BCI researchers and developers. Connect brain headsets from any maker, train a model for each person, and turn their brain signals into commands for apps, robots and VR.",
   openGraph: {
-    title: "Silvia: the platform between minds and machines",
-    description: "Brain in. World out. Connect any headset, train, and amplify into apps, robots and XR.",
+    title: "Silvia: software for setting up brain-computer interface sessions",
+    description: "For BCI researchers and developers: connect any brain headset, train a model for each person, and turn their signals into commands for apps, robots and VR.",
     type: "website",
   },
 };
 
 export const viewport: Viewport = {
+  // dark is the default; lib/theme.ts (and the head script) switch it for light
   themeColor: "#000000",
-  colorScheme: "dark",
+  colorScheme: "dark light",
 };
 
 export default function RootLayout({ children }: LayoutProps<"/">) {
@@ -55,12 +56,8 @@ export default function RootLayout({ children }: LayoutProps<"/">) {
       suppressHydrationWarning
     >
       <head>
-        {/* before first paint: returning visitors skip the preloader, and a light-mode choice applies at once */}
-        <script
-          dangerouslySetInnerHTML={{
-            __html: `try{if(sessionStorage.getItem('silvia-booted'))document.documentElement.classList.add('booted')}catch(e){}${THEME_SCRIPT}`,
-          }}
-        />
+        {/* before first paint: the theme (light unless dark was chosen) and the motion choice apply at once */}
+        <script dangerouslySetInnerHTML={{ __html: THEME_SCRIPT }} />
       </head>
       <body id="top">
         {/* the landing's chrome lives in app/(site)/layout.tsx; app/poster prints without it */}

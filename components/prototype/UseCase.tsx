@@ -32,10 +32,14 @@ export function UseCase({
   model,
   output,
   onTest,
+  hasResult = false,
 }: {
   model: Model | null;
   output: Output;
-  onTest: () => void;
+  /** missing while Test and improve is still locked */
+  onTest?: () => void;
+  /** NAV-05: there's a test result to go back to */
+  hasResult?: boolean;
 }) {
   const W = useWords();
   // without a trained profile yet, a sample one shows the idea
@@ -80,9 +84,16 @@ export function UseCase({
       <div className="flex flex-1 flex-col gap-7 short:gap-5">
         <StepHeader
           n={8}
-          eyebrow="An example in real life"
-          title="Hand therapy after a stroke"
-          lead={`After a stroke, a hand can stop moving, but imagining the movement still changes the brain's signals. Here the same left or right hand ${W.profile} drives a robotic glove: when the patient imagines squeezing their weak hand, the glove closes it.`}
+          title="Example: hand therapy after a stroke"
+          lead={`What a researcher could build with Silvia: when a patient imagines squeezing a weak hand, a robotic glove closes it. The same left or right hand ${W.profile} drives it.`}
+          right={
+            hasResult &&
+            onTest && (
+              <Button variant="secondary" onClick={onTest}>
+                ← Back to results
+              </Button>
+            )
+          }
         />
 
         <div
@@ -97,11 +108,11 @@ export function UseCase({
               <Badge tone={paused ? "muted" : "blue"}>
                 {paused ? "Paused" : "Simulated"}
               </Badge>
-              <span className="whitespace-nowrap text-[14px] text-bone">
+              <span className="whitespace-nowrap text-[16px] text-bone">
                 Glove on the {hand} hand
               </span>
               <span
-                className="ml-auto flex items-center gap-1 rounded-lg border border-raised p-0.5 text-[12.5px]"
+                className="ml-auto flex items-center gap-1 rounded-lg border border-raised p-0.5 text-[13px]"
                 role="group"
                 aria-label="Weak hand"
               >
@@ -117,15 +128,10 @@ export function UseCase({
                   </button>
                 ))}
               </span>
-              <button
-                type="button"
-                onClick={() => setPaused((p) => !p)}
-                className="relative inline-flex h-8 items-center gap-2 whitespace-nowrap rounded-lg bg-safety px-3 text-[13px] font-semibold text-void hover:brightness-110"
-              >
+              <Button size="sm" className="relative whitespace-nowrap" onClick={() => setPaused((p) => !p)}>
                 <Marker n={3} className="-left-3 -top-2" />
-                <PauseIcon className="h-3.5 w-3.5" />{" "}
-                {paused ? "Resume" : "Pause"}
-              </button>
+                <PauseIcon className="h-3.5 w-3.5" /> {paused ? "Resume" : "Pause"}
+              </Button>
             </div>
 
             <div className="grid flex-1 grid-cols-[minmax(0,1fr)_230px] items-center gap-4 px-5 py-3">
@@ -139,8 +145,8 @@ export function UseCase({
               />
               <div className="relative flex flex-col gap-3" aria-live="polite">
                 <Marker n={2} className="-left-4 -top-2" />
-                <span className="font-mono text-[11.5px] uppercase tracking-[0.12em] text-muted">Now</span>
-                <p className="text-[18px] font-semibold leading-[25px] text-bone">
+                <span className="font-mono text-[13px] uppercase tracking-[0.12em] text-muted">Now</span>
+                <p className="text-[18px] font-semibold leading-[1.45] text-bone">
                   {paused
                     ? "Paused: the glove won't move."
                     : stage === "rest"
@@ -151,7 +157,7 @@ export function UseCase({
                           ? "The glove closes the hand."
                           : "Not sure enough: the glove waits."}
                 </p>
-                <p className="min-h-[42px] text-[13.5px] leading-[21px] text-soft">
+                <p className="min-h-[42px] text-[15px] leading-[1.45] text-soft">
                   {stage === "act" && last && !paused ? (
                     <>
                       Silvia read <span className="font-mono text-bone">{side}</span>, <span className="font-mono text-muted">{Math.floor(last.conf * 100)}% sure</span>
@@ -161,7 +167,7 @@ export function UseCase({
                     "The therapist watches; the patient follows the cue."
                   )}
                 </p>
-                <div className="rounded-lg border border-raised px-3 py-2 text-[13px] text-muted">
+                <div className="rounded-lg border border-raised px-3 py-2 text-[14px] text-muted">
                   This session: <span className="text-bone">{count.helped}</span> of {count.tries} squeezes helped by the glove.
                 </div>
               </div>
@@ -171,7 +177,7 @@ export function UseCase({
           <Card className="relative flex flex-col">
             <Marker n={4} />
             <CardHeader title="How it connects" />
-            <ol className="flex flex-col gap-3 px-5 py-4 text-[14px] leading-[21px] text-soft">
+            <ol className="flex flex-col gap-3 px-5 py-4 text-[16px] leading-[1.45] text-soft">
               {[
                 [
                   "The patient",
@@ -199,7 +205,7 @@ export function UseCase({
                 ],
               ].map(([who, what], i) => (
                 <li key={i} className="flex gap-3">
-                  <span className="flex h-6 w-6 shrink-0 items-center justify-center rounded-full border border-divider font-mono text-[11.5px] text-muted">
+                  <span className="flex h-6 w-6 shrink-0 items-center justify-center rounded-full border border-divider font-mono text-[13px] text-muted">
                     {i + 1}
                   </span>
                   <span>
@@ -208,16 +214,11 @@ export function UseCase({
                 </li>
               ))}
             </ol>
-            <div className="mt-auto flex flex-col gap-2 border-t border-raised px-5 py-3 text-[13px] leading-[19px] text-muted">
+            <div className="mt-auto flex flex-col gap-2 border-t border-raised px-5 py-3 text-[14px] leading-[1.45] text-muted">
               <span>
-                <span className="text-bone">The therapist</span> is the
-                operator: sets the weak hand, watches, and can pause the glove
-                at any moment.
+                <span className="text-bone">Who does what:</span> the researcher builds this with Silvia. In the finished therapy product, a therapist would be the operator (sets the weak hand, watches, can pause the glove) and the patient the wearer.
               </span>
-              <span>
-                Each session starts with the 1-minute check, as on the
-                &ldquo;Next time&rdquo; screen.
-              </span>
+              <span>Each session would start with the 1-minute check from the test&apos;s summary.</span>
               <span>
                 An example: the glove and its software would be a medical
                 product of their own. Silvia isn&apos;t a medical device.
@@ -234,9 +235,11 @@ export function UseCase({
             : `With a sample ${W.profile}: train one to see yours here.`
         }
       >
-        <Button variant="secondary" onClick={onTest}>
-          Back to Test and improve
-        </Button>
+        {onTest && (
+          <Button variant="secondary" onClick={onTest}>
+            {hasResult ? "← Back to results" : "Back to Test and improve"}
+          </Button>
+        )}
       </StepFooter>
     </>
   );

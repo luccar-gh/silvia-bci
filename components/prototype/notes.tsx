@@ -46,14 +46,8 @@ export const NOTES: Note[][] = [
     {
       n: 4,
       type: "micro",
-      title: "Steps unlock in order",
-      text: "The menu shows where you are, ticks finished steps and locks the ones that need an earlier step. Test results, below, are always open.",
-    },
-    {
-      n: 5,
-      type: "micro",
-      title: "The chain",
-      text: "Headset → Signal → Profile → Output. Each link lights up when it has produced something and names it, like “Profile v1 · right 8 of 10”. Amber means it needs you.",
+      title: "One menu for where you are",
+      text: "The side menu is the only progress display: it ticks finished steps, marks the current one, locks those that need an earlier step, and names what each step produced, like “v1 · right 8 of 10”. A warning line means it needs you.",
     },
   ],
   // 2 · Connect headset
@@ -62,7 +56,7 @@ export const NOTES: Note[][] = [
       n: 1,
       type: "micro",
       title: "One place to choose",
-      text: "Only here. The simulated headset comes first and is recommended.",
+      text: "Only here. The simulated headset comes first, recommended for this demo. Headsets coming later are greyed out and can't be chosen.",
       story: "Pick my headset from a list and connect it.",
     },
     {
@@ -89,7 +83,7 @@ export const NOTES: Note[][] = [
       n: 5,
       type: "micro",
       title: "A warning with one fix",
-      text: "One action, “I adjusted it”; the head turns to the loose sensor. A low battery shows here too.",
+      text: "What you'd do in real life, and what to click here to simulate it: “I adjusted it”. The head turns to the loose sensor. A low battery shows here too.",
       story: "Get a warning when the signal drops or gets noisy.",
     },
     {
@@ -122,15 +116,15 @@ export const NOTES: Note[][] = [
     {
       n: 1,
       type: "backend",
-      title: "Code, permission and access",
-      text: "Recordings are stored with the wearer's code only, never a name, and with the access you chose. Recording can't start until you tick that the wearer agreed.",
+      title: "Code, consent and access",
+      text: "Recordings are stored with the wearer's code only, never a name, and with the access you chose. A reminder asks you to get and document consent under your study's protocol; an optional reference is saved with the recording.",
       story: "Set the participant code, task and permissions before I start.",
     },
     {
       n: 2,
       type: "micro",
-      title: "A practice try, then the same rhythm",
-      text: "The first recording opens with one practice try that isn't saved, then “Ready? Recording starts”. Every try: get ready → cue with a countdown → Rest.",
+      title: "Optional practice, then a steady rhythm",
+      text: "Two practice tries that aren't saved, if you want them, then “Ready? Recording starts”. Every try: get ready → imagine, with a countdown → rest, with a countdown. Space pauses.",
       story: "Follow cues like “imagine moving left” so each trial gets the right label.",
     },
     {
@@ -149,7 +143,7 @@ export const NOTES: Note[][] = [
       n: 5,
       type: "backend",
       title: "Noise detection",
-      text: "Blinks and movement are detected per try. Noisy tries are flagged and left out by default. With fewer than 2 clean tries of a command, Silvia asks for more.",
+      text: "Blinks and movement are detected per try. Noisy tries are flagged and set aside by default. Training needs at least 6 clean tries of each hand; with fewer, Silvia asks for more.",
       story: "See which trials are noisy so I can leave them out.",
     },
     { n: 6, type: "micro", title: "Add a try back", text: "Each try has a switch for training; the counts update at once." },
@@ -168,7 +162,7 @@ export const NOTES: Note[][] = [
       n: 3,
       type: "backend",
       title: "Tested on unseen tries",
-      text: "“Right about 8 of 10 times”, in blue: scored on tries it didn't learn from. The % and its range come second.",
+      text: "“About 8 of 10”, next to what guessing gets: scored on tries it didn't learn from, with its likely range.",
       story: "See how accurate and fast the model is so I know if it's ready.",
     },
     {
@@ -181,7 +175,7 @@ export const NOTES: Note[][] = [
       n: 5,
       type: "micro",
       title: "Where it's unsure",
-      text: "Wrong and barely-right tries are listed with how sure it was, in grey, so you know which command to record more of.",
+      text: "Each hand's score, and (folded) the wrong and barely-right tries with how sure it was, so you know which hand to record more of.",
       story: "See where the model is unsure so I can retrain before going live.",
     },
     { n: 6, type: "backend", title: "Profile versions", text: "Each training makes a new version or updates one. The newest is used; an older one can be used again from Test results." },
@@ -207,7 +201,7 @@ export const NOTES: Note[][] = [
       n: 3,
       type: "safety",
       title: "Only act when sure",
-      text: "The safety minimum, pink with the shield. Commands below it are dropped; the preview counts how many of your tries get through.",
+      text: "A confidence threshold, with the shield. Commands below it are dropped; the preview counts how many of your tries get through.",
       story: "Choose how sure the model must be before the app reacts.",
     },
     {
@@ -252,8 +246,8 @@ export const NOTES: Note[][] = [
     {
       n: 4,
       type: "micro",
-      title: "A verdict first",
-      text: "8–10 works well, 5–7 sometimes, under 5 not yet, each with a next step. None if stopped early.",
+      title: "A verdict next to chance",
+      text: "8 or more of 10 works well, 5–7 sometimes, under 5 not yet, each with a next step, and what guessing would score at the same size. None if stopped early.",
     },
     {
       n: 5,
@@ -276,12 +270,12 @@ export const NOTES: Note[][] = [
       text: "A simulated wearer and their live signal.",
     },
     { n: 8, type: "micro", title: "Always reachable", text: "Test results, the 7th item in the menu." },
-    { n: 9, type: "micro", title: "Next time", text: "Put it on, a 1-minute check, then reuse the profile or retrain." },
+    { n: 9, type: "micro", title: "After saving", text: "A summary of what was saved and with which settings, optional notes, and the next actions: test again, record more, compare." },
   ],
   // 7 · Test results (not a step)
   [
-    { n: 1, type: "micro", title: "Every saved test", text: "Newest first, with how many targets it reached, its profile and its time. Pick two to compare." },
-    { n: 2, type: "backend", title: "Profile versions stay", text: "Every version is kept. “Use this” makes an older one the one in use." },
+    { n: 1, type: "micro", title: "Every saved test", text: "A table you can sort by any column, newest first. Tick any tests to compare them." },
+    { n: 2, type: "backend", title: "Profile versions stay", text: "Every version is kept. Once there are two or more, “Use this” makes an older one the one in use." },
     {
       n: 3,
       type: "micro",
@@ -289,7 +283,7 @@ export const NOTES: Note[][] = [
       text: "Targets, commands toward the target, delays, the profile, the safety minimum and more. ✓ marks a clearly better value.",
       story: "Save the data, model and settings so I can repeat the run.",
     },
-    { n: 4, type: "backend", title: "Export, coming later", text: "Recordings, profile files, command logs, the raw signal over LSL, and AI assistants over MCP (data only, never live commands), with “I want this”." },
+    { n: 4, type: "backend", title: "Export, coming later", text: "The button is disabled until it works. Planned: recordings, profile files, command logs, the raw signal over LSL, and AI assistants over MCP (data only, never live commands)." },
   ],
   // 8 · Example: hand rehab (not a step)
   [
@@ -313,7 +307,7 @@ export function Marker({ n, step, className = "-left-3 -top-3" }: { n: number; s
   return (
     <span
       aria-hidden="true"
-      className={`pointer-events-none absolute z-30 flex h-6 w-6 items-center justify-center rounded-full font-mono text-[12px] font-bold shadow-[0_0_0_3px_var(--color-carbon)] ${NOTE_STYLE[note.type].marker} ${className}`}
+      className={`pointer-events-none absolute z-30 flex h-6 w-6 items-center justify-center rounded-full font-mono text-[13px] font-bold shadow-[0_0_0_3px_var(--color-carbon)] ${NOTE_STYLE[note.type].marker} ${className}`}
     >
       {n}
     </span>
@@ -321,17 +315,23 @@ export function Marker({ n, step, className = "-left-3 -top-3" }: { n: number; s
 }
 
 /** The panel beside the screen: every note for this step, in marker order. */
-export function NotesPanel({ step }: { step: number }) {
+export function NotesPanel({ step, onClose }: { step: number; onClose?: () => void }) {
   const { tech } = useWords();
   const notes = NOTES[step] ?? [];
   return (
     <aside aria-label="Notes" className="flex w-[300px] shrink-0 flex-col border-l border-raised bg-void/40 2xl:w-[390px]" data-lenis-prevent>
       <div className="flex flex-col gap-1.5 border-b border-raised px-5 py-3">
-        <span className="font-mono text-[11.5px] uppercase tracking-[0.12em] text-muted">
-          Notes · {step < 6 ? `step ${step + 1}` : step === 6 ? "always here" : "an example"}
+        <span className="flex items-center justify-between gap-3">
+          <span className="font-mono text-[14px] uppercase tracking-[0.12em] text-muted">Design notes</span>
+          {onClose && (
+            <button type="button" onClick={onClose} className="rounded-md px-1.5 text-[15px] text-muted hover:bg-raised hover:text-bone" aria-label="Close the design notes">
+              Close ✕
+            </button>
+          )}
         </span>
+        <span className="text-[16px] leading-[1.45] text-soft">What each numbered part of this screen does, for reviewers of the design.</span>
         <span className="text-[16px] font-semibold text-bone">{stepName(step, tech)}</span>
-        <span className="flex flex-wrap gap-x-3 gap-y-1 font-mono text-[11px] text-muted">
+        <span className="flex flex-wrap gap-x-3 gap-y-1 font-mono text-[13px] text-muted">
           {(Object.keys(NOTE_STYLE) as NoteType[]).map((t) => (
             <span key={t} className="flex items-center gap-1.5">
               <span className={`h-2 w-2 rounded-full ${NOTE_STYLE[t].dot}`} /> {NOTE_STYLE[t].label}
@@ -343,22 +343,22 @@ export function NotesPanel({ step }: { step: number }) {
         {notes.map((note) => (
           <li key={note.n} className="flex gap-3">
             <span
-              className={`mt-0.5 flex h-6 w-6 shrink-0 items-center justify-center rounded-full font-mono text-[12px] font-bold ${NOTE_STYLE[note.type].marker}`}
+              className={`mt-0.5 flex h-6 w-6 shrink-0 items-center justify-center rounded-full font-mono text-[13px] font-bold ${NOTE_STYLE[note.type].marker}`}
             >
               {note.n}
             </span>
             <span className="flex flex-col gap-0.5">
-              <span className="text-[14px] font-medium leading-[19px] text-bone">
-                {note.title} <span className="ml-1 font-mono text-[10px] font-normal uppercase tracking-[0.1em] text-dim">{NOTE_STYLE[note.type].label}</span>
+              <span className="text-[16px] font-medium leading-[1.45] text-bone">
+                {note.title} <span className="ml-1 font-mono text-[13px] font-normal uppercase tracking-[0.1em] text-dim">{NOTE_STYLE[note.type].label}</span>
               </span>
-              <span className="text-[13px] leading-[18.5px] text-soft">{note.text}</span>
-              {note.story && <span className="text-[12px] italic leading-[17px] text-muted">Story: “{note.story}”</span>}
+              <span className="text-[14px] leading-[1.45] text-soft">{note.text}</span>
+              {note.story && <span className="text-[13px] italic leading-[1.45] text-muted">Story: “{note.story}”</span>}
             </span>
           </li>
         ))}
       </ol>
-      <p className="border-t border-raised px-5 py-3 text-[12px] text-dim">
-        Numbers match the markers on the screen. Press <kbd className="font-mono text-muted">N</kbd> to hide.
+      <p className="border-t border-raised px-5 py-3 text-[13px] text-dim">
+        Numbers match the markers on the screen. Shortcut: <kbd className="font-mono text-muted">N</kbd>.
       </p>
     </aside>
   );

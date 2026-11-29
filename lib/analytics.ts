@@ -10,12 +10,14 @@ type Event =
   | "cta_click"
   | "mode_toggle"
   | "theme_toggle"
+  | "motion_toggle"
   | "early_access_submit"
   | "proto_open"
   | "proto_step"
   | "proto_finish"
   | "proto_vote"
   | "proto_headset_request"
+  | "proto_new_project"
   | "poster_download";
 
 export function track(event: Event, data?: Record<string, string | number | boolean>) {

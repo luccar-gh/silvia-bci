@@ -13,6 +13,8 @@ export class EegSim {
   private target: Float32Array;
   private blinkAt: number;
   blinking = false;
+  /** blinks on their own every few seconds; off, they only happen on blinkNow() (REC-10) */
+  auto = true;
 
   constructor(
     readonly channels: number,
@@ -33,6 +35,17 @@ export class EegSim {
     this.blinkAt = 3 + rand() * 4;
   }
 
+  /** No blinks on their own from now on (the Record step), only on blinkNow(). */
+  stopBlinks() {
+    this.auto = false;
+    this.blinkAt = Infinity;
+  }
+
+  /** A blink starts now (the Record step's noisy tries, so the drawn signal matches the label). */
+  blinkNow() {
+    this.blinkAt = this.t + 0.05;
+  }
+
   /** Suppress alpha/beta (event-related desynchronization) on one channel. */
   suppress(channel: number, seconds = 1.5) {
     if (channel < 0 || channel >= this.channels) return;
@@ -45,7 +58,7 @@ export class EegSim {
     this.t += dt;
     const t = this.t;
     if (t > this.blinkAt + 0.35) {
-      this.blinkAt = t + 4 + Math.random() * 5;
+      this.blinkAt = this.auto ? t + 4 + Math.random() * 5 : Infinity;
     }
     const sinceBlink = t - this.blinkAt;
     const blink = sinceBlink > 0 && sinceBlink < 0.35 ? Math.sin((sinceBlink / 0.35) * Math.PI) * 1.6 : 0;

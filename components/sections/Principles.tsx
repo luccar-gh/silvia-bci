@@ -9,8 +9,8 @@ import { SectionCode } from "@/components/ui/primitives";
 /** [ 06 ] PRINCIPLES: three promises, then privacy with its details folded away */
 export function Principles() {
   return (
-    <Section id="principles" chapter="principles" className="py-20 md:py-40">
-      <Frame className="gap-y-10 md:gap-y-14">
+    <Section id="principles" chapter="principles" className="py-16 md:py-28">
+      <Frame className="gap-y-8 md:gap-y-12">
         <div className="col-span-4 md:col-span-8 lg:col-span-12">
           <SectionCode code={principles.code} />
         </div>
@@ -52,7 +52,7 @@ export function Principles() {
           </div>
           <div className="flex flex-col gap-4">
             <p className="max-w-[60ch] text-[15px] leading-[24px] text-soft">{principles.privacy.text}</p>
-            <p className="max-w-[60ch] text-[13.5px] leading-[22px] text-muted">{principles.privacy.status}</p>
+            <p className="max-w-[60ch] text-[14.5px] leading-[22px] text-muted">{principles.privacy.status}</p>
             <details className="group max-w-[60ch] border-t border-rule pt-4">
               <summary data-cursor="open" className="mono-label flex cursor-pointer list-none items-center gap-2 text-bone hover:text-pulse">
                 <span aria-hidden="true" className="inline-block transition-transform group-open:rotate-90">›</span>
@@ -62,7 +62,7 @@ export function Principles() {
                 {principles.privacy.details.map(([k, v]) => (
                   <div key={k} className="grid grid-cols-1 gap-1 border-b border-rule py-3 md:grid-cols-[150px_1fr] md:gap-4">
                     <dt className="mono-label text-muted">{k}</dt>
-                    <dd className="text-[14px] leading-[22px] text-soft">{v}</dd>
+                    <dd className="text-[15px] leading-[22px] text-soft">{v}</dd>
                   </div>
                 ))}
               </dl>

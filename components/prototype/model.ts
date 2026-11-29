@@ -51,12 +51,13 @@ export const DEVICES: Headset[] = [
     count: 8,
     rate: "250 Hz",
   },
-  { id: "emotiv", name: "Emotiv EPOC X", brand: "Emotiv", link: "USB receiver or Bluetooth", sensors: ["AF3", "F7", "F3", "FC5", "T7", "P7", "O1", "O2", "P8", "T8", "FC6", "F4", "F8", "AF4"], count: 14, rate: "256 Hz", fails: true },
 ];
 
 /** headsets that aren't supported yet: listed so it's clear, with "I want this" (point 7 of the second round) */
 export type LaterHeadset = { id: string; name: string; short: string; brand: string; count: number; link: string };
+/** HS-01 / D3 (iteration 4): shown greyed out and can't be chosen, so nobody picks one that would fail */
 export const LATER_DEVICES: LaterHeadset[] = [
+  { id: "emotiv", name: "Emotiv EPOC X", short: "EPOC X", brand: "Emotiv", count: 14, link: "USB receiver or Bluetooth" },
   { id: "ganglion", name: "OpenBCI Ganglion", short: "Ganglion", brand: "OpenBCI", count: 4, link: "Bluetooth" },
   { id: "insight", name: "Emotiv Insight", short: "Insight", brand: "Emotiv", count: 5, link: "Bluetooth" },
   { id: "unicorn", name: "Unicorn Hybrid Black", short: "Unicorn", brand: "g.tec", count: 8, link: "Bluetooth" },
@@ -79,8 +80,20 @@ export type Trial = {
   noisy: false | "Blink" | "Movement";
   use: boolean;
 };
-/** a recording (Technical: a session) of one wearer; the code is never a name */
-export type Session = { wearer: string; access: "me" | "team"; trials: Trial[] };
+/**
+ * a recording (Technical: a session) of one wearer; the code is never a name.
+ * `consentRef` (iteration 4, D7): an optional reference to where consent is documented, like a form ID.
+ */
+export type Session = { wearer: string; access: "me" | "team"; trials: Trial[]; consentRef?: string };
+
+/**
+ * REC-06 (iteration 4): training needs at least this many clean tries of each hand (12 in all)
+ * for a profile whose score can be told apart from guessing. 20 tries usually give that,
+ * after the noisy ones are set aside.
+ */
+export const MIN_PER_HAND = 6;
+export const MIN_CLEAN = MIN_PER_HAND * 2;
+export const RECOMMENDED_TRIES = 20;
 
 /** the order of cues in a batch of trials, and which trials of a batch are noisy (scripted for testing) */
 export const CUE_ORDER: Cue[] = ["LEFT", "RIGHT", "RIGHT", "LEFT", "RIGHT", "LEFT", "LEFT", "RIGHT"];
@@ -219,14 +232,15 @@ export const GROUPS = [
   { id: "ready", name: "Ready now" },
   { id: "later", name: "Coming later" },
 ] as const;
-export const INTEGRATIONS: Integration[] = [
-  { id: "game", name: "Demo game", text: "Move a dot to a target. Built in.", group: "ready", target: "game", icon: "game" },
-  { id: "app", name: "Your app", text: "Any language, over a WebSocket. With a code snippet.", group: "ready", target: "app", icon: "code" },
-  { id: "ros", name: "Robot arm", text: "ROS 2: robot arms and mobile robots.", group: "later", icon: "arm" },
-  { id: "engines", name: "Game engines", text: "Unity and Unreal Engine: games and simulations.", group: "later", icon: "cube" },
-  { id: "vr", name: "VR headsets", text: "Meta Quest and WebXR: hands and menus in VR.", group: "later", icon: "goggles" },
-  { id: "boards", name: "Small devices", text: "Arduino and Raspberry Pi: motors, lights and home-made devices.", group: "later", icon: "chip" },
-  { id: "keys", name: "Keyboard & mouse", text: "Control any app on the computer.", group: "later", icon: "keys" },
+/** OUT-01 (iteration 4): `does` says in one line what each target does with LEFT and RIGHT */
+export const INTEGRATIONS: (Integration & { does: string })[] = [
+  { id: "game", name: "Demo game", text: "Move a dot to a target. Built in.", does: "LEFT moves a dot one step left, RIGHT one step right. Built into Silvia, for testing.", group: "ready", target: "game", icon: "game" },
+  { id: "app", name: "Your app", text: "Any language, over a WebSocket. With a code snippet.", does: "Your app receives a small message for each command and decides what LEFT and RIGHT do.", group: "ready", target: "app", icon: "code" },
+  { id: "ros", name: "Robot arm", text: "ROS 2: robot arms and mobile robots.", does: "LEFT turns the gripper left, RIGHT turns it right, over ROS 2.", group: "later", icon: "arm" },
+  { id: "engines", name: "Game engines", text: "Unity and Unreal Engine: games and simulations.", does: "LEFT and RIGHT become inputs in a Unity or Unreal game, like steering.", group: "later", icon: "cube" },
+  { id: "vr", name: "VR headsets", text: "Meta Quest and WebXR: hands and menus in VR.", does: "LEFT and RIGHT pick the previous or next item in a VR menu.", group: "later", icon: "goggles" },
+  { id: "boards", name: "Small devices", text: "Arduino and Raspberry Pi: motors, lights and home-made devices.", does: "LEFT and RIGHT switch a motor or a light on an Arduino or Raspberry Pi.", group: "later", icon: "chip" },
+  { id: "keys", name: "Keyboard & mouse", text: "Control any app on the computer.", does: "LEFT and RIGHT press the arrow keys, so any app on the computer can use them.", group: "later", icon: "keys" },
 ];
 export const ACTION_LABEL: Record<Target, Record<Action, string>> = {
   game: { left: "The dot moves left", right: "The dot moves right", none: "Nothing happens" },
@@ -256,14 +270,30 @@ export type Run = {
   at: Date;
   wearer: string;
   seed: number;
+  /** RUN-01 (iteration 4): the setup the test ran with, so tests can be compared fairly */
+  setup?: RunSetup;
+  /** stopped before its last target: scored on the targets it tried, with no verdict */
+  stopped?: boolean;
+};
+/** what a test stores about how it was run (RUN-01) */
+export type RunSetup = {
+  /** the dot speed and how many targets */
+  speed: Speed;
+  /** noisy tries the profile was trained on (switched back on), of all noisy tries */
+  noisyUsed: number;
+  noisyTotal: number;
+  headset: string;
+  /** "4 of 4 good" */
+  sensors: string;
+  /** optional notes, written after the test */
+  cap?: string;
+  felt?: string;
 };
 export const runName = (r: { n: number }, tech = false) => (tech ? `run-${String(r.n).padStart(3, "0")}` : `Test ${r.n}`);
 
 /**
- * Reruns vary a little (point 14): each test uses the next of these seeds. Each was checked
- * by simulating the test loop: the first three targets are always reached; with the default
- * 75% minimum an 83% profile reaches 7 to 9 of 10 (1562: 8, 69: 8, 12: 9, 237: 7); and a better
- * profile or a lower minimum never reaches fewer targets.
+ * The fixed seeds of the sample tests behind `?demo=7` and `?demo=8`, so those screens always look
+ * the same. Live tests take a fresh seed each time (freshSeed, RUN-02 in iteration 4).
  */
 export const SEEDS = [1562, 69, 12, 237];
 
@@ -280,20 +310,87 @@ export const other = (c: Cue): Cue => (c === "LEFT" ? "RIGHT" : "LEFT");
 /** the same small random generator everywhere, so a seed always gives the same test */
 export const nextRand = (s: number) => (s * 9301 + 49297) % 233280;
 
-/** one decoded command: about 1 in 6 is wrong at ~83% accuracy, 1 in 10 at ~90% */
-export function decode(k: number, target: Cue, accuracy: number, rand: () => number) {
-  const every = accuracy >= 0.9 ? 10 : accuracy >= 0.8 ? 6 : 4;
-  const correct = k % every !== every - 2;
+/**
+ * One decoded command. RUN-02 (iteration 4): right or wrong at random, about as often as the
+ * profile's accuracy says (a little worse live than in training), so two tests with the same
+ * settings don't come out the same.
+ */
+export function decode(_k: number, target: Cue, accuracy: number, rand: () => number) {
+  const live = Math.min(0.94, Math.max(0.55, accuracy - 0.03));
+  const correct = rand() < live;
   const cue = correct ? target : other(target);
-  const conf = correct ? 0.64 + rand() * 0.33 : 0.5 + rand() * 0.26;
+  const conf = correct ? 0.6 + rand() * 0.37 : 0.5 + rand() * 0.3;
   return { cue, conf };
 }
+
+/** a fresh seed for each live test (RUN-02); the sample data behind ?demo= keeps the fixed SEEDS */
+export const freshSeed = () => 1 + Math.floor(Math.random() * 233279);
+
+/** LIVE-04: how many targets a test has; 10 by default */
+export const TARGET_COUNTS = [6, 10, 16] as const;
+export const sidesFor = (n: number): Cue[] => Array.from({ length: n }, (_, i) => SIDES[i % SIDES.length]);
+/** about how many targets random commands would reach (4 of 10) */
+export const chanceOf = (n: number) => Math.round(n * 0.4);
+/** fewer targets than this can't be compared with guessing in any useful way */
+export const MIN_FOR_CHANCE = 5;
+/** "guessing: about 4", or why there's no comparison */
+export const chanceText = (n: number) => (n >= MIN_FOR_CHANCE ? `guessing: about ${chanceOf(n)}` : "too few targets to compare with guessing");
+
+/** the settings a live test runs with; "Run another test" shows them again, pre-filled (LIVE-04) */
+export type TestSettings = { targets: number; threshold: number; speed: Speed };
+
+/* ── a live test's log, and a project as the prototype keeps it (iteration 4) ── */
+
+export type Outcome = "moved" | "wrong" | "ignored" | "manual";
+export type Cmd = { id: number; cue: Cue | null; conf: number; outcome: Outcome; dir: number; delay: number };
+export type Round = { target: Cue; cmds: Cmd[]; result: "hit" | "miss" | "manual" | null };
+/** NAV-05: the last finished test of a project, kept when you leave Test and improve and come back */
+export type LastTest = { rounds: Round[]; stopped: boolean; saved: Run | null; settings: TestSettings };
+
+/**
+ * NAV-02 / NAV-05 (iteration 4): everything one project holds. The prototype keeps a list of
+ * these in local storage, so you can open an earlier project, start a new one, and never lose a
+ * result by moving between screens or reloading the page.
+ */
+export type ProjectData = {
+  id: string;
+  /** null until "Create project" on Set up */
+  project: Project | null;
+  step: number;
+  done: boolean[];
+  session: Session | null;
+  profiles: Model[];
+  /** the profile version in use, or null when none is */
+  inUse: number | null;
+  output: Output;
+  /** how many targets the next live test has (LIVE-04) */
+  targets: number;
+  runs: Run[];
+  lastTest: LastTest | null;
+  /** when it last changed, ms */
+  updated: number;
+};
+
+export const emptyProject = (id: string): ProjectData => ({
+  id,
+  project: null,
+  step: 0,
+  done: STEPS.map(() => false),
+  session: null,
+  profiles: [],
+  inUse: null,
+  output: DEFAULT_OUTPUT,
+  targets: 10,
+  runs: [],
+  lastTest: null,
+  updated: Date.now(),
+});
 
 /**
  * A whole test without anyone watching or taking over: the numbers a live test with this
  * profile, mapping and seed ends with. Used for the sample results behind `?demo=7`.
  */
-export function simulateRun(model: Model, output: Output, seed: number, extra: { n: number; wearer: string; at: Date }): Run {
+export function simulateRun(model: Model, output: Output, seed: number, extra: { n: number; wearer: string; at: Date; setup?: RunSetup }): Run {
   let s = seed;
   const rand = () => (s = nextRand(s)) / 233280;
   let k = 0;
@@ -342,9 +439,10 @@ export function simulateRun(model: Model, output: Output, seed: number, extra: {
 
 /* ── errors the facilitator can trigger (point 12) ───────────── */
 
-export type Fault = "bluetooth" | "battery" | "lost" | "few";
+export type Fault = "bluetooth" | "notfound" | "battery" | "lost" | "few";
 export const FAULTS: { id: Fault; name: string; where: string }[] = [
   { id: "bluetooth", name: "Bluetooth is off", where: "next search" },
+  { id: "notfound", name: "Headset not found", where: "next search" },
   { id: "battery", name: "Low battery", where: "next connection" },
   { id: "lost", name: "Connection lost", where: "next recording or live test" },
   { id: "few", name: "Too few clean tries", where: "next recording" },

@@ -3,8 +3,9 @@
 import type { ButtonHTMLAttributes, ReactNode } from "react";
 
 /**
- * The prototype's building blocks: the landing's product layer (calm, precise, 8px
- * corners, Neural Blue) at full app size: 14–16px text and real interactive states.
+ * The prototype's building blocks: the landing's product layer (calm, precise, sharp
+ * 4 px corners since iteration 4, Neural Blue) at full app size: 16 px body text, 13 px
+ * labels at least, and real interactive states.
  */
 
 type Variant = "primary" | "secondary" | "ghost";
@@ -18,7 +19,7 @@ export function Button({
   disabled,
   ...rest
 }: ButtonHTMLAttributes<HTMLButtonElement> & { variant?: Variant; size?: "sm" | "md"; loading?: boolean }) {
-  const sizes = { sm: "h-8 px-3 text-[13px]", md: "h-10 px-4 text-[14px]" };
+  const sizes = { sm: "h-9 px-3 text-[14px]", md: "h-11 px-4 text-[16px]" };
   const variants = {
     primary: "bg-neural text-white hover:bg-[#3b78f5] disabled:bg-raised disabled:text-dim",
     secondary: "border border-divider bg-surface text-bone hover:border-dim hover:bg-raised disabled:text-dim",
@@ -57,7 +58,7 @@ const TONES: Record<Tone, string> = {
 
 export function Badge({ children, tone = "muted", className = "" }: { children: ReactNode; tone?: Tone; className?: string }) {
   return (
-    <span className={`inline-flex shrink-0 items-center gap-1.5 rounded-md border px-2 py-0.5 font-mono text-[11.5px] ${TONES[tone]} ${className}`}>
+    <span className={`inline-flex shrink-0 items-center gap-1.5 rounded-md border px-2 py-0.5 font-mono text-[13px] ${TONES[tone]} ${className}`}>
       {children}
     </span>
   );
@@ -72,26 +73,127 @@ export function Card({ children, className = "" }: { children: ReactNode; classN
   return <div className={`rounded-xl border border-raised bg-surface/50 ${className}`}>{children}</div>;
 }
 
-/** The top of every screen: where you are, what this screen is for. */
-export function StepHeader({ n, title, lead, eyebrow }: { n: number; title: string; lead: ReactNode; eyebrow?: string }) {
+/**
+ * The top of every screen: what this screen is for. Iteration 4 (NAV-04, D1): no "Step X of 6"
+ * or eyebrow above the title; the side menu is the one place that shows progress.
+ * `n` is kept for callers; `right` sits level with the title (a status or a link).
+ */
+export function StepHeader({ title, lead, right }: { n?: number; title: string; lead?: ReactNode; right?: ReactNode }) {
   return (
     <header className="flex flex-col gap-2">
-      <span className="font-mono text-[12px] uppercase tracking-[0.12em] text-pulse">{eyebrow ?? `Step ${n} of 6`}</span>
-      <h1 className="text-[28px] font-semibold leading-[1.15] tracking-[-0.02em] text-bone">{title}</h1>
-      {typeof lead === "string" ? <p className="step-lead max-w-[78ch] text-[15.5px] leading-[24px] text-muted">{lead}</p> : lead}
+      <div className="flex flex-wrap items-center justify-between gap-x-6 gap-y-2">
+        <h1 className="text-[30px] font-semibold leading-[1.15] tracking-[-0.02em] text-bone">{title}</h1>
+        {right}
+      </div>
+      {typeof lead === "string" ? <p className="step-lead max-w-[72ch] text-[17px] leading-[1.5] text-soft">{lead}</p> : lead}
     </header>
+  );
+}
+
+/**
+ * G-09 (iteration 4): who is who, in one line, where someone might think they're wearing the
+ * headset or that the signal is real (signal check, Record data, Test and improve).
+ */
+export function RoleLine({ className = "" }: { className?: string }) {
+  return (
+    <p className={`flex items-center gap-2 text-[16px] text-soft ${className}`}>
+      <PersonIcon className="h-4 w-4 shrink-0 text-pulse" />
+      <span>
+        <span className="font-medium text-bone">You are the operator.</span> The wearer and the signal are simulated.
+      </span>
+    </p>
+  );
+}
+
+/** G-02: secondary information folded away until someone asks for it */
+export function MoreDetails({ children, label = "More details", className = "" }: { children: ReactNode; label?: string; className?: string }) {
+  return (
+    <details className={`group ${className}`}>
+      <summary className="inline-flex cursor-pointer list-none items-center gap-1.5 text-[16px] text-pulse hover:underline [&::-webkit-details-marker]:hidden">
+        <span aria-hidden="true" className="inline-block transition-transform group-open:rotate-90">›</span>
+        <span className="group-open:hidden">{label}</span>
+        <span className="hidden group-open:inline">Hide details</span>
+      </summary>
+      <div className="mt-2 text-[16px] leading-[1.5] text-soft">{children}</div>
+    </details>
+  );
+}
+
+/**
+ * NAV-10 (iteration 4): one on/off switch for the whole app, its knob centred in the track in
+ * both states and both themes.
+ */
+export function Switch({
+  on,
+  label,
+  onClick,
+  size = "md",
+}: {
+  on: boolean;
+  label: string;
+  onClick: () => void;
+  size?: "sm" | "md";
+}) {
+  const track = size === "sm" ? "h-5 w-9" : "h-6 w-11";
+  const knob = size === "sm" ? "h-3.5 w-3.5" : "h-[18px] w-[18px]";
+  const shift = size === "sm" ? "translate-x-[18px]" : "translate-x-[22px]";
+  return (
+    <button
+      type="button"
+      role="switch"
+      aria-checked={on}
+      aria-label={label}
+      onClick={onClick}
+      className={`relative inline-flex shrink-0 items-center rounded-full border p-0 transition-colors ${track} ${on ? "border-neural bg-neural" : "border-divider bg-raised"}`}
+    >
+      <span
+        aria-hidden="true"
+        className={`absolute left-[2px] top-1/2 -translate-y-1/2 rounded-full bg-white shadow-sm transition-transform duration-200 ${knob} ${on ? shift : "translate-x-0"}`}
+      />
+    </button>
   );
 }
 
 /** The bottom of every screen: what's missing on the left, the one next action on the right. */
 export function StepFooter({ status, children }: { status: ReactNode; children: ReactNode }) {
   return (
-    <div className="sticky bottom-0 z-10 -mx-10 mt-8 border-t border-raised bg-carbon/90 px-10 py-3.5 backdrop-blur short:mt-4">
+    <div className="sticky bottom-0 z-10 -mx-10 mt-6 border-t border-raised bg-carbon/90 px-10 py-3 backdrop-blur short:mt-4">
       <div className="flex items-center justify-between gap-6">
-        <div className="min-w-0 text-[14px] text-muted" aria-live="polite">
+        <div className="min-w-0 text-[16px] text-soft" aria-live="polite">
           {status}
         </div>
         <div className="flex items-center gap-2">{children}</div>
+      </div>
+    </div>
+  );
+}
+
+/**
+ * The safety minimum, 50–100%, in steps of 5 (iteration 4; it stopped at 95% with no scale).
+ * Three labels only (both ends and the middle), under the thumb's travel: the track minus half a
+ * thumb at each end. A label the value lands on turns pink, the safety minimum's colour.
+ */
+export function MinimumSlider({ id, value, onChange }: { id: string; value: number; onChange: (pct: number) => void }) {
+  const marks = [50, 75, 100];
+  return (
+    <div className="flex flex-col gap-1">
+      <input
+        id={id}
+        type="range"
+        min={50}
+        max={100}
+        step={5}
+        value={value}
+        onChange={(e) => onChange(Number(e.target.value))}
+        className="w-full accent-neural"
+        aria-valuetext={`${value}% sure`}
+      />
+      <div className="relative mx-2 h-5 font-mono text-[13px] text-dim" aria-hidden="true">
+        {marks.map((m) => (
+          <span key={m} className={`absolute top-0 -translate-x-1/2 ${m === value ? "text-safety" : ""}`} style={{ left: `${((m - 50) / 50) * 100}%` }}>
+            {m}%
+          </span>
+        ))}
       </div>
     </div>
   );
@@ -102,6 +204,13 @@ const icon = "h-4 w-4 shrink-0";
 export const CheckIcon = ({ className = icon }: { className?: string }) => (
   <svg viewBox="0 0 24 24" fill="none" stroke="currentColor" strokeWidth="2" strokeLinecap="round" strokeLinejoin="round" className={className} aria-hidden="true">
     <path d="M5 12.5l4.5 4.5L19 7.5" />
+  </svg>
+);
+/** a hint, not a check: a circled "i" (iteration 4) */
+export const InfoIcon = ({ className = icon }: { className?: string }) => (
+  <svg viewBox="0 0 24 24" fill="none" stroke="currentColor" strokeWidth="1.6" strokeLinecap="round" className={className} aria-hidden="true">
+    <circle cx="12" cy="12" r="8.5" />
+    <path d="M12 11v5M12 8v.01" />
   </svg>
 );
 export const LockIcon = ({ className = icon }: { className?: string }) => (
@@ -119,6 +228,12 @@ export const AlertIcon = ({ className = icon }: { className?: string }) => (
 export const ArrowIcon = ({ className = icon }: { className?: string }) => (
   <svg viewBox="0 0 24 24" fill="none" stroke="currentColor" strokeWidth="1.8" strokeLinecap="round" strokeLinejoin="round" className={className} aria-hidden="true">
     <path d="M5 12h14M13 6l6 6-6 6" />
+  </svg>
+);
+export const PersonIcon = ({ className = icon }: { className?: string }) => (
+  <svg viewBox="0 0 24 24" fill="none" stroke="currentColor" strokeWidth="1.7" strokeLinecap="round" strokeLinejoin="round" className={className} aria-hidden="true">
+    <circle cx="12" cy="8" r="3.5" />
+    <path d="M5 20a7 7 0 0 1 14 0" />
   </svg>
 );
 export const HeadsetIcon = ({ className = icon }: { className?: string }) => (
@@ -146,8 +261,8 @@ export function CardHeader({ title, sub, right }: { title: ReactNode; sub?: Reac
   return (
     <div className="flex min-h-[52px] items-center justify-between gap-4 border-b border-raised px-5 py-2.5">
       <div className="min-w-0">
-        <h2 className="truncate text-[15px] font-semibold text-bone">{title}</h2>
-        {sub && <p className="text-[13px] text-muted">{sub}</p>}
+        <h2 className="truncate text-[17px] font-semibold text-bone">{title}</h2>
+        {sub && <p className="text-[15px] text-muted">{sub}</p>}
       </div>
       {right}
     </div>
@@ -174,12 +289,12 @@ export function Stat({
   return (
     <Card className={`relative flex flex-col gap-1 p-5 short:p-4 ${className}`}>
       {children}
-      <span className="text-[13.5px] text-muted">{label}</span>
+      <span className="text-[15px] text-muted">{label}</span>
       <span className="text-[40px] font-semibold leading-[1.1] tracking-[-0.02em] text-bone">
         {value}
         {unit && <span className="ml-1 text-[20px] font-medium text-muted">{unit}</span>}
       </span>
-      {note && <span className="text-[14px] leading-[21px] text-soft">{note}</span>}
+      {note && <span className="text-[16px] leading-[1.5] text-soft">{note}</span>}
     </Card>
   );
 }

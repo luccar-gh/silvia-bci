@@ -1,6 +1,6 @@
 import * as THREE from "three";
 import { GPUComputationRenderer, type Variable } from "three/examples/jsm/misc/GPUComputationRenderer.js";
-import { scatter, type ShapeKey } from "@/lib/cortex/shapes";
+import { HEADSET_PITCH, scatter, type ShapeKey } from "@/lib/cortex/shapes";
 import { pointer } from "@/lib/pointer";
 import { pulses, store, type Chapter } from "@/lib/store";
 import { pointsFragment, pointsVertex, positionShader, velocityShader } from "./shaders";
@@ -12,7 +12,11 @@ type Vec = [number, number, number];
  * (`fit` × half the box's short side, or the long side with `cover`).
  */
 type Xf = { s: Vec; o: Vec; spin: number; anchor?: string; fit?: number; cover?: boolean };
-type Cfg = { shape: ShapeKey; a: Xf; b: Xf; intensity: number; pulses: boolean };
+/**
+ * `still`: no breathing, tilt or cursor effect, whatever the motion setting (the group may still
+ * turn, by its `spin`); `pitch` then tips it toward the viewer, to show it a little from above.
+ */
+type Cfg = { shape: ShapeKey; a: Xf; b: Xf; intensity: number; pulses: boolean; still?: boolean; pitch?: number };
 
 const still: Xf = { s: [1, 1, 1], o: [0, 0, 0], spin: 0 };
 
@@ -46,10 +50,25 @@ const CALM_DUST: Partial<Record<Chapter, number>> = {
   footer: 0.06,
 };
 
+/**
+ * Iteration 4: the shapes iteration 4 had removed outside the hero are back (the signal in
+ * "How a brain headset works", the brain behind the early-access form, faint dust elsewhere),
+ * with less motion: outside the hero nothing spins (except the headset, slowly) and no pulses fire.
+ */
 function chapterConfig(ch: Chapter, vw: number, vh: number, mobile: boolean, phase: number, quiet = false): Cfg {
+  const cfg = chapterShape(ch, vw, vh, mobile, phase, quiet);
+  if (ch === "hero") return cfg;
+  // the headset is the one exception: it keeps turning slowly (iteration 4)
+  const turn = cfg.shape === "headset" ? cfg.a.spin : 0;
+  return { ...cfg, a: { ...cfg.a, spin: turn }, b: { ...cfg.b, spin: 0 }, pulses: false };
+}
+
+function chapterShape(ch: Chapter, vw: number, vh: number, mobile: boolean, phase: number, quiet = false): Cfg {
   const brainSize = mobile ? Math.min(vw * 0.4, vh * 0.28) : Math.min(vh * 0.44, vw * 0.27);
   const uni = (k: number): Vec => [k, k, k];
-  const dust = mobile ? QUIET_DUST[ch] : quiet ? CALM_DUST[ch] : undefined;
+  // the headset's head needs the empty columns beside the title, which only wide screens have (iteration 4)
+  const narrow = mobile || (ch === "signal" && window.innerWidth < 1024);
+  const dust = narrow ? QUIET_DUST[ch] : quiet ? CALM_DUST[ch] : undefined;
   if (dust !== undefined)
     return { shape: "dust", a: { s: [vw * 0.62, vh * 0.6, 1.2], o: [0, 0, 0], spin: 0 }, b: still, intensity: dust, pulses: false };
   switch (ch) {
@@ -73,11 +92,22 @@ function chapterConfig(ch: Chapter, vw: number, vh: number, mobile: boolean, pha
       };
     case "signal":
       return {
-        shape: "signal",
-        a: { s: uni(brainSize * 0.55), o: mobile ? [0, vh * 0.3, 0] : [-vw * 0.3, vh * 0.16, 0], spin: 0.06 },
-        b: { s: [vw * 0.56, vh * 0.55, 1], o: [0, -vh * 0.12, 0], spin: 0 },
-        intensity: mobile ? 0.38 : 0.7,
+        // iteration 4: an open-frame EEG headset on its own, in the empty columns left of the
+        // title (it follows the layout, so no text scrolls over it), seen a little from above. It
+        // turns slowly; nothing else moves (no breathing, tilt or cursor), so the section stays calm
+        shape: "headset",
+        a: {
+          s: uni(brainSize * 0.55),
+          o: mobile ? [0, vh * 0.3, 0] : [-vw * 0.3, vh * 0.16, 0],
+          spin: 0.28, // turns slowly, about once every 22 s; held still with reduced motion
+          anchor: '[data-anchor="signal-stage"]',
+          fit: 1.0,
+        },
+        b: still,
+        intensity: mobile ? 0.38 : 0.85,
         pulses: false,
+        still: true,
+        pitch: HEADSET_PITCH,
       };
     case "problem":
       if (phase === 0)
@@ -134,7 +164,8 @@ function chapterConfig(ch: Chapter, vw: number, vh: number, mobile: boolean, pha
 }
 
 /** Shapes baked after the brain, in the order the page needs them. */
-export const BAKE_ORDER: ShapeKey[] = ["signal", "chaos", "flatline", "bus", "wavefield", "amplifiers", "dust", "neuron"];
+/** the brain is baked first; then what the calm page shows: the headset, then the dust (iteration 4) */
+export const BAKE_ORDER: ShapeKey[] = ["headset", "dust"];
 
 type Uniforms = Record<string, THREE.IUniform>;
 
@@ -254,7 +285,8 @@ export class CortexEngine {
         uTarget: this.shared.uTarget,
         uTime: { value: 0 },
         // phones (128²): small, crisp dots at up to 2× so shapes read as fine dust, not grain
-        uSize: { value: size >= 256 ? 2.1 : size >= 192 ? 2.5 : 1.75 },
+        // iteration 4 draws fewer particles (176² / 144²), so each dot keeps the larger size
+        uSize: { value: size >= 256 ? 2.1 : size >= 140 ? 2.5 : 1.75 },
         uPixelRatio: { value: Math.min(window.devicePixelRatio, size <= 128 ? 2 : 1.5) },
         uIntensity: { value: 0 },
         uPulses: { value: Array.from({ length: 4 }, () => new THREE.Vector4(0, 0, 0, -10)) },
@@ -310,6 +342,16 @@ export class CortexEngine {
     return { ...xf, s: [k, k, k], o: [(cx * vw) / 2, (-cy * vh) / 2, 0] };
   }
 
+  /** the intensity the current chapter asks for */
+  private goal = 1;
+  /** nothing left to draw: the canvas can stop rendering until the chapter changes (LP-08) */
+  get idle() {
+    // read from the store, not from the last update: the loop skips update() while idle, so it
+    // must still notice when the visitor scrolls back to the hero
+    const s = store.get();
+    return s.quiet && s.chapter !== "hero" && this.intensity < 0.004;
+  }
+
   update(delta: number, vw: number, vh: number) {
     const s = store.get();
     const reduced = this.reduced;
@@ -318,7 +360,8 @@ export class CortexEngine {
     const raw = chapterConfig(s.chapter, vw, vh, mobile, s.problemPhase, s.quiet);
     const cfg = { ...raw, a: this.place(raw.a, vw, vh), b: this.place(raw.b, vw, vh) };
 
-    if (!reduced) this.time += delta;
+    // outside the hero the shapes move at less than half speed (iteration 4: less animation)
+    if (!reduced) this.time += delta * (s.chapter === "hero" ? 1 : 0.4);
 
     const shape = this.shapes[cfg.shape] ? cfg.shape : this.shape;
     if (shape !== this.shape) {
@@ -343,15 +386,27 @@ export class CortexEngine {
       this.spinA += cfg.a.spin * delta;
       this.spinB += cfg.b.spin * delta;
     }
-    const wantTiltX = reduced ? 0 : -pointer.ndcY * 0.1;
-    const wantTiltY = reduced ? 0 : pointer.ndcX * 0.16;
-    this.tiltX += (wantTiltX - this.tiltX) * 0.04 * dt;
-    this.tiltY += (wantTiltY - this.tiltY) * 0.04 * dt;
-    this.intensity += ((s.assembled || reduced ? cfg.intensity : 0.25) - this.intensity) * (1 - Math.pow(0.95, dt));
-    this.reach += ((s.chapter === "amplifiers" && s.splitFocus < 0 ? 1 : 0) - this.reach) * 0.03 * dt;
+    // a still chapter (the headset) ignores the pointer, like reduced motion
+    const calm = reduced || !!cfg.still;
+    const wantTiltX = calm ? (cfg.pitch ?? 0) : -pointer.ndcY * 0.1;
+    const wantTiltY = calm ? 0 : pointer.ndcX * 0.16;
+    const kt = reduced ? 1 : Math.min(0.04 * dt, 1); // reduced motion draws few frames: no ease
+    this.tiltX += (wantTiltX - this.tiltX) * kt;
+    this.tiltY += (wantTiltY - this.tiltY) * kt;
+    this.goal = s.assembled || reduced ? cfg.intensity : 0.25;
+    const reachGoal = s.chapter === "amplifiers" && s.splitFocus < 0 ? 1 : 0;
+    // reduced motion draws only a few frames, so an ease would stop part-way (the brain stayed
+    // almost black): jump straight to the end values instead (iteration 4)
+    if (reduced) {
+      this.intensity = this.goal;
+      this.reach = reachGoal;
+    } else {
+      this.intensity += (this.goal - this.intensity) * (1 - Math.pow(0.95, dt));
+      this.reach += (reachGoal - this.reach) * 0.03 * dt;
+    }
 
     // pointer → world on the z = 0 plane
-    const active = pointer.active && !reduced && s.assembled;
+    const active = pointer.active && !calm && s.assembled;
     if (active) this.mouse.set((pointer.ndcX * vw) / 2, (pointer.ndcY * vh) / 2, 0);
     else this.mouse.set(999, 999, 0);
     const speedWorld = active ? (pointer.speed * vw) / window.innerWidth : 0;
@@ -377,7 +432,8 @@ export class CortexEngine {
     (u.uMouse.value as THREE.Vector3).copy(this.mouse);
     u.uMouseRadius.value = mobile ? 0.45 : 0.58;
     this.vu.uStiffness.value = s.assembled || reduced ? 0.03 : 0;
-    this.vu.uBreath.value = reduced ? 0 : 0.012 + this.breathBoost * 0.22;
+    // a still chapter keeps only the short swirl of the morph, then rests
+    this.vu.uBreath.value = reduced ? 0 : (cfg.still ? 0 : 0.012) + this.breathBoost * 0.22;
     this.vu.uMouseForce.value = force;
     this.pu.uHeatGain.value = active ? Math.min(Math.max(speedWorld * 18, 0.3), 1) : 0;
 

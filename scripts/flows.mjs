@@ -3,7 +3,7 @@
  * plus the position of each control on screen, so an arrow can start at the exact
  * trigger that leads to the next view.
  *
- *   npm run flows                       # dev server on :3000 → iterations/03/wireframe-flows/
+ *   npm run flows                       # dev server on :3000 → iterations/04/wireframe-flows/
  *   npm run flows -- <url> <out-dir>
  *
  * Light theme, 1440 × 900, captured at 2×. Writes one PNG per view and controls.json:
@@ -11,6 +11,9 @@
  * Iteration 3 adds the welcome, Connect's prepare / search / fit, the practice try and the
  * wearer's view, the robot preview, the verdict, "Next time", Test results, the four errors
  * (armed in the facilitator view, ?test=1) and one screen in Technical words.
+ * Iteration 4 swaps the welcome for the projects list, types the wearer code (fields start empty),
+ * ends the test on the saved summary, and adds the "Headset not found" error.
+ * Every view follows the rehab example (?story=rehab), like the landing and the poster.
  * Needs Google Chrome (or CHROME_PATH) and Node 22+. Takes about five minutes.
  */
 import { mkdir, writeFile } from "node:fs/promises";
@@ -18,9 +21,14 @@ import { join, resolve } from "node:path";
 import { launch, sleep } from "./lib/chrome.mjs";
 
 const base = process.argv[2] ?? "http://localhost:3000/";
-const outDir = resolve(process.argv[3] ?? "iterations/03/wireframe-flows");
-const { open, click, until, capture, evaluate, close } = await launch({ base, view: { width: 1440, height: 900 }, theme: "light" });
+const outDir = resolve(process.argv[3] ?? "iterations/04/wireframe-flows");
+const { open: openPage, click, until, capture, evaluate, close } = await launch({ base, view: { width: 1440, height: 900 }, theme: "light" });
+/** every view follows one example: a rehab team trains a profile for P-07, a patient after a stroke (?story=rehab) */
+const open = (query) => openPage(query ? `${query}&story=rehab` : "story=rehab");
 const has = (t) => `document.querySelector("main").textContent.includes(${JSON.stringify(t)})`;
+/** type into a React input the way a keystroke would */
+const type = (selector, text) =>
+  evaluate(`(() => { const el = document.querySelector(${JSON.stringify(selector)}); const set = Object.getOwnPropertyDescriptor(HTMLInputElement.prototype, "value").set; set.call(el, ${JSON.stringify(text)}); el.dispatchEvent(new Event("input", { bubbles: true })); return true; })()`);
 const controls = {};
 
 const CONTROLS = `(() => {
@@ -48,9 +56,11 @@ try {
     console.log(`✓ ${name}${scroll > 0 ? `  ! the screen scrolls by ${scroll}px at 1440 × 900` : ""}`);
   };
 
-  // point 6: the welcome opens without ?demo
-  await open("");
-  await shot("00-welcome");
+  // NAV-02: the projects list (the sample project is open), then Set up with its folded intro
+  await open("demo=7");
+  await click("Projects");
+  await sleep(600);
+  await shot("00-projects");
 
   await open("demo=1");
   await shot("01-set-up");
@@ -67,11 +77,7 @@ try {
   await until(has("Headsets found"), 8000);
   await sleep(300);
   await shot("02d-connect-found");
-  await click("Emotiv EPOC X");
-  await click("Search for headsets");
-  await until(has("Not found?"), 15000);
-  await sleep(300);
-  await shot("02e-connect-not-found");
+  // HS-01: no listed headset fails any more; "not found" is the facilitator's error (e0, below)
   await open("demo=2");
   await click("Search for headsets");
   await until(has("Headsets found"), 8000);
@@ -80,7 +86,7 @@ try {
   await sleep(1500);
   await shot("02f-connect-fit-warning");
   await click("I adjusted it");
-  await until(has("Every sensor has good contact"), 8000);
+  await until(has("sensors have good contact"), 8000);
   await sleep(900);
   await shot("02g-connect-ready");
   // asking for a headset that isn't listed
@@ -89,25 +95,27 @@ try {
   await sleep(500);
   await shot("02h-connect-ask");
 
-  // point 9: practice → "Ready? Recording starts" → cues → the wearer's full screen → review
+  // point 9, REC-01/02: optional practice → "Ready? Recording starts" → imagine / rest → the wearer's full screen → review
   await open("demo=3");
   await shot("03a-record-setup");
-  await click("The wearer agreed");
+  await type("#wearer", "P-07");
   await click("Start recording");
-  await sleep(1800);
+  await sleep(2800);
   await shot("03b-record-practice");
-  await until(has("Ready? Recording starts"), 8000);
+  await until(has("Ready? Recording starts"), 25000);
   await sleep(300);
   await shot("03c-record-countdown");
   await until(has("Try 1 of 20"), 8000);
-  await sleep(13200); // the 4th try's cue, after the noisy 3rd
+  await sleep(24500); // the 4th try's cue, after the noisy 3rd
   await shot("03d-record-cue");
   await click("Show to the wearer");
   await until(`!!document.querySelector('[aria-label="Cue for the wearer"]') && document.body.textContent.includes("Imagine squeezing")`, 8000);
   await sleep(400);
   await shot("03e-record-wearer-view");
   await evaluate(`document.dispatchEvent(new KeyboardEvent("keydown", { key: "Escape", bubbles: true }))`);
-  await until(has("Use for training"), 120000);
+  await sleep(400);
+  await click("Skip to the end");
+  await until(has("Use for training"), 20000);
   await sleep(800);
   await shot("03f-record-review");
 
@@ -116,7 +124,7 @@ try {
   await click("Train profile");
   await sleep(2600);
   await shot("04b-train-progress");
-  await until(has("Where it's unsure"), 15000);
+  await until(has("Can you use it?"), 15000);
   await sleep(800);
   await shot("04c-train-result");
 
@@ -133,7 +141,7 @@ try {
   await sleep(1600);
   await shot("05c-send-robot-preview");
 
-  // points 11, 13: banner, verdict, "Next time"
+  // points 11, 13, RES-02: the settings, live, paused, the verdict, then the saved summary
   await open("demo=6");
   await shot("06a-test-ready");
   await click("Start test");
@@ -148,10 +156,9 @@ try {
   await sleep(800);
   await shot("06d-test-verdict");
   await click("Save test result");
-  await until(has("Saved as Test 1"), 8000);
-  await click("Finish");
+  await until(has("Test 1 saved"), 8000);
   await sleep(900);
-  await shot("06e-next-time");
+  await shot("06e-test-saved");
 
   // point 14: the 7th item, with two saved tests and two profiles
   await open("demo=7");
@@ -171,6 +178,11 @@ try {
   await until(has("Bluetooth is off"), 8000);
   await sleep(300);
   await shot("e1-bluetooth-off");
+  await arm("Headset not found");
+  await click("Search again");
+  await until(has("No headset found"), 15000);
+  await sleep(300);
+  await shot("e0-headset-not-found");
   await arm("Low battery");
   await click("Search again");
   await until(has("Headsets found"), 8000);
@@ -180,24 +192,27 @@ try {
   await shot("e2-low-battery");
   await open("demo=3&test=1");
   await arm("Connection lost");
-  await click("The wearer agreed");
+  await type("#wearer", "P-07");
+  await evaluate(`document.querySelector('[aria-label="Start with a practice round"]').click()`);
   await click("Start recording");
   await until(has("The headset disconnected"), 40000);
   await sleep(500);
   await shot("e3-connection-lost");
   await open("demo=3&test=1");
   await arm("Too few clean tries");
-  await click("The wearer agreed");
-  await click("8 tries");
+  await type("#wearer", "P-07");
+  await evaluate(`document.querySelector('[aria-label="Start with a practice round"]').click()`);
   await click("Start recording");
-  await until(has("You need at least 2 clean"), 60000);
+  await until(has("Skip to the end"), 15000);
+  await click("Skip to the end");
+  await until(has("Training needs at least"), 10000);
   await sleep(800);
   await shot("e4-too-few-tries");
 
   // point 2: the same screen in Technical words
   await open("demo=4&mode=technical");
   await click("Train model");
-  await until(has("Where it's unsure"), 15000);
+  await until(has("Can you use it?"), 15000);
   await sleep(800);
   await shot("t1-train-result-technical");
 

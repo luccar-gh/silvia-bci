@@ -2,30 +2,28 @@
 
 import { LazyMotion, MotionConfig } from "motion/react";
 import { ReactLenis } from "lenis/react";
-import { useEffect, useState, type ReactNode } from "react";
+import type { ReactNode } from "react";
 import { ModeProvider } from "@/lib/mode";
+import { useReduced } from "@/lib/motion";
+import { useEffect } from "react";
 import { startPointer } from "@/lib/pointer";
 
 const loadFeatures = () => import("@/lib/motion-features").then((m) => m.default);
 
 export function Providers({ children }: { children: ReactNode }) {
-  const [smooth, setSmooth] = useState(false);
+  // G-08: the system setting or the page's own "Reduce motion" switch
+  const reduced = useReduced();
 
   useEffect(() => {
     startPointer();
-    const mq = window.matchMedia("(prefers-reduced-motion: reduce)");
-    // eslint-disable-next-line react-hooks/set-state-in-effect -- smooth scroll only after we know the motion preference
-    setSmooth(!mq.matches);
-    const onChange = () => setSmooth(!mq.matches);
-    mq.addEventListener("change", onChange);
-    return () => mq.removeEventListener("change", onChange);
   }, []);
 
   return (
     <ModeProvider>
       <LazyMotion features={loadFeatures} strict>
-        <MotionConfig reducedMotion="user">
-          {smooth && <ReactLenis root options={{ lerp: 0.1, smoothWheel: true, anchors: true }} />}
+        <MotionConfig reducedMotion={reduced ? "always" : "never"}>
+          {/* smooth scrolling only with full motion; anchors land below the header through the page's scroll-padding-top (LP-02), which Lenis reads */}
+          {!reduced && <ReactLenis root options={{ lerp: 0.12, smoothWheel: true, anchors: true }} />}
           {children}
         </MotionConfig>
       </LazyMotion>

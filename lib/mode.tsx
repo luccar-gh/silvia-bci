@@ -56,7 +56,7 @@ export function ModeProvider({ children }: { children: ReactNode }) {
 
 export const useMode = () => useContext(ModeContext);
 
-/** Renders a subtree in a fixed mode without touching the visitor's choice (the prototype and the A3 poster are always PLAIN). */
+/** Renders a subtree in a fixed mode without touching the visitor's choice (the A3 poster is always PLAIN; since iteration 4 the prototype shares the site's choice). */
 export function ForceMode({ mode, children }: { mode: Mode; children: ReactNode }) {
   return <ModeContext.Provider value={{ mode, setMode: () => {} }}>{children}</ModeContext.Provider>;
 }

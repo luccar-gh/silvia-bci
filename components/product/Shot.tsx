@@ -1,4 +1,6 @@
 import Image, { type StaticImageData } from "next/image";
+import setup from "@/public/screens/00-setup.webp";
+import setupLight from "@/public/screens/00-setup-light.webp";
 import connect from "@/public/screens/01-connect.webp";
 import connectLight from "@/public/screens/01-connect-light.webp";
 import record from "@/public/screens/02-record.webp";
@@ -14,6 +16,7 @@ import useLight from "@/public/screens/06-use-light.webp";
 
 /** Screenshots of the prototype in both themes, made by `npm run screens` (scripts/screens.mjs). */
 export const SHOTS: Record<string, { dark: StaticImageData; light: StaticImageData }> = {
+  "00-setup": { dark: setup, light: setupLight }, // iteration 4: the landing only, not the poster
   "01-connect": { dark: connect, light: connectLight },
   "02-record": { dark: record, light: recordLight },
   "03-train": { dark: train, light: trainLight },
@@ -29,20 +32,21 @@ export const SHOTS: Record<string, { dark: StaticImageData; light: StaticImageDa
  * so the content reads bigger on paper (and the poster names the step itself).
  */
 const FULL = 1440;
-const AREA = { x: 312, w: 1100, h: 500 };
+const AREA = { x: 320, w: 1100, h: 500 };
+/** iteration 4 layout: no chain under the top bar, a 280 px menu, a role line on some steps (measured at 1440 × 940) */
 const AREA_Y: Record<string, number> = {
-  "01-connect": 268,
-  "02-record": 276,
-  "03-train": 280,
-  "04-send": 250,
-  "05-test": 152,
-  "06-use": 290,
+  "01-connect": 180,
+  "02-record": 250,
+  "03-train": 215,
+  "04-send": 131,
+  "05-test": 224,
+  "06-use": 206,
 };
 
-/** The window around a screenshot: product layer (8px radius), with a soft blue glow. */
+/** The window around a screenshot: product layer, sharp corners, no glow (iteration 4, G-06). */
 export const SHOT_FRAME =
   // print:shadow-none: PDF viewers such as macOS Preview turn a blurred shadow into solid blue boxes
-  "overflow-hidden rounded-lg border border-raised bg-carbon shadow-[0_40px_120px_-40px_rgba(37,99,235,0.35)] print:shadow-none";
+  "overflow-hidden rounded-lg border border-raised bg-carbon print:shadow-none";
 
 /**
  * A screenshot in the page's theme: both are in the HTML, CSS shows the one that

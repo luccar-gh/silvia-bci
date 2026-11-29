@@ -80,7 +80,7 @@ export function Cursor() {
         className="absolute left-0 top-0 h-0 w-0 -translate-x-1/2 -translate-y-1/2 rounded-full border border-white opacity-0 transition-[width,height,opacity] duration-300 ease-[cubic-bezier(0.16,1,0.3,1)]"
       />
       <div className="absolute left-4 top-3 flex flex-col gap-0.5 whitespace-nowrap">
-        <span ref={label} className="mono-label text-[10px] text-white" />
+        <span ref={label} className="mono-label text-[13px] text-white" />
         <span ref={coords} className="font-mono text-[9px] tracking-[0.08em] text-white/70" />
       </div>
     </div>

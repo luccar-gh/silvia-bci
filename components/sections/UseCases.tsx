@@ -14,8 +14,8 @@ import { Marks } from "@/components/ui/Mark";
  */
 export function UseCases() {
   return (
-    <Section id="use-cases" chapter="usecases" className="py-20 md:py-40">
-      <Frame className="gap-y-10 md:gap-y-12">
+    <Section id="use-cases" chapter="usecases" className="py-16 md:py-28">
+      <Frame className="gap-y-8 md:gap-y-12">
         <div className="col-span-4 md:col-span-8 lg:col-span-12">
           <SectionCode code={useCases.code} />
         </div>
@@ -38,11 +38,11 @@ export function UseCases() {
               </span>
               <Swap v={row.title} as="h3" className="font-display text-[22px] font-bold uppercase leading-[1.05] tracking-[-0.02em] text-bone" />
               <Swap v={row.example} as="p" className="text-[15px] leading-[24px] text-soft" />
-              {row.note && <span className="mt-auto pt-2 text-[12.5px] leading-[18px] text-muted">{row.note}</span>}
+              {row.note && <span className="mt-auto pt-2 text-[13.5px] leading-[18px] text-muted">{row.note}</span>}
             </li>
           ))}
         </ol>
-        <p className="col-span-4 text-[12.5px] leading-[18px] text-muted md:col-span-8 lg:col-span-12">{useCases.footnote}</p>
+        <p className="col-span-4 text-[13.5px] leading-[18px] text-muted md:col-span-8 lg:col-span-12">{useCases.footnote}</p>
       </Frame>
     </Section>
   );

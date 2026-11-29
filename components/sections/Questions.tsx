@@ -7,12 +7,12 @@ import { Frame, Section } from "@/components/ui/Section";
 import { LineReveal } from "@/components/ui/LineReveal";
 import { SectionCode } from "@/components/ui/primitives";
 
-/** [ 10 ] QUESTIONS: `$ cat FAQ.md` */
+/** 07 · QUESTIONS: plain answers, folded (iteration 4 dropped the terminal styling, G-06) */
 export function Questions() {
   const [open, setOpen] = useState<number | null>(null);
   return (
-    <Section id="questions" chapter="faq" className="py-20 md:py-48">
-      <Frame className="gap-y-10 md:gap-y-14">
+    <Section id="questions" chapter="faq" className="py-16 md:py-28">
+      <Frame className="gap-y-8 md:gap-y-12">
         <div className="col-span-4 md:col-span-8 lg:col-span-12">
           <SectionCode code={questions.code} />
         </div>
@@ -20,16 +20,10 @@ export function Questions() {
           <LineReveal id="questions-title" lines={["Questions", "answered."]} />
         </div>
         <div className="col-span-4 flex flex-col gap-4 md:col-span-8 lg:col-span-4">
-          <p className="max-w-[34ch] text-[16px] leading-[26px] text-soft">
-            A plain-language ops manual. Published because the same questions come up every time.
-          </p>
-          <span className="mono-label text-muted">▸ {questions.email}</span>
+          <p className="max-w-[34ch] text-[16px] leading-[26px] text-soft">The questions people ask us most.</p>
+          <span className="mono-label text-muted">{questions.email}</span>
         </div>
         <div className="col-span-4 md:col-span-8 lg:col-span-8">
-          <p className="mb-4 font-mono text-[13px] text-muted">
-            ~/SILVIA <span className="text-dim">$</span> <span className="text-bone">cat FAQ.md</span>{" "}
-            <span className="animate-blink text-bone">▍</span>
-          </p>
           <div className="border-t border-rule">
             {questions.items.map((item, i) => {
               const isOpen = open === i;
@@ -40,7 +34,7 @@ export function Questions() {
                       type="button"
                       data-cursor="open"
                       aria-expanded={isOpen}
-                      aria-controls={`faq-${i}`}
+                      aria-controls={isOpen ? `faq-${i}` : undefined}
                       onClick={() => setOpen(isOpen ? null : i)}
                       className="flex min-h-16 w-full items-center justify-between gap-6 py-4 text-left"
                     >
@@ -61,9 +55,7 @@ export function Questions() {
                         transition={{ duration: 0.4, ease: [0.76, 0, 0.24, 1] }}
                         className="overflow-hidden"
                       >
-                        <p className="max-w-[60ch] pb-6 pl-12 font-mono text-[13.5px] leading-[22px] text-soft">
-                          <span className="text-pulse">&gt;</span> {item.a}
-                        </p>
+                        <p className="max-w-[60ch] pb-6 pl-12 text-[16px] leading-[26px] text-soft">{item.a}</p>
                       </m.div>
                     )}
                   </AnimatePresence>

@@ -2,33 +2,35 @@
 
 import Link from "next/link";
 import { useRouter } from "next/navigation";
-import { useCallback, useEffect, useRef, useState, type ReactNode } from "react";
-import { ForceMode, MODES, type Mode } from "@/lib/mode";
+import { useCallback, useEffect, useLayoutEffect, useRef, useState, type ReactNode } from "react";
+import { MODES, useMode, type Mode } from "@/lib/mode";
 import { track } from "@/lib/analytics";
 import {
   DEFAULT_OUTPUT,
   DEVICES,
+  INTEGRATIONS,
   RESULTS,
   SEEDS,
   USE_CASE,
   STEPS,
   batch,
+  emptyProject,
   simulateRun,
   stepName,
   trainModel,
   type Fault,
   type Headset,
+  type LastTest,
   type Model,
   type Output,
-  type Project,
+  type ProjectData,
   type Run,
   type Session,
   type Signal,
 } from "./model";
-import { Badge, Button, CheckIcon, LockIcon } from "./ui";
+import { Button, CheckIcon, LockIcon } from "./ui";
 import { Marker, NotesPanel, NotesProvider } from "./notes";
 import { Facilitator, type Clock } from "./Facilitator";
-import { Welcome } from "./Welcome";
 import { SetUp } from "./SetUp";
 import { Connect } from "./Connect";
 import { Record } from "./Record";
@@ -37,27 +39,35 @@ import { Send } from "./Send";
 import { Test, PauseIcon } from "./Test";
 import { Results } from "./Results";
 import { UseCase } from "./UseCase";
+import { Projects } from "./Projects";
 import { Score, useWords } from "./words";
-import { ThemeToggle } from "@/components/chrome/ThemeToggle";
+import { MotionToggle, ThemeToggle } from "@/components/chrome/ThemeToggle";
 
-/**
- * Open a step with everything before it already done, on sample data
- * (`?demo=4` opens Train profile with a project, a headset and 8 recorded tries;
- * `?demo=7` opens Test results with two saved tests and two profiles).
- * Used to show one screen quickly, and by scripts/flows.mjs.
- */
-/** `?story=rehab`: the sample data follows one example, a rehab team training a profile for a patient after a stroke */
+/** `?story=rehab`: the sample data follows one example, a research team's hand-therapy study with participant P-07 */
 const STORIES = {
   rehab: { project: "Hand therapy after a stroke", wearer: "P-07" },
 } as const;
 export type Story = keyof typeof STORIES;
 
-function seed(demo: number, story?: Story) {
+/** where the prototype keeps its projects (NAV-02, NAV-05) */
+const STORE_KEY = "silvia-prototype-projects";
+const HEADSET_KEY = "silvia-prototype-headset";
+type Workspace = { projects: ProjectData[]; active: string };
+
+const uid = () => Math.random().toString(36).slice(2, 10);
+
+/**
+ * Open a step with everything before it already done, on sample data
+ * (`?demo=4` opens Train profile with a project, a headset and 20 recorded tries;
+ * `?demo=7` opens Test results with two saved tests and two profiles).
+ * Used to show one screen quickly, and by the screenshot scripts. These links don't read or
+ * write the saved projects, so they always look the same.
+ */
+function seed(demo: number, story?: Story): ProjectData {
   const names = story ? STORIES[story] : { project: "Left or right hand project", wearer: "W-01" };
   const n = Math.min(Math.max(Math.round(demo) || 1, 1), STEPS.length + 2) - 1;
   // ?demo=7 (Test results) and ?demo=8 (the example) open with two saved tests and two profiles
   const results = n >= RESULTS;
-  // a first batch of 20 tries, enough for a first profile; Test results adds a second batch of 8
   const trials = results ? [...batch(0, 20), ...batch(20, 8)] : batch(0, 20);
   const session: Session | null = n >= 3 ? { wearer: names.wearer, access: "me", trials } : null;
   const profiles: Model[] = [];
@@ -66,70 +76,142 @@ function seed(demo: number, story?: Story) {
   if (results && session) {
     profiles.push({ ...trainModel(session.trials, 2, "update", 1), at: new Date(Date.now() - 6 * 60_000) });
     const at = Date.now();
-    runs.push(simulateRun(profiles[0], DEFAULT_OUTPUT, SEEDS[0], { n: 1, wearer: names.wearer, at: new Date(at - 14 * 60_000) }));
-    runs.push(simulateRun(profiles[1], DEFAULT_OUTPUT, SEEDS[1], { n: 2, wearer: names.wearer, at: new Date(at - 3 * 60_000) }));
+    const setup = { speed: "normal" as const, noisyUsed: 0, noisyTotal: 3, headset: DEVICES[0].name, sensors: "4 of 4 good" };
+    runs.push(simulateRun(profiles[0], DEFAULT_OUTPUT, SEEDS[0], { n: 1, wearer: names.wearer, at: new Date(at - 14 * 60_000), setup }));
+    runs.push(simulateRun(profiles[1], DEFAULT_OUTPUT, SEEDS[1], { n: 2, wearer: names.wearer, at: new Date(at - 3 * 60_000), setup: { ...setup, noisyTotal: 5 } }));
   }
   return {
+    ...emptyProject("demo"),
     step: n,
     done: STEPS.map((_, i) => i < n),
-    project: n >= 1 ? ({ name: names.project, template: "hands" } as Project) : null,
-    wearer: names.wearer,
-    headset: n >= 2 ? DEVICES[0] : null,
-    signal: (n >= 2 ? "good" : "none") as Signal,
+    project: n >= 1 ? { name: names.project, template: "hands" } : null,
     session,
     profiles,
+    inUse: profiles.at(-1)?.version ?? null,
     runs,
   };
 }
 
+/** dates come back from local storage as strings */
+function revive(p: ProjectData): ProjectData {
+  const date = (d: unknown) => new Date(d as string);
+  const run = (r: Run): Run => ({ ...r, at: date(r.at) });
+  return {
+    ...emptyProject(p.id),
+    ...p,
+    step: Number.isInteger(p.step) ? p.step : 0,
+    done: STEPS.map((_, i) => !!p.done?.[i]),
+    // older or partial entries get every nested default, so nothing reads undefined
+    output: { ...DEFAULT_OUTPUT, ...(p.output ?? {}), map: { ...DEFAULT_OUTPUT.map, ...(p.output?.map ?? {}) } },
+    targets: typeof p.targets === "number" ? p.targets : 10,
+    session: p.session && Array.isArray(p.session.trials) ? p.session : null,
+    profiles: (Array.isArray(p.profiles) ? p.profiles : []).map((m) => ({ ...m, at: date(m.at) })),
+    runs: (Array.isArray(p.runs) ? p.runs : []).map(run),
+    lastTest: p.lastTest && Array.isArray(p.lastTest.rounds) ? { ...p.lastTest, saved: p.lastTest.saved ? run(p.lastTest.saved) : null } : null,
+  };
+}
+
+/** iteration 4: the prototype resets when the visitor goes back to the website, or arrives from it */
+function clearSaved() {
+  try {
+    window.localStorage.removeItem(STORE_KEY);
+    window.localStorage.removeItem(HEADSET_KEY);
+  } catch {}
+}
+
 /**
- * The Silvia app as a clickable prototype: a welcome screen, then a menu with the six
- * steps of user story map v2 and the saved test results, one screen per step, and the
- * chain under the top bar that shows what each link has produced.
+ * iteration 4: the connected (simulated) headset is kept beside the projects, so a reload doesn't
+ * ask to connect it again when Connect headset is already done. A save from before this falls back
+ * to the built-in simulated headset.
+ */
+function savedHeadset(): Headset {
+  let id: string | null = null;
+  try {
+    id = window.localStorage.getItem(HEADSET_KEY);
+  } catch {}
+  return DEVICES.find((d) => d.id === id) ?? DEVICES[0];
+}
+
+function load(): Workspace | null {
+  let raw: string | null = null;
+  try {
+    raw = window.localStorage.getItem(STORE_KEY);
+    if (!raw) return null;
+    const ws = JSON.parse(raw) as Workspace;
+    if (!Array.isArray(ws.projects)) return null;
+    // one damaged entry is skipped, not the whole list
+    const projects = ws.projects.flatMap((p) => {
+      try {
+        return p && typeof p.id === "string" ? [revive(p)] : [];
+      } catch {
+        return [];
+      }
+    });
+    if (!projects.length) return null;
+    return { projects, active: projects.some((p) => p.id === ws.active) ? ws.active : projects[0].id };
+  } catch {
+    // unreadable: keep a copy before the next save replaces it
+    try {
+      if (raw) window.localStorage.setItem(`${STORE_KEY}-unreadable`, raw);
+    } catch {}
+    return null;
+  }
+}
+
+/**
+ * The Silvia app as a clickable prototype: a menu with the six steps of user story map v2, the
+ * saved test results and one example, one screen per step.
+ * Iteration 4: projects are kept in local storage with a projects list and "New project"
+ * (NAV-02); results survive moving between screens (NAV-05); the side menu is the one place that
+ * shows progress (D1); the header always leads back to the website (NAV-01).
  * `notes` turns the annotation layer on; `facilitator` shows the usability-test panel.
  */
 export function Prototype({
   demo = 1,
   welcome = false,
+  start = false,
   notes = false,
   facilitator = false,
-  mode: initialMode = "plain",
   story,
 }: {
   demo?: number;
-  /** point 6: "How Silvia works" opens every visit that isn't a `?demo=` link */
+  /** true without a `?demo=` link: the saved projects are read and kept */
   welcome?: boolean;
+  /** ?start=1 (the website's buttons): a clean prototype at its first step, Set up */
+  start?: boolean;
   notes?: boolean;
   facilitator?: boolean;
+  /** ?mode=technical: read by the shared wording provider (lib/mode.tsx); kept here for the page's call */
   mode?: Mode;
   story?: Story;
 }) {
-  const [init] = useState(() => seed(demo, story));
-  const [mode, setMode] = useState<Mode>(initialMode);
-  const [intro, setIntro] = useState(welcome);
-  const [step, setStep] = useState(init.step);
-  const [done, setDone] = useState<boolean[]>(init.done);
-  const [project, setProject] = useState<Project | null>(init.project);
-  const [headset, setHeadset] = useState<Headset | null>(init.headset);
-  const [signal, setSignal] = useState<Signal>(init.signal);
+  // a ?demo= link opens sample data and leaves the saved projects alone
+  const persist = welcome;
+  const [ws, setWs] = useState<Workspace>(() => {
+    const first = persist ? { ...emptyProject("p1"), done: STEPS.map(() => false) } : seed(demo, story);
+    return { projects: [first], active: first.id };
+  });
+  const [ready, setReady] = useState(!persist);
+  const sampleWearer = story ? STORIES[story].wearer : "W-01";
+  // D5 (iteration 4): the same wording choice as the website, remembered between them (?mode= still wins)
+  const { mode, setMode } = useMode();
+  const [view, setView] = useState<"step" | "projects">("step");
+  // "Run another test" from Test results opens the test's settings, not the last summary
+  const [freshTest, setFreshTest] = useState(false);
+
+  // the hardware is the same whichever project is open
+  const demoHeadset = !persist && Math.round(demo) >= 3;
+  const [headset, setHeadset] = useState<Headset | null>(demoHeadset ? DEVICES[0] : null);
+  const [signal, setSignal] = useState<Signal>(demoHeadset ? "good" : "none");
   const [battery, setBattery] = useState<number | null>(null);
   const [lost, setLost] = useState(false);
-  const [session, setSession] = useState<Session | null>(init.session);
-  // every trained version stays (point 14); the newest is the one in use, unless new tries made it out of date
-  const [profiles, setProfiles] = useState<Model[]>(init.profiles);
-  const [model, setModel] = useState<Model | null>(init.profiles.at(-1) ?? null);
-  const [output, setOutput] = useState<Output>(DEFAULT_OUTPUT);
   const [live, setLive] = useState(false);
   const [paused, setPaused] = useState(false);
-  const [runs, setRuns] = useState<Run[]>(init.runs);
-  // each new test takes the next checked seed, so reruns vary a little (point 14)
-  const [tests, setTests] = useState(init.runs.length);
   // point 12: errors the facilitator arms; each shows once, where it would happen
   const [faults, setFaults] = useState<Fault[]>([]);
   const clearFault = useCallback((f: Fault) => setFaults((fs) => fs.filter((x) => x !== f)), []);
   // "I want this" on integrations that aren't available yet (counted, no personal data)
   const [requests, setRequests] = useState<string[]>([]);
-  // headsets asked for that aren't listed
   const [headsetRequests, setHeadsetRequests] = useState<string[]>([]);
   const onRequest = useCallback(
     (id: string) => {
@@ -139,9 +221,69 @@ export function Prototype({
     [requests],
   );
   const [notesOn, setNotesOn] = useState(notes);
+
+  // A page opened in a background tab can keep React's streamed copy of this screen hidden in
+  // the DOM (its swap waits for an animation frame that a background tab doesn't get). React
+  // never uses it, but its duplicate ids would confuse labels and the wearer's full-screen view.
+  useEffect(() => {
+    document.querySelectorAll('div[hidden][id^="S:"]').forEach((el) => {
+      if (el.querySelector(".proto-root")) el.remove();
+    });
+  }, []);
+
+  // load the saved projects once in the browser (the server can't see local storage)
+  useEffect(() => {
+    if (!persist) return;
+    // ?start=1 (iteration 4, the website's buttons): a clean prototype at its first step, Set up.
+    // What was saved before is cleared; the link is then tidied, so a reload keeps today's work.
+    if (start) clearSaved();
+    const saved = start ? null : load();
+    if (start) {
+      const url = new URL(window.location.href);
+      url.searchParams.delete("start");
+      window.history.replaceState(null, "", url.pathname + url.search + url.hash);
+    }
+    // eslint-disable-next-line react-hooks/set-state-in-effect -- hydrate from local storage after the server render
+    if (saved) setWs(saved);
+    const open = saved?.projects.find((p) => p.id === saved.active);
+    if (open?.done[1]) {
+      setHeadset(savedHeadset());
+      setSignal("good");
+    }
+    setReady(true);
+  }, [persist, start]);
+  // another tab changed the projects: take its version (not in the middle of a recording or a test)
+  const busyRef = useRef(false);
+  useEffect(() => {
+    if (!persist) return;
+    const onStorage = (e: StorageEvent) => {
+      if (e.key !== STORE_KEY || busyRef.current) return;
+      const next = load();
+      if (next) setWs(next);
+    };
+    window.addEventListener("storage", onStorage);
+    return () => window.removeEventListener("storage", onStorage);
+  }, [persist]);
+  // and keep them, on every change
+  useEffect(() => {
+    if (!persist || !ready) return;
+    try {
+      window.localStorage.setItem(STORE_KEY, JSON.stringify(ws));
+    } catch {}
+  }, [ws, persist, ready]);
+
+  const cur = ws.projects.find((p) => p.id === ws.active) ?? ws.projects[0];
+  const { project, step, done, session, profiles, output, runs, lastTest } = cur;
+  const model = profiles.find((p) => p.version === cur.inUse) ?? null;
+
+  /** change the open project */
+  const patch = useCallback((f: (p: ProjectData) => Partial<ProjectData>) => {
+    setWs((w) => ({ ...w, projects: w.projects.map((p) => (p.id === w.active ? { ...p, ...f(p), updated: Date.now() } : p)) }));
+  }, []);
+
   // usability-test timings, in ms since the page loaded (performance.now())
   const [clock, setClock] = useState<Clock>(() => ({
-    enter: STEPS.map((_, i) => (i === init.step && !welcome ? 0 : null)),
+    enter: STEPS.map((_, i) => (i === cur.step ? 0 : null)),
     done: STEPS.map(() => null),
     help: STEPS.map(() => false),
     cleanSignal: null,
@@ -151,8 +293,11 @@ export function Prototype({
   const router = useRouter();
   // L8: leaving in the middle of a recording or a live test asks first
   const [recording, setRecording] = useState(false);
-  const [leaving, setLeaving] = useState<{ to: number | "site" } | null>(null);
+  const [leaving, setLeaving] = useState<{ to: number | "site" | "projects" } | null>(null);
   const busy = recording || live;
+  useEffect(() => {
+    busyRef.current = busy;
+  }, [busy]);
   useEffect(() => {
     if (!busy) return;
     const warn = (e: BeforeUnloadEvent) => e.preventDefault();
@@ -162,12 +307,12 @@ export function Prototype({
 
   useEffect(() => {
     mainRef.current?.scrollTo({ top: 0 });
-  }, [step]);
+  }, [step, view, ws.active]);
 
   // N shows or hides the notes (not while typing)
   useEffect(() => {
     const onKey = (e: KeyboardEvent) => {
-      // L10: in a usability test (?test=1) only the switch changes the notes, so a participant can't by accident
+      // L10: in a usability test (?test=1) only the button changes the notes, so a participant can't by accident
       if (facilitator || e.key.toLowerCase() !== "n" || e.metaKey || e.ctrlKey || e.altKey) return;
       const el = e.target as HTMLElement | null;
       if (el && (el.isContentEditable || ["INPUT", "TEXTAREA", "SELECT"].includes(el.tagName))) return;
@@ -177,30 +322,47 @@ export function Prototype({
     return () => window.removeEventListener("keydown", onKey);
   }, [facilitator]);
 
-  const navigate = useCallback((i: number) => {
-    const t = performance.now();
-    setStep(i);
-    setClock((c) => (c.enter[i] === null ? { ...c, enter: c.enter.map((v, k) => (k === i ? t : v)) } : c));
-  }, []);
+  const navigate = useCallback(
+    (i: number) => {
+      const t = performance.now();
+      if (i !== 5) setFreshTest(false);
+      setView("step");
+      patch(() => ({ step: i }));
+      setClock((c) => (c.enter[i] === null ? { ...c, enter: c.enter.map((v, k) => (k === i ? t : v)) } : c));
+    },
+    [patch, setClock],
+  );
 
   const go = (i: number) => {
-    if (busy && i !== step) {
+    if (busy && (i !== step || view !== "step")) {
       if (live) setPaused(true); // safety first: nothing is sent while you decide
       setLeaving({ to: i });
       return;
     }
     navigate(i);
   };
+  const openProjects = () => {
+    if (busy) {
+      if (live) setPaused(true);
+      setLeaving({ to: "projects" });
+      return;
+    }
+    setView("projects");
+  };
   const leave = () => {
     const to = leaving?.to;
     setLeaving(null);
-    if (to === "site") router.push("/");
+    if (to === "site") {
+      if (persist) clearSaved();
+      router.push("/");
+    }
+    else if (to === "projects") setView("projects");
     else if (to !== undefined) navigate(to);
   };
 
   const mark = useCallback(
     (i: number, value: boolean) => {
-      setDone((d) => d.map((v, k) => (k === i ? value : v)));
+      patch((p) => ({ done: p.done.map((v, k) => (k === i ? value : v)) }));
       if (!value || clock.done[i] !== null) return;
       const t = performance.now();
       setClock((c) => ({ ...c, done: c.done.map((v, k) => (k === i ? t : v)) }));
@@ -209,22 +371,27 @@ export function Prototype({
       track("proto_step", { step: STEPS[i].id, seconds: Math.round((t - from) / 1000) });
       if (i === STEPS.length - 1) track("proto_finish", { seconds: Math.round(t / 1000) });
     },
-    [clock],
+    [clock, patch, setClock],
   );
-  // Send and Test need a trained, up-to-date profile (L1); Test results are always open
-  const unlocked = (i: number) => i === 0 || i >= RESULTS || ((done[i] || done[i - 1]) && (i < 4 || !!model));
+  // Send and Test need a trained, up-to-date profile (L1); Test results and the example are always open
+  const unlocked = (i: number) => i === 0 || i >= RESULTS || (!!project && (done[i] || done[i - 1]) && (i < 4 || !!model));
 
   const onHeadset = useCallback(
     (h: Headset | null) => {
       setHeadset(h);
       setLost(false);
+      if (persist)
+        try {
+          if (h) window.localStorage.setItem(HEADSET_KEY, h.id);
+          else window.localStorage.removeItem(HEADSET_KEY);
+        } catch {}
       if (!h) {
         setSignal("none");
         setBattery(null);
         mark(1, false);
       }
     },
-    [mark],
+    [mark, persist],
   );
   const onSignal = useCallback((s: Signal) => {
     setSignal(s);
@@ -232,32 +399,53 @@ export function Prototype({
       const t = performance.now();
       setClock((c) => (c.cleanSignal === null ? { ...c, cleanSignal: t } : c));
     }
-  }, []);
-  const onModel = useCallback((m: Model) => {
-    setModel(m);
-    setProfiles((ps) => [...ps.filter((p) => p.version !== m.version), m]);
-  }, []);
+  }, [setClock]);
+  const onModel = useCallback(
+    (m: Model) => patch((p) => ({ profiles: [...p.profiles.filter((x) => x.version !== m.version), m], inUse: m.version })),
+    [patch],
+  );
   const onFirstCommand = useCallback(() => {
     const t = performance.now();
     setClock((c) => (c.firstCommand === null ? { ...c, firstCommand: t } : c));
-  }, []);
+  }, [setClock]);
+  const onSession = useCallback((s: Session) => patch(() => ({ session: s })), [patch]);
+  const setOutput = useCallback((o: Output) => patch(() => ({ output: o })), [patch]);
   // new tries don't make the profile out of date: they're tries it has never seen, to check it on (the data scientist review, finding 3)
-  const onSession = (s: Session) => setSession(s);
   const unseen = model && session ? session.trials.filter((t) => t.use && !model.signature.split(",").includes(`${t.n}+`)) : [];
-  const start = () => {
-    setIntro(false);
-    setClock((c) => ({ ...c, enter: c.enter.map((v, k) => (k === step && v === null ? performance.now() : v)) }));
+
+  /** NAV-02: a new, empty project; the open one stays in the list */
+  const newProject = () => {
+    if (busy) return;
+    const empty = ws.projects.find((p) => !p.project);
+    const id = empty?.id ?? uid();
+    setWs((w) => ({ projects: empty ? w.projects : [...w.projects, emptyProject(id)], active: id }));
+    setView("step");
+    track("proto_new_project", {});
+  };
+  const openProject = (id: string) => {
+    setWs((w) => ({ ...w, active: id }));
+    setView("step");
   };
 
-  let screen;
-  if (step === 0)
+  let screen: ReactNode;
+  if (view === "projects")
+    screen = (
+      <Projects
+        projects={ws.projects}
+        active={ws.active}
+        saved={persist}
+        onOpen={openProject}
+        onNew={newProject}
+      />
+    );
+  else if (step === 0)
     screen = (
       <SetUp
         project={project}
         onCreate={(p) => {
-          setProject(p);
+          patch(() => ({ project: p }));
           mark(0, true);
-          go(1);
+          navigate(1);
         }}
       />
     );
@@ -273,8 +461,6 @@ export function Prototype({
         faults={faults}
         onFault={clearFault}
         requested={headsetRequests}
-        wanted={requests}
-        onWant={onRequest}
         onRequestHeadset={(r) => {
           // counted without the free text, so nothing personal can slip in
           track("proto_headset_request", { link: r.link, lsl: r.lsl });
@@ -299,7 +485,8 @@ export function Prototype({
         faults={faults}
         onFault={clearFault}
         onConnect={() => go(1)}
-        wearer={init.wearer}
+        wearer={sampleWearer}
+        hold={leaving !== null}
         onNext={() => {
           mark(2, true);
           go(3);
@@ -312,9 +499,10 @@ export function Prototype({
         session={session}
         model={model}
         unseen={unseen}
-        nextVersion={(profiles.at(-1)?.version ?? 0) + 1}
+        nextVersion={(profiles.reduce((v, p) => Math.max(v, p.version), 0) || 0) + 1}
         onModel={onModel}
         onRecordMore={() => go(2)}
+        onConnect={() => go(1)}
         onNext={() => {
           mark(3, true);
           go(4);
@@ -343,11 +531,14 @@ export function Prototype({
         project={project}
         session={session}
         headset={headset}
+        signal={signal}
         onConnect={() => go(1)}
         onTrain={() => go(3)}
         model={model}
         output={output}
-        onSpeed={(speed) => setOutput((o) => ({ ...o, speed }))}
+        onOutput={setOutput}
+        targets={cur.targets}
+        onTargets={(n) => patch(() => ({ targets: n }))}
         paused={paused}
         setPaused={setPaused}
         onLive={setLive}
@@ -356,43 +547,48 @@ export function Prototype({
         onFault={clearFault}
         onFirstCommand={onFirstCommand}
         runs={runs}
-        seed={SEEDS[tests % SEEDS.length]}
-        onStart={() => setTests((t) => t + 1)}
-        onSave={(r) => setRuns((rs) => [...rs, r])}
+        last={lastTest}
+        onLast={(l: LastTest | null) => patch(() => ({ lastTest: l }))}
+        onSave={(r) => patch((p) => ({ runs: [...p.runs.filter((x) => x.n !== r.n), r] }))}
         onRecordMore={() => go(2)}
         onResults={() => go(RESULTS)}
         onExample={() => go(USE_CASE)}
-        onFinish={() => mark(5, true)}
         onDone={() => mark(5, true)}
+        fresh={freshTest}
       />
     );
-  else if (step === USE_CASE) screen = <UseCase model={model} output={output} onTest={() => go(5)} />;
+  else if (step === USE_CASE)
+    // only back to the test when it's open (the example itself is open any time)
+    screen = <UseCase model={model} output={output} onTest={unlocked(5) ? () => go(5) : undefined} hasResult={!!lastTest && unlocked(5)} />;
   else
     screen = (
       <Results
         runs={runs}
         profiles={profiles}
         model={model}
-        onUse={(v) => setModel(profiles.find((p) => p.version === v) ?? null)}
-        wanted={requests}
-        onWant={onRequest}
+        onUse={(v) => patch(() => ({ inUse: v }))}
         canTest={unlocked(5)}
-        onTest={() => go(5)}
+        onTest={() => {
+          setFreshTest(true);
+          go(5);
+        }}
       />
     );
 
+  const notesShown = notesOn && view === "step";
+
   return (
-    <ForceMode mode={mode}>
-      <NotesProvider value={{ on: notesOn && !intro, step }}>
-        <div className={`proto-root theme-app fixed inset-0 bg-carbon font-sans text-soft ${notesOn && !intro ? "notes-on" : ""}`}>
+    <>
+      <NotesProvider value={{ on: notesShown, step }}>
+        <div className={`proto-root theme-app fixed inset-0 bg-carbon font-sans text-soft ${notesShown ? "notes-on" : ""}`}>
           {/* phones and small windows: the app is made for a computer next to the headset */}
           <div className="flex h-full flex-col items-center justify-center gap-5 px-6 text-center lg:hidden">
             <Wordmark />
             <p className="max-w-[34ch] text-[17px] leading-[27px] text-soft">
               The Silvia prototype is made for a laptop or desktop screen. Open this page on a computer.
             </p>
-            <Link href="/" className="text-[15px] text-pulse underline-offset-4 hover:underline">
-              Back to the Silvia website
+            <Link href="/" onClick={() => persist && clearSaved()} className="text-[16px] text-pulse underline-offset-4 hover:underline">
+              ← Back to the Silvia website
             </Link>
           </div>
 
@@ -403,11 +599,17 @@ export function Prototype({
               paused={paused}
               togglePause={() => setPaused((p) => !p)}
               notes={notesOn}
-              toggleNotes={intro ? undefined : () => setNotesOn((v) => !v)}
+              toggleNotes={() => setNotesOn((v) => !v)}
               mode={mode}
               setMode={setMode}
+              onProjects={openProjects}
+              projectsOpen={view === "projects"}
               onLeaveSite={(e) => {
-                if (!busy) return;
+                // iteration 4: going back to the website resets the prototype (asked first when busy, see leave())
+                if (!busy) {
+                  if (persist) clearSaved();
+                  return;
+                }
                 e.preventDefault();
                 if (live) setPaused(true);
                 setLeaving({ to: "site" });
@@ -421,44 +623,140 @@ export function Prototype({
                     setHelp={(i, v) => setClock((c) => ({ ...c, help: c.help.map((h, k) => (k === i ? v : h)) }))}
                     faults={faults}
                     setFault={(f, on) => setFaults((fs) => (on ? [...fs.filter((x) => x !== f), f] : fs.filter((x) => x !== f)))}
+                    onReset={() => {
+                      // a ?demo link never touched the saved projects, so it doesn't clear them either
+                      if (persist)
+                        try {
+                          window.localStorage.removeItem(STORE_KEY);
+                        } catch {}
+                      window.location.reload();
+                    }}
                   />
                 )
               }
             />
-            {intro ? (
-              <main className="proto-main min-h-0 flex-1 overflow-y-auto" data-lenis-prevent>
-                <Welcome onStart={start} />
+            <div className="flex min-h-0 flex-1">
+              <Menu
+                step={view === "projects" ? -1 : step}
+                done={done}
+                unlocked={unlocked}
+                go={go}
+                needsModel={!model}
+                results={runs.length}
+                status={[
+                  project ? "Left or right hand" : null,
+                  headset
+                    ? lost
+                      ? { warn: "Headset disconnected" }
+                      : battery !== null && battery <= 15
+                        ? { warn: `Battery ${battery}%` }
+                        : signal === "issue"
+                          ? { warn: "A sensor needs adjusting" }
+                          : headset.name
+                    : null,
+                  session ? `${session.trials.filter((t) => t.use).length} clean of ${session.trials.length}` : null,
+                  model ? (
+                    unseen.length ? (
+                      { warn: `v${model.version} · not checked on ${unseen.length} new` }
+                    ) : (
+                      <>
+                        v{model.version} · <Score accuracy={model.accuracy} short />
+                      </>
+                    )
+                  ) : profiles.length ? (
+                    { warn: "None in use" }
+                  ) : null,
+                  done[4] ? `${INTEGRATIONS.find((x) => x.target === output.target)?.name} · ${Math.round(output.threshold * 100)}% sure` : null,
+                  live ? (paused ? { warn: "Paused: nothing is sent" } : "Live test running") : runs.length ? `${runs.length} saved` : null,
+                ]}
+              />
+              <main ref={mainRef} className="proto-main min-w-0 flex-1 overflow-y-auto" data-lenis-prevent>
+                {ready && (
+                  <FitScreen key={`${ws.active}-${view}-${step}`}>
+                    {screen}
+                  </FitScreen>
+                )}
               </main>
-            ) : (
-              <>
-                <Chain
-                  headset={headset}
-                  signal={signal}
-                  battery={battery}
-                  lost={lost}
-                  model={model}
-                  unseen={unseen.length}
-                  stale={!model && profiles.length > 0}
-                  output={done[4] ? output : null}
-                  live={live}
-                  paused={paused}
-                />
-                <div className="flex min-h-0 flex-1">
-                  <Menu step={step} done={done} unlocked={unlocked} go={go} compact={notesOn} needsModel={!model} results={runs.length} />
-                  <main ref={mainRef} className="proto-main min-w-0 flex-1 overflow-y-auto" data-lenis-prevent>
-                    <div key={step} className="proto-in mx-auto flex min-h-full max-w-[1120px] flex-col px-10 pt-7 short:pt-5">
-                      {screen}
-                    </div>
-                  </main>
-                  {notesOn && <NotesPanel step={step} />}
-                </div>
-              </>
-            )}
+              {notesShown && <NotesPanel step={step} onClose={() => setNotesOn(false)} />}
+            </div>
           </div>
         </div>
-        {leaving && <LeaveDialog what={live ? "test" : "recording"} onStay={() => setLeaving(null)} onLeave={leave} />}
+        {leaving && (
+          <LeaveDialog
+            what={live ? "test" : "recording"}
+            onStay={() => setLeaving(null)}
+            onLeave={leave}
+          />
+        )}
       </NotesProvider>
-    </ForceMode>
+    </>
+  );
+}
+
+/** the screen's width at full size (the content column) */
+const SCREEN_WIDTH = 1120;
+/** never smaller than this: below it, the page scrolls instead (text would get too small) */
+const MIN_FIT = 0.7;
+
+/**
+ * No scrolling (the team's request, 2026-11-28): each screen measures its own height and, when it's
+ * taller than the window, scales itself down with CSS zoom just enough to fit, keeping its width.
+ * It re-fits when the window or the notes panel changes size and when the screen's content changes
+ * (a new phase, a warning). Long lists scroll inside their own card, so they don't count.
+ */
+function FitScreen({ children }: { children: ReactNode }) {
+  const box = useRef<HTMLDivElement>(null);
+  useLayoutEffect(() => {
+    const el = box.current;
+    // the scrolling window is the parent (a parent's ref isn't attached yet when a child's layout effect runs)
+    const m = el?.parentElement;
+    if (!m || !el) return;
+    let current = 1;
+    const at = (zoom: number) => {
+      el.style.zoom = String(zoom);
+      el.style.maxWidth = `${SCREEN_WIDTH / zoom}px`;
+      el.style.minHeight = "0px";
+      // the visual height of the content alone (getBoundingClientRect includes the zoom)
+      return el.getBoundingClientRect().height;
+    };
+    const fit = () => {
+      const avail = m.clientHeight;
+      if (!avail) return;
+      let zoom = 1;
+      let h = at(1);
+      // a few steps: a smaller zoom gives each line more room, so the height drops a bit more than in proportion
+      for (let k = 0; k < 5 && h > avail + 0.5 && zoom > MIN_FIT; k++) {
+        zoom = Math.max(MIN_FIT, zoom * (avail / h) - 0.004);
+        h = at(zoom);
+      }
+      // a slightly larger fit than the current one is left alone, so the screen doesn't twitch as content changes
+      if (zoom > current && zoom - current < 0.015) zoom = current;
+      at(zoom);
+      current = zoom;
+      // fill the window, so the action bar sits at the bottom
+      el.style.minHeight = `${avail / zoom}px`;
+    };
+    fit();
+    let timer = 0;
+    const later = () => {
+      window.clearTimeout(timer);
+      timer = window.setTimeout(fit, 60);
+    };
+    const ro = new ResizeObserver(later);
+    ro.observe(m);
+    const mo = new MutationObserver(later);
+    // "open" too: a folded "More details" that opens changes the height
+    mo.observe(el, { childList: true, subtree: true, characterData: true, attributes: true, attributeFilter: ["open"] });
+    return () => {
+      window.clearTimeout(timer);
+      ro.disconnect();
+      mo.disconnect();
+    };
+  }, []);
+  return (
+    <div ref={box} className="proto-in mx-auto flex w-full flex-col px-10 pt-7 short:pt-5">
+      {children}
+    </div>
   );
 }
 
@@ -471,14 +769,20 @@ function LeaveDialog({ what, onStay, onLeave }: { what: "recording" | "test"; on
     return () => window.removeEventListener("keydown", onKey);
   }, [onStay]);
   return (
-    <div className="fixed inset-0 z-[60] flex items-center justify-center bg-black/60 backdrop-blur-sm" role="dialog" aria-modal="true" aria-labelledby="leave-title">
-      <div className="proto-in w-[440px] rounded-xl border border-raised bg-surface p-6 shadow-[0_30px_80px_rgba(0,0,0,0.6)]">
-        <h2 id="leave-title" className="text-[18px] font-semibold text-bone">
+    <div
+      data-leave-dialog
+      className="fixed inset-0 z-[60] flex items-center justify-center bg-black/60 backdrop-blur-sm"
+      role="dialog"
+      aria-modal="true"
+      aria-labelledby="leave-title"
+    >
+      <div className="proto-in w-[460px] rounded-xl border border-raised bg-surface p-6 shadow-[0_30px_80px_rgba(0,0,0,0.4)]">
+        <h2 id="leave-title" className="text-[19px] font-semibold text-bone">
           {what === "recording" ? "Stop the recording?" : "Stop the live test?"}
         </h2>
-        <p className="mt-2 text-[14.5px] leading-[22px] text-soft">
+        <p className="mt-2 text-[16px] leading-[1.5] text-soft">
           {what === "recording"
-            ? `If you leave now, the recording stops. The ${W.tries} recorded so far are kept.`
+            ? `The recording is paused. If you leave now, it stops; the ${W.tries} recorded so far are kept.`
             : `The output is paused. If you leave now, the test stops and this ${W.result} isn't saved.`}
         </p>
         <div className="mt-6 flex justify-end gap-2">
@@ -502,6 +806,12 @@ function Wordmark() {
   );
 }
 
+/**
+ * NAV-01 / NAV-03 (iteration 4): the logo and "Back to website" on the left, always one click to
+ * the landing page (with a question first during a recording or a live test); the projects next
+ * to them; on the right the Pause button when live, the wording toggle, the design notes, the
+ * display controls and one status badge for the simulated data.
+ */
 function TopBar({
   project,
   live,
@@ -513,183 +823,213 @@ function TopBar({
   setMode,
   extra,
   onLeaveSite,
+  onProjects,
+  projectsOpen,
 }: {
   extra?: ReactNode;
   onLeaveSite: (e: React.MouseEvent) => void;
-  project: Project | null;
+  project: ProjectData["project"];
   live: boolean;
   paused: boolean;
   togglePause: () => void;
   notes: boolean;
-  /** none on the welcome screen: there is nothing to annotate yet */
-  toggleNotes?: () => void;
+  toggleNotes: () => void;
   mode: Mode;
   setMode: (m: Mode) => void;
+  onProjects: () => void;
+  projectsOpen: boolean;
 }) {
   return (
-    <div className="flex h-14 shrink-0 items-center gap-4 border-b border-raised bg-void/60 px-5">
-      <Wordmark />
-      <span className="h-5 w-px bg-raised" aria-hidden="true" />
-      <span className="truncate text-[14px] text-bone">{project ? project.name : "New project"}</span>
-      <div className="ml-auto flex items-center gap-4">
+    <div className="flex h-16 shrink-0 items-center gap-3 border-b border-raised bg-surface px-4 xl:gap-4 xl:px-5">
+      <Link href="/" onClick={onLeaveSite} aria-label="Silvia website" className="rounded-md">
+        <Wordmark />
+      </Link>
+      <Link
+        href="/#try"
+        onClick={onLeaveSite}
+        className="inline-flex h-9 shrink-0 items-center gap-1.5 whitespace-nowrap rounded-lg px-2 text-[14px] text-soft transition-colors hover:bg-raised/60 hover:text-bone"
+      >
+        <span aria-hidden="true">←</span> Back to website
+      </Link>
+      <span className="h-6 w-px bg-raised" aria-hidden="true" />
+      <button
+        type="button"
+        onClick={onProjects}
+        aria-pressed={projectsOpen}
+        className={`inline-flex h-9 shrink-0 items-center gap-2 whitespace-nowrap rounded-lg border px-3 text-[14px] transition-colors ${
+          projectsOpen ? "border-neural bg-neural/10 text-bone" : "border-raised text-soft hover:border-divider hover:text-bone"
+        }`}
+        title="All your projects, and New project"
+      >
+        <GridIcon />
+        Projects
+      </button>
+      <span className="min-w-0 truncate text-[14px] font-medium text-bone">{project ? project.name : "New project"}</span>
+
+      <div className="ml-auto flex shrink-0 items-center gap-2 whitespace-nowrap xl:gap-3">
         {extra}
-        {/* the safety control: wherever you are, one click stops every command */}
+        {/* the safety control: wherever you are, one click stops every command (G-04: not a pink button) */}
         {live && (
           <button
             type="button"
             onClick={togglePause}
-            className="relative inline-flex h-8 items-center gap-2 rounded-lg bg-safety px-3 text-[13px] font-semibold text-void transition-transform hover:brightness-110 active:translate-y-px"
+            className="relative inline-flex h-9 items-center gap-2 rounded-lg bg-neural px-3 text-[14px] font-semibold text-white transition-colors hover:bg-[#3b78f5] active:translate-y-px"
           >
             <Marker n={1} step={5} className="-left-3 -top-2" />
             <PauseIcon className="h-3.5 w-3.5" />
-            {paused ? "Output paused · Resume" : "Pause output"}
+            {paused ? "Resume output" : "Pause output"}
           </button>
         )}
-        {/* point 2: plain words for everyone, or the technical ones */}
-        <div role="group" aria-label="Words" className="flex rounded-lg border border-raised p-0.5 text-[12.5px]">
-          {MODES.map((m) => (
-            <button
-              key={m}
-              type="button"
-              aria-pressed={mode === m}
-              onClick={() => setMode(m)}
-              title={m === "plain" ? "Plain words for anyone" : "The usual BCI terms: trials, model, accuracy, sensor codes"}
-              className={`rounded-md px-2.5 py-1 transition-colors ${mode === m ? "bg-raised text-bone" : "text-muted hover:text-soft"}`}
-            >
-              {m === "plain" ? "Plain" : "Technical"}
-            </button>
-          ))}
+        {/* D5: one wording toggle, the same as on the website */}
+        <div className="flex items-center gap-2">
+          <span className="hidden text-[13px] text-muted 2xl:inline" id="wording-label">
+            Wording
+          </span>
+          <div role="group" aria-label="Wording" className="flex rounded-lg border border-raised p-0.5 text-[14px]">
+            {MODES.map((m) => (
+              <button
+                key={m}
+                type="button"
+                aria-pressed={mode === m}
+                onClick={() => setMode(m)}
+                title={m === "plain" ? "Plain words, with short explanations" : "The usual BCI terms (trials, model, accuracy, sensor codes); explanations hidden"}
+                className={`rounded-md px-2.5 py-1 transition-colors ${mode === m ? "bg-raised text-bone" : "text-muted hover:text-soft"}`}
+              >
+                {m === "plain" ? "Plain" : "Technical"}
+              </button>
+            ))}
+          </div>
         </div>
-        {toggleNotes && (
-          <button
-            type="button"
-            role="switch"
-            aria-checked={notes}
-            onClick={toggleNotes}
-            className="flex items-center gap-2 rounded-lg px-2 py-1 text-[13px] text-soft transition-colors hover:bg-raised/60"
-          >
-            <span className={`relative h-5 w-8 rounded-full border transition-colors ${notes ? "border-neural bg-neural" : "border-divider bg-raised"}`}>
-              <span className={`absolute top-0.5 h-3.5 w-3.5 rounded-full bg-white transition-[left] duration-200 ${notes ? "left-[14px]" : "left-0.5"}`} />
-            </span>
-            Notes
-            <kbd className="rounded border border-raised px-1 font-mono text-[11px] text-muted">N</kbd>
-          </button>
-        )}
+        {/* NAV-07: a button that opens a notes panel, labelled; it never changes the side menu */}
+        <button
+          type="button"
+          aria-pressed={notes}
+          onClick={toggleNotes}
+          title="Numbered notes that explain each part of this screen, for reviewers of the design. Shortcut: N"
+          className={`inline-flex h-9 items-center gap-2 rounded-lg border px-3 text-[14px] transition-colors ${
+            notes ? "border-neural bg-neural/10 text-bone" : "border-raised text-soft hover:border-divider hover:text-bone"
+          }`}
+        >
+          <NoteIcon />
+          <span className="hidden xl:inline">Design notes</span>
+          <span className="sr-only xl:hidden">Design notes</span>
+        </button>
+        <span className="h-6 w-px bg-raised" aria-hidden="true" />
         <ThemeToggle variant="app" />
-        <Badge>Prototype · simulated data</Badge>
-        {/* back to where the landing offers the prototype */}
-        <Link href="/#try" onClick={onLeaveSite} className="text-[13px] text-muted transition-colors hover:text-bone">
-          Back to the website
-        </Link>
+        <MotionToggle variant="app" />
+        {/* D2: one disclaimer, as an obvious status badge */}
+        <span
+          tabIndex={0}
+          role="note"
+          title="Nothing here connects to real hardware. The headset, the wearer and every signal are simulated."
+          aria-label="Demo with simulated data. Nothing here connects to real hardware: the headset, the wearer and every signal are simulated."
+          className="inline-flex h-8 cursor-help items-center gap-1.5 whitespace-nowrap rounded-full border border-warn/60 px-3 text-[13px] font-medium text-warn"
+        >
+          <span aria-hidden="true" className="h-1.5 w-1.5 rounded-full bg-warn" />
+          Demo · simulated data
+        </span>
       </div>
     </div>
   );
 }
 
+type Status = ReactNode | { warn: string } | null;
+const isWarn = (s: Status): s is { warn: string } => !!s && typeof s === "object" && "warn" in (s as object);
+
+/**
+ * D1 / NAV-06 (iteration 4): the one navigation and progress element. Each item looks and acts
+ * like a link (hover, pointer, focus ring), shows done / current / not yet available, and names
+ * what that step has produced (the old chain under the top bar is gone).
+ */
 function Menu({
   step,
   done,
   unlocked,
   go,
-  compact,
   needsModel,
   results,
+  status,
 }: {
   needsModel: boolean;
   step: number;
   done: boolean[];
   unlocked: (i: number) => boolean;
   go: (i: number) => void;
-  /** with notes on, the menu shrinks to its numbers so the screen keeps its width */
-  compact: boolean;
   /** how many test results are saved */
   results: number;
+  /** what each step has produced, one short line (amber when it needs you) */
+  status: Status[];
 }) {
   const W = useWords();
   const count = done.filter(Boolean).length;
-  const item = (i: number, current: boolean, open: boolean) =>
-    `group flex w-full items-center gap-3 rounded-lg py-2.5 text-left text-[14px] transition-colors ${compact ? "justify-center px-0" : "px-2"} ${
-      current ? "bg-raised text-bone" : open ? "text-soft hover:bg-raised/60" : "cursor-not-allowed text-dim"
+  const lockReason = (i: number) =>
+    i >= 4 && needsModel && (done[i] || done[i - 1]) ? `Train the ${W.profile} first` : i > 0 ? `Finish “${stepName(i - 1, W.tech)}” first` : "";
+  const item = (current: boolean, open: boolean) =>
+    `group flex w-full items-start gap-3 rounded-lg px-2.5 py-2.5 text-left text-[16px] outline-none transition-colors focus-visible:ring-2 focus-visible:ring-pulse ${
+      current ? "bg-neural/10 text-bone ring-1 ring-inset ring-neural/40" : open ? "cursor-pointer text-soft hover:bg-raised/70 hover:text-bone" : "cursor-not-allowed text-dim"
     }`;
   return (
-    <nav
-      aria-label="Steps"
-      className={`relative flex shrink-0 flex-col gap-1 border-r border-raised bg-void/30 transition-[width] duration-300 ${compact ? "w-[68px] p-3" : "w-[264px] p-4"}`}
-    >
-      <Marker n={4} step={0} className={compact ? "bottom-4 left-[22px]" : "-right-3 top-3"} />
-      {!compact && (
-        <div className="mb-3 flex items-baseline justify-between px-2">
-          <span className="font-mono text-[11.5px] uppercase tracking-[0.12em] text-muted">Steps</span>
-          <span className="font-mono text-[11.5px] text-dim">{count} of 6 done</span>
-        </div>
-      )}
+    <nav aria-label="Steps" className="relative flex w-[280px] shrink-0 flex-col gap-1 overflow-y-auto border-r border-raised bg-surface p-4" data-lenis-prevent>
+      <Marker n={4} step={0} className="-right-3 top-3" />
+      <div className="mb-2 flex items-baseline justify-between px-2.5">
+        <span className="text-[14px] font-medium uppercase tracking-[0.1em] text-muted">Steps</span>
+        <span className="text-[14px] text-muted">{count} of 6 done</span>
+      </div>
       <ol className="flex flex-col gap-1">
         {STEPS.map((s, i) => {
           const current = i === step;
           const open = unlocked(i);
           const name = stepName(i, W.tech);
+          const st = status[i];
           return (
             <li key={s.id}>
               <button
                 type="button"
-                onClick={() => go(i)}
-                disabled={!open}
+                onClick={() => open && go(i)}
+                aria-disabled={!open || undefined}
                 aria-current={current ? "step" : undefined}
-                aria-label={compact ? name : undefined}
-                title={open ? (compact ? name : undefined) : i >= 4 && needsModel && (done[i] || done[i - 1]) ? `Train the ${W.profile} first` : `Finish “${stepName(i - 1, W.tech)}” first`}
-                className={item(i, current, open)}
+                title={open ? undefined : lockReason(i)}
+                className={item(current, open)}
               >
                 <span
-                  className={`flex h-6 w-6 shrink-0 items-center justify-center rounded-full border font-mono text-[11.5px] ${
+                  className={`mt-px flex h-6 w-6 shrink-0 items-center justify-center rounded-full border text-[14px] font-medium ${
                     done[i] ? "border-neural bg-neural text-white" : current ? "border-pulse text-pulse" : "border-divider text-muted"
                   }`}
                 >
                   {done[i] ? <CheckIcon className="h-3.5 w-3.5" /> : i + 1}
                 </span>
-                {!compact && <span className="flex-1">{name}</span>}
-                {!compact && !open && <LockIcon className="h-3.5 w-3.5 text-dim" />}
+                <span className="flex min-w-0 flex-1 flex-col">
+                  <span className={current ? "font-semibold" : ""}>{name}</span>
+                  {st && (open || done[i]) && (
+                    <span className={`truncate text-[14px] ${isWarn(st) ? "text-warn" : "text-muted"}`}>{isWarn(st) ? st.warn : st}</span>
+                  )}
+                  <span className="sr-only">{done[i] ? ", done" : current ? ", current step" : open ? "" : `, not available yet: ${lockReason(i)}`}</span>
+                </span>
+                {!open && <LockIcon className="mt-1 h-3.5 w-3.5 text-dim" />}
+                {open && !current && <span aria-hidden="true" className="mt-0.5 text-dim opacity-0 transition-opacity group-hover:opacity-100">›</span>}
               </button>
             </li>
           );
         })}
       </ol>
-      {/* point 14: the 7th item, always reachable */}
-      <div className="relative mt-3 border-t border-raised pt-3">
-        <Marker n={8} step={5} className={compact ? "-left-1 top-1" : "-right-3 top-2"} />
-        <button
-          type="button"
-          onClick={() => go(RESULTS)}
-          aria-current={step === RESULTS ? "page" : undefined}
-          aria-label={compact ? stepName(RESULTS, W.tech) : undefined}
-          title={compact ? stepName(RESULTS, W.tech) : undefined}
-          className={item(RESULTS, step === RESULTS, true)}
-        >
+      {/* point 14: test results, always reachable */}
+      <div className="relative mt-3 flex flex-col gap-1 border-t border-raised pt-3">
+        <Marker n={8} step={5} className="-right-3 top-2" />
+        <button type="button" onClick={() => go(RESULTS)} aria-current={step === RESULTS ? "page" : undefined} className={item(step === RESULTS, true)}>
           <span className={`flex h-6 w-6 shrink-0 items-center justify-center rounded-md border ${step === RESULTS ? "border-pulse text-pulse" : "border-divider text-muted"}`}>
             <ListIcon />
           </span>
-          {!compact && <span className="flex-1">{stepName(RESULTS, W.tech)}</span>}
-          {!compact && <span className="font-mono text-[11.5px] text-dim">{results}</span>}
+          <span className={`flex-1 ${step === RESULTS ? "font-semibold" : ""}`}>{stepName(RESULTS, W.tech)}</span>
+          <span className="text-[14px] text-muted">{results}</span>
         </button>
-        {/* point 6 of the second round: one real-world example, open any time */}
-        <button
-          type="button"
-          onClick={() => go(USE_CASE)}
-          aria-current={step === USE_CASE ? "page" : undefined}
-          aria-label={compact ? stepName(USE_CASE) : undefined}
-          title={compact ? stepName(USE_CASE) : undefined}
-          className={`mt-1 ${item(USE_CASE, step === USE_CASE, true)}`}
-        >
+        {/* one real-world example, open any time */}
+        <button type="button" onClick={() => go(USE_CASE)} aria-current={step === USE_CASE ? "page" : undefined} className={item(step === USE_CASE, true)}>
           <span className={`flex h-6 w-6 shrink-0 items-center justify-center rounded-md border ${step === USE_CASE ? "border-pulse text-pulse" : "border-divider text-muted"}`}>
             <HandIcon />
           </span>
-          {!compact && <span className="flex-1">{stepName(USE_CASE)}</span>}
+          <span className={`flex-1 ${step === USE_CASE ? "font-semibold" : ""}`}>{stepName(USE_CASE)}</span>
         </button>
       </div>
-      {!compact && (
-        <p className="mt-auto rounded-lg border border-raised p-3 text-[12.5px] leading-[19px] text-muted">
-          A prototype for testing. Every headset and signal here is simulated; nothing connects to real hardware.
-        </p>
-      )}
     </nav>
   );
 }
@@ -706,102 +1046,18 @@ const ListIcon = () => (
   </svg>
 );
 
-type LinkState = "off" | "on" | "warn" | "live";
+const GridIcon = () => (
+  <svg viewBox="0 0 24 24" fill="none" stroke="currentColor" strokeWidth="1.7" strokeLinejoin="round" className="h-4 w-4 shrink-0" aria-hidden="true">
+    <rect x="4" y="4" width="6.5" height="6.5" rx="1" />
+    <rect x="13.5" y="4" width="6.5" height="6.5" rx="1" />
+    <rect x="4" y="13.5" width="6.5" height="6.5" rx="1" />
+    <rect x="13.5" y="13.5" width="6.5" height="6.5" rx="1" />
+  </svg>
+);
 
-/**
- * Point 5: the chain under the top bar, Headset → Signal → Profile → Output. Each link
- * lights up when it has produced something and names it; the line between two lit
- * links lights up too. It replaces the old status bar at the bottom.
- */
-function Chain({
-  headset,
-  signal,
-  battery,
-  lost,
-  model,
-  stale,
-  unseen,
-  output,
-  live,
-  paused,
-}: {
-  headset: Headset | null;
-  signal: Signal;
-  battery: number | null;
-  lost: boolean;
-  model: Model | null;
-  /** tries recorded since the profile was trained: it hasn't been checked on them */
-  unseen: number;
-  /** a profile was trained, but none is in use */
-  stale: boolean;
-  output: Output | null;
-  live: boolean;
-  paused: boolean;
-}) {
-  const W = useWords();
-  const where = output?.target === "app" ? "your app" : "demo game";
-  const links: { label: string; state: LinkState; value: ReactNode }[] = [
-    {
-      label: "Headset",
-      state: lost ? "warn" : headset ? (battery !== null && battery <= 15 ? "warn" : "on") : "off",
-      value: lost ? "Disconnected" : headset ? `${headset.name}${battery !== null && battery <= 15 ? ` · battery ${battery}%` : ""}` : "Not connected",
-    },
-    {
-      label: "Signal",
-      state: lost ? "off" : signal === "good" ? "on" : signal === "issue" ? "warn" : "off",
-      value: lost
-        ? "No signal"
-        : { none: "No signal", checking: "Checking sensors…", issue: "A sensor needs adjusting", good: `Good · ${headset?.count ?? 0} of ${headset?.count ?? 0} sensors` }[signal],
-    },
-    {
-      label: W.Profile,
-      state: model ? (unseen ? "warn" : "on") : stale ? "warn" : "off",
-      value: model ? (
-        unseen ? (
-          `${W.Profile} v${model.version} · not checked on ${W.count(unseen)} new`
-        ) : (
-          <>
-            {W.Profile} v{model.version} · <Score accuracy={model.accuracy} short />
-          </>
-        )
-      ) : stale ? (
-        `No ${W.profile} in use`
-      ) : (
-        "Not trained"
-      ),
-    },
-    {
-      label: "Output",
-      state: live ? (paused ? "warn" : "live") : output && model ? "on" : output ? "warn" : "off",
-      // the live test always runs on the demo game, whatever the output (the consistency review, finding 11)
-      value: live ? (paused ? "Paused · nothing sent" : "Live · demo game") : output && !model ? `Needs a ${W.profile}` : output ? `Ready · ${where}` : "Off",
-    },
-  ];
-  const lit = (s: LinkState) => s === "on" || s === "live";
-  return (
-    <div className="relative flex h-12 shrink-0 items-center gap-2 border-b border-raised bg-void/30 px-5" role="status" aria-label="How far Silvia has got">
-      <Marker n={5} step={0} className="left-1 top-1" />
-      {links.map((l, i) => (
-        <div key={l.label} className="flex min-w-0 items-center gap-2" style={{ flex: i < links.length - 1 ? "1 1 0" : "0 1 auto" }}>
-          <span
-            className={`flex min-w-0 items-center gap-2 rounded-lg border px-2.5 py-1 transition-colors duration-500 ${
-              l.state === "warn" ? "border-warn/40 bg-warn/[0.07]" : lit(l.state) ? "border-neural/50 bg-neural/[0.09]" : "border-raised"
-            }`}
-          >
-            <span
-              aria-hidden="true"
-              className={`h-2 w-2 shrink-0 rounded-full ${l.state === "warn" ? "bg-warn" : lit(l.state) ? "bg-pulse" : "bg-dim"} ${l.state === "live" ? "animate-soft-pulse" : ""}`}
-            />
-            <span className="font-mono text-[11px] uppercase tracking-[0.1em] text-dim">{l.label}</span>
-            <span className={`truncate text-[13px] ${l.state === "warn" ? "text-warn" : lit(l.state) ? "text-bone" : "text-muted"}`}>{l.value}</span>
-          </span>
-          {i < links.length - 1 && (
-            <span className="relative h-px min-w-6 flex-1 overflow-hidden bg-divider" aria-hidden="true">
-              {lit(l.state) && lit(links[i + 1].state) && <span className="proto-flow absolute inset-y-[-2px] left-0 w-full" />}
-            </span>
-          )}
-        </div>
-      ))}
-    </div>
-  );
-}
+const NoteIcon = () => (
+  <svg viewBox="0 0 24 24" fill="none" stroke="currentColor" strokeWidth="1.7" strokeLinecap="round" strokeLinejoin="round" className="h-4 w-4 shrink-0" aria-hidden="true">
+    <path d="M6 3.5h9l3.5 3.5v13.5H6z" />
+    <path d="M9 11h6M9 14.5h6M9 7.5h3" />
+  </svg>
+);

@@ -10,7 +10,7 @@ export function LiveIndicator() {
   return (
     <div className="pointer-events-none fixed right-8 top-[76px] z-40 hidden items-center gap-2 border border-rule bg-void/70 px-2.5 py-1.5 backdrop-blur-sm md:flex print:hidden">
       <span className="animate-soft-pulse h-2 w-2 bg-pulse" />
-      <span className="mono-label text-[10px] text-bone">Live · simulated</span>
+      <span className="mono-label text-[13px] text-bone">Live · simulated</span>
     </div>
   );
 }
@@ -68,20 +68,20 @@ export function HudPanel() {
       }`}
     >
       <div className="flex items-center justify-between border-b border-rule px-3 py-2.5">
-        <span className="mono-label flex items-center gap-2 text-[10px] text-muted">
+        <span className="mono-label flex items-center gap-2 text-[13px] text-muted">
           <span className="animate-blink h-1.5 w-1.5 bg-neural" /> Sector
         </span>
-        <span className="mono-label text-[10px] text-bone">{sectors[chapter]}</span>
+        <span className="mono-label text-[13px] text-bone">{sectors[chapter]}</span>
       </div>
 
       <div className="flex items-center justify-between border-b border-rule px-3 py-2.5">
-        <span className="mono-label text-[10px] text-muted">Scroll</span>
-        <span ref={scrollRef} className="mono-label text-[10px] tabular-nums text-bone">
+        <span className="mono-label text-[13px] text-muted">Scroll</span>
+        <span ref={scrollRef} className="mono-label text-[13px] tabular-nums text-bone">
           0.0%
         </span>
       </div>
       <div className="flex items-center justify-between px-3 py-2.5">
-        <span className="mono-label text-[10px] text-muted">{flat ? "No signal" : "Signal"}</span>
+        <span className="mono-label text-[13px] text-muted">{flat ? "No signal" : "Signal"}</span>
         <span className="flex gap-[3px]">
           {Array.from({ length: 5 }).map((_, i) => (
             <span
@@ -106,7 +106,7 @@ export function CornerControls() {
       <a
         href="#top"
         data-cursor="open"
-        className="mono-label fixed bottom-4 right-8 z-40 hidden h-9 items-center border border-rule bg-void/70 px-3 text-[10px] text-muted backdrop-blur-sm transition-colors hover:text-bone lg:flex print:hidden"
+        className="mono-label fixed bottom-4 right-8 z-40 hidden h-9 items-center border border-rule bg-void/70 px-3 text-[13px] text-muted backdrop-blur-sm transition-colors hover:text-bone lg:flex print:hidden"
       >
         Return to top ↗
       </a>

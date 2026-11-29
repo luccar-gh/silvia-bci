@@ -2,12 +2,13 @@
 
 import { AnimatePresence, m } from "motion/react";
 import { useEffect, useState } from "react";
-import { POSTER_PDF, nav } from "@/content/copy";
+import { POSTER_PDF, PROTOTYPE_START, nav } from "@/content/copy";
 import { track } from "@/lib/analytics";
 import { resolve, useMode } from "@/lib/mode";
+import { useStore } from "@/lib/store";
 import { Button } from "@/components/ui/primitives";
 import { ModeSwitch } from "./ModeSwitch";
-import { ThemeToggle } from "./ThemeToggle";
+import { MotionToggle, ThemeToggle } from "./ThemeToggle";
 
 export function Wordmark({ className = "" }: { className?: string }) {
   return (
@@ -31,6 +32,10 @@ export function Nav() {
   const [open, setOpen] = useState(false);
   const { mode } = useMode();
   const links = nav.links;
+  // iteration 4: the section on screen (the one crossing the middle of the window) is highlighted;
+  // the footer counts as the last section
+  const chapter = useStore((s) => s.chapter);
+  const active = links.find((l) => l.chapter === (chapter === "footer" ? "cta" : chapter))?.href;
 
   useEffect(() => {
     const onScroll = () => setScrolled(window.scrollY > 80);
@@ -45,7 +50,8 @@ export function Nav() {
     document.querySelector<HTMLElement>("#mobile-menu a")?.focus();
     const close = () => setOpen(false);
     const onKey = (e: KeyboardEvent) => e.key === "Escape" && close();
-    const wide = window.matchMedia("(min-width: 768px)");
+    // the menu panel is for phones and tablets: it closes once the links fit in the bar (1024 px)
+    const wide = window.matchMedia("(min-width: 1024px)");
     const onWide = () => wide.matches && close();
     window.addEventListener("keydown", onKey);
     wide.addEventListener("change", onWide);
@@ -67,23 +73,19 @@ export function Nav() {
           <a href="#top" data-cursor="open" aria-label="Silvia, back to top" className="text-[22px] leading-none">
             <Wordmark />
           </a>
-          <nav aria-label="Primary" className="hidden lg:block print:hidden">
-            {/* 1024–1279 px: tighter, so the five links and the buttons share one row */}
-            <ul className="flex items-center gap-5 xl:gap-8">
-              {links.map((l) => (
-                <li key={l.href}>
-                  <a href={l.href} data-cursor="open" className="mono-label whitespace-nowrap text-muted transition-colors hover:text-bone">
-                    {resolve(l.label, mode)}
-                  </a>
-                </li>
-              ))}
-            </ul>
-          </nav>
-          <div className="hidden items-center gap-3 md:flex print:hidden">
-            <ModeSwitch />
+          <div className="hidden items-center gap-2 md:flex xl:gap-3 print:hidden">
+            {/* the short "Plain | Tech" labels below 1536 px, so the bar fits */}
+            <span className="flex 2xl:hidden">
+              <ModeSwitch compact />
+            </span>
+            <span className="hidden 2xl:flex">
+              <ModeSwitch />
+            </span>
+            {/* NAV-03 / G-08: the display controls together, theme and motion */}
             <ThemeToggle />
-            {/* the poster: a labelled button on laptops (1280 px and up); below that the bar only has room for an icon */}
-            <span className="hidden xl:flex">
+            <MotionToggle />
+            {/* the poster: a labelled button on wide screens (1536 px and up); below that the bar only has room for an icon */}
+            <span className="hidden 2xl:flex">
               <Button
                 href={POSTER_PDF}
                 download
@@ -103,14 +105,20 @@ export function Nav() {
               title={nav.posterHint}
               data-cursor="open"
               onClick={() => track("poster_download", { place: "nav" })}
-              className="inline-flex h-10 w-10 shrink-0 items-center justify-center border border-rule bg-void/60 text-muted transition-colors hover:text-bone xl:hidden"
+              className="inline-flex h-10 w-10 shrink-0 items-center justify-center border border-rule bg-void/60 text-muted transition-colors hover:text-bone 2xl:hidden"
             >
               <DownloadIcon />
             </a>
             {/* the main call to action: the prototype; below 1024 px (where it can't be used) the "Try the prototype" block */}
-            <span className="hidden lg:flex">
-              <Button href="/prototype" size="sm" arrow="→" onClick={() => track("proto_open", { place: "nav" })}>
+            {/* 1024–1279 px: a shorter label, so the bar fits on one row */}
+            <span className="hidden xl:flex">
+              <Button href={PROTOTYPE_START} size="sm" arrow="→" onClick={() => track("proto_open", { place: "nav" })}>
                 {nav.cta}
+              </Button>
+            </span>
+            <span className="hidden lg:flex xl:hidden">
+              <Button href={PROTOTYPE_START} size="sm" arrow="→" aria-label={nav.cta} onClick={() => track("proto_open", { place: "nav" })}>
+                Prototype
               </Button>
             </span>
             <span className="flex lg:hidden">
@@ -118,6 +126,16 @@ export function Nav() {
                 {nav.cta}
               </Button>
             </span>
+            {/* tablets (768–1023 px): the section links live in the menu */}
+            <button
+              type="button"
+              className="mono-label h-10 shrink-0 whitespace-nowrap border border-rule px-3 text-bone lg:hidden"
+              aria-expanded={open}
+              aria-controls="mobile-menu"
+              onClick={() => setOpen((o) => !o)}
+            >
+              {open ? "Close" : "Menu"}
+            </button>
           </div>
           <div className="flex items-center gap-2 md:hidden print:hidden">
             <ModeSwitch compact className="h-10" />
@@ -129,34 +147,70 @@ export function Nav() {
               aria-controls="mobile-menu"
               onClick={() => setOpen((o) => !o)}
             >
-              [ {open ? "Close" : "Menu"} ]
+              {open ? "Close" : "Menu"}
             </button>
           </div>
         </div>
+        {/*
+          Iteration 4: the 8 sections, in page order, on their own row (1024 px and up): they don't fit
+          beside the wording switch, the display buttons and the prototype button. Phones and tablets
+          have them in the menu.
+        */}
+        <nav aria-label="Sections" className="hidden border-t border-rule lg:block print:hidden">
+          {/* 1024–1279 px: tighter letters and gaps; the numbers show from 1360 px, where there's room */}
+          <ol className="mx-auto flex h-10 max-w-[1600px] items-stretch justify-between gap-3 px-8 xl:gap-4">
+            {links.map((l) => {
+              const on = l.href === active;
+              return (
+                <li key={l.href} className="flex">
+                  <a
+                    href={l.href}
+                    data-cursor="open"
+                    aria-current={on ? "location" : undefined}
+                    className={`mono-label relative flex items-center gap-2 whitespace-nowrap tracking-[0.02em] transition-colors xl:tracking-[0.12em] ${on ? "text-bone" : "text-muted hover:text-bone"}`}
+                  >
+                    <span className={`hidden min-[1360px]:inline ${on ? "text-pulse" : "text-dim"}`}>{l.n}</span>
+                    {resolve(l.label, mode)}
+                    <span aria-hidden="true" className={`absolute inset-x-0 bottom-0 h-0.5 bg-neural transition-opacity ${on ? "opacity-100" : "opacity-0"}`} />
+                  </a>
+                </li>
+              );
+            })}
+          </ol>
+        </nav>
       </header>
 
       <AnimatePresence>
         {open && (
           <m.div
             id="mobile-menu"
-            className="fixed inset-0 z-[45] flex flex-col justify-between bg-void px-4 pb-8 pt-24 md:hidden"
+            className="fixed inset-0 z-[45] flex flex-col justify-between gap-8 overflow-y-auto bg-void px-4 pb-8 pt-24 lg:hidden"
             initial={{ clipPath: "inset(0 0 100% 0)" }}
             animate={{ clipPath: "inset(0 0 0% 0)" }}
             exit={{ clipPath: "inset(0 0 100% 0)" }}
             transition={{ duration: 0.5, ease: [0.76, 0, 0.24, 1] }}
           >
             <ul className="flex flex-col gap-2">
-              {links.map((l, i) => (
+              {links.map((l) => (
                 <li key={l.href} className="border-b border-rule pb-2">
-                  <a href={l.href} onClick={() => setOpen(false)} className="display-l flex items-baseline gap-3 text-bone">
-                    <span className="mono-label text-muted">0{i + 1}</span>
+                  <a
+                    href={l.href}
+                    onClick={() => setOpen(false)}
+                    aria-current={l.href === active ? "location" : undefined}
+                    className={`display-m flex items-baseline gap-3 ${l.href === active ? "text-neural" : "text-bone"}`}
+                  >
+                    <span className="mono-label text-muted">{l.n}</span>
                     {resolve(l.label, mode)}
                   </a>
                 </li>
               ))}
             </ul>
             <div className="flex flex-col gap-4">
-              <ModeSwitch className="self-start" />
+              <div className="flex items-center gap-3">
+                <ModeSwitch />
+                <MotionToggle />
+                <span className="mono-label text-muted">Reduce motion</span>
+              </div>
               <Button
                 href={POSTER_PDF}
                 download

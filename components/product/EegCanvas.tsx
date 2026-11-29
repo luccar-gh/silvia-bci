@@ -2,6 +2,7 @@
 
 import { useEffect, useRef } from "react";
 import { EegSim } from "@/lib/eeg";
+import { isReduced } from "@/lib/motion";
 
 type Marker = { at: number; label: string };
 
@@ -20,6 +21,8 @@ export function EegCanvas({
   mark,
   artifact = "ARTIFACT",
   names,
+  blinks = true,
+  blink,
 }: {
   labels: string[];
   markers?: boolean;
@@ -35,6 +38,10 @@ export function EegCanvas({
   artifact?: string;
   /** what each row is called, if not its sensor code (the prototype's plain words: "L ear") */
   names?: string[];
+  /** blinks on its own every few seconds (default); off, only when `blink` changes (REC-10: a "clean" try never shows a blink) */
+  blinks?: boolean;
+  /** a new value makes the wearer blink now */
+  blink?: number;
 }) {
   const canvas = useRef<HTMLCanvasElement>(null);
   // read live by the draw loop, so a change never restarts the trace
@@ -54,13 +61,23 @@ export function EegCanvas({
   useEffect(() => {
     markRef.current = mark;
   }, [mark]);
+  const simRef = useRef<EegSim | null>(null);
+  const blinkRef = useRef(blink);
+  useEffect(() => {
+    if (blink === undefined || blink === blinkRef.current) return;
+    blinkRef.current = blink;
+    simRef.current?.blinkNow();
+  }, [blink]);
 
   useEffect(() => {
     const el = canvas.current;
     if (!el) return;
     const ctx = el.getContext("2d");
     if (!ctx) return;
-    const reduce = window.matchMedia("(prefers-reduced-motion: reduce)").matches;
+    // G-08: holds still with reduced motion (the system setting or the page's switch), read live
+    let reduce = isReduced();
+    const motionWatch = new MutationObserver(() => (reduce = isReduced()));
+    motionWatch.observe(document.documentElement, { attributes: true, attributeFilter: ["data-motion"] });
     // the theme's colours, read again whenever light / dark switches
     const palette = () => {
       const cs = getComputedStyle(el);
@@ -82,6 +99,8 @@ export function EegCanvas({
     themeWatch.observe(document.documentElement, { attributes: true, attributeFilter: ["data-theme"] });
     const n = labels.length;
     const sim = new EegSim(n, [0, 1], n);
+    if (!blinks) sim.stopBlinks();
+    simRef.current = sim;
     const len = sim.rate * seconds;
     const buf = Array.from({ length: n }, () => new Float32Array(len));
     const tmp = new Float32Array(n);
@@ -238,8 +257,9 @@ export function EegCanvas({
       ro.disconnect();
       io.disconnect();
       themeWatch.disconnect();
+      motionWatch.disconnect();
     };
-  }, [labels, markers, seconds, color]);
+  }, [labels, markers, seconds, color, blinks]);
 
   return <canvas ref={canvas} className={`block h-full w-full ${className}`} aria-hidden="true" />;
 }

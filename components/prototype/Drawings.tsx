@@ -111,12 +111,12 @@ export function HeadDrawing({ device, className = "" }: { device: Headset; class
         </text>
       </svg>
       {named && (
-        <ol className="grid w-full grid-cols-2 gap-x-4 gap-y-1 text-[12.5px] leading-[17px]">
+        <ol className="grid w-full grid-cols-2 gap-x-4 gap-y-1 text-[13px] leading-[1.45]">
           {device.sensors.map((s, i) => (
             <li key={s} className="flex items-center gap-2 text-soft">
-              <span className="flex h-4 w-4 shrink-0 items-center justify-center rounded-full bg-neural font-mono text-[10px] font-semibold text-white">{i + 1}</span>
+              <span className="flex h-4 w-4 shrink-0 items-center justify-center rounded-full bg-neural font-mono text-[13px] font-semibold text-white">{i + 1}</span>
               {tech ? <span className="font-mono">{s}</span> : <span>{PLACE[s] ?? s}</span>}
-              {!tech && <span className="font-mono text-[11px] text-dim">{s}</span>}
+              {!tech && <span className="font-mono text-[13px] text-dim">{s}</span>}
             </li>
           ))}
         </ol>
@@ -148,7 +148,7 @@ export function SignalExamples({ className = "" }: { className?: string }) {
           <svg viewBox="0 0 120 30" className="h-7 w-full" aria-hidden="true">
             <path d={trace(e.noisy)} fill="none" stroke={e.noisy ? "var(--color-warn)" : "var(--color-pulse)"} strokeWidth="1.3" />
           </svg>
-          <figcaption className="text-[12px] leading-[16px]">
+          <figcaption className="text-[13px] leading-[1.45]">
             <span className={e.noisy ? "text-warn" : "text-pulse"}>{e.title}:</span> <span className="text-muted">{e.text}</span>
           </figcaption>
         </figure>

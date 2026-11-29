@@ -169,7 +169,7 @@ function Step({ s, i }: { s: (typeof protocol.steps)[number]; i: number }) {
             <span className="font-display text-[26px] font-extrabold leading-none tracking-[-0.045em] text-neural">{String(i + 1).padStart(2, "0")}</span>
             <span className="font-display text-[24px] font-bold uppercase leading-none tracking-[-0.02em] text-bone">{s.name}</span>
           </span>
-          <span className="mono-label text-[10.5px] text-muted">{s.step}</span>
+          <span className="mono-label text-[10.5px] text-muted">{resolve(s.step, "plain")}</span>
         </span>
         {/* two lines for each, so the screens line up */}
         <p className="min-h-[46px] text-[15.5px] leading-[23px] text-soft">{p(s.text)}</p>
@@ -200,9 +200,12 @@ function LooksLike({ host }: { host: string }) {
           className="pointer-events-none absolute inset-x-[-40px] bottom-[-40px] top-[40px]"
           style={{ background: "radial-gradient(ellipse 60% 55% at 50% 50%, rgb(37 99 235 / 0.07), transparent 72%)" }}
         />
-        {protocol.steps.map((s, i) => (
-          <Step key={s.n} s={s} i={i} />
-        ))}
+        {/* iteration 4: the landing lists Set up too; the poster keeps its six screens */}
+        {protocol.steps
+          .filter((s) => !("poster" in s && s.poster === false))
+          .map((s, i) => (
+            <Step key={s.n} s={s} i={i} />
+          ))}
       </ol>
     </div>
   );

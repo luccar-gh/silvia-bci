@@ -1,5 +1,6 @@
 "use client";
 
+import { useReduced } from "@/lib/motion";
 import { useEffect, useRef, useState, type ReactNode } from "react";
 import { developers } from "@/content/copy";
 import { Frame, Section } from "@/components/ui/Section";
@@ -45,8 +46,9 @@ function highlight(code: string, lang: Tab): ReactNode[] {
 
 function CodeWindow() {
   const [tab, setTab] = useState<Tab>("javascript");
-  const [typed, setTyped] = useState(0);
-  const [started, setStarted] = useState(false);
+  // LP-09 / audit: the sample is there from the first paint (also without JavaScript and in print)
+  const [typed, setTyped] = useState(() => developers.code_samples.javascript.length);
+  const [started, setStarted] = useState(true);
   const [copied, setCopied] = useState(false);
   const [lines, setLines] = useState(0);
   const [inView, setInView] = useState(false);
@@ -68,22 +70,20 @@ function CodeWindow() {
     return () => io.disconnect();
   }, []);
 
+  // LP-09 (iteration 4): the code is readable at once, never typed out letter by letter
   useEffect(() => {
     if (!started || done) return;
-    if (window.matchMedia("(prefers-reduced-motion: reduce)").matches) {
-      // eslint-disable-next-line react-hooks/set-state-in-effect -- reduced motion: show the code at once
-      setTyped(code.length);
-      return;
-    }
-    const id = window.setTimeout(() => setTyped((t) => Math.min(t + (code[t] === " " ? 2 : 1), code.length)), 22);
-    return () => window.clearTimeout(id);
-  }, [started, typed, done, code]);
+    // eslint-disable-next-line react-hooks/set-state-in-effect -- show the whole sample as soon as it's in view
+    setTyped(code.length);
+  }, [started, done, code]);
 
+  // the sample output keeps arriving, except with reduced motion (G-08)
+  const reduced = useReduced();
   useEffect(() => {
-    if (!done || !inView) return;
+    if (!done || !inView || reduced) return;
     const id = window.setInterval(() => setLines((l) => l + 1), 1300);
     return () => window.clearInterval(id);
-  }, [done, inView]);
+  }, [done, inView, reduced]);
 
   const select = (key: Tab) => {
     setTab(key);
@@ -107,10 +107,12 @@ function CodeWindow() {
   };
 
   const out = developers.output;
-  const visible = Array.from({ length: Math.min(lines, 6) }, (_, i) => out[(lines - Math.min(lines, 6) + i) % out.length]);
+  // with reduced motion the output doesn't keep arriving: show a full panel, still
+  const rows = reduced ? 6 : lines;
+  const visible = Array.from({ length: Math.min(rows, 6) }, (_, i) => out[(rows - Math.min(rows, 6) + i) % out.length]);
 
   return (
-    <div ref={ref} className="overflow-hidden rounded-lg border border-raised bg-surface shadow-[0_40px_120px_-40px_rgba(37,99,235,0.35)] print:shadow-none">
+    <div ref={ref} className="overflow-hidden rounded-lg border border-raised bg-surface print:shadow-none">
       <div className="flex h-11 items-center justify-between border-b border-raised pl-2 pr-3">
         <div role="tablist" aria-label="Code samples" className="flex h-full" onKeyDown={onTabKey}>
           {TABS.map((t) => (
@@ -124,7 +126,7 @@ function CodeWindow() {
               tabIndex={tab === t.key ? 0 : -1}
               data-cursor="open"
               onClick={() => select(t.key)}
-              className={`relative px-3 font-mono text-[11.5px] ${tab === t.key ? "text-bone" : "text-muted hover:text-soft"}`}
+              className={`relative px-3 font-mono text-[13px] ${tab === t.key ? "text-bone" : "text-muted hover:text-soft"}`}
             >
               {t.label}
               {tab === t.key && <span className="absolute inset-x-3 bottom-0 h-px bg-pulse" />}
@@ -135,7 +137,7 @@ function CodeWindow() {
           type="button"
           data-cursor="copy"
           onClick={copy}
-          className="rounded-md border border-raised px-2.5 py-1 font-mono text-[11px] uppercase tracking-[0.1em] text-muted hover:text-bone"
+          className="rounded-md border border-raised px-2.5 py-1 font-mono text-[13px] uppercase tracking-[0.1em] text-muted hover:text-bone"
         >
           {copied ? "Copied ✓" : "Copy"}
         </button>
@@ -147,18 +149,17 @@ function CodeWindow() {
         tabIndex={0}
         data-cursor="copy"
         onClick={copy}
-        className="min-h-[190px] overflow-x-auto p-5 font-mono text-[12.5px] leading-[22px] text-soft md:text-[13.5px]">
+        className="min-h-[190px] overflow-x-auto p-5 font-mono text-[13.5px] leading-[22px] text-soft md:text-[14.5px]">
         <code>
           {highlight(code.slice(0, started ? typed : 0), tab)}
-          {!done && <span className="animate-blink text-bone">▍</span>}
         </code>
       </pre>
       <div className="border-t border-raised bg-void/50 px-5 py-3.5">
         <div className="mb-2 flex items-center justify-between">
-          <span className="font-mono text-[11px] uppercase tracking-[0.12em] text-muted">Silvia sends → your app does</span>
-          <span className="font-mono text-[11px] uppercase tracking-[0.12em] text-muted">[ simulated ]</span>
+          <span className="font-mono text-[13px] uppercase tracking-[0.12em] text-muted">Silvia sends → your app does</span>
+          <span className="font-mono text-[13px] uppercase tracking-[0.12em] text-muted">Simulated</span>
         </div>
-        <div className="flex h-[132px] flex-col justify-end font-mono text-[11.5px] leading-[22px]" aria-hidden="true">
+        <div className="flex h-[132px] flex-col justify-end font-mono text-[13px] leading-[22px]" aria-hidden="true">
           {visible.map(([cls, conf, act], i) => {
             const s = 11 + i + lines;
             return (
@@ -179,8 +180,8 @@ function CodeWindow() {
 /** [ 07 ] DEVELOPERS */
 export function Developers() {
   return (
-    <Section id="developers" chapter="developers" className="py-20 md:py-48">
-      <Frame className="gap-y-10 md:gap-y-14">
+    <Section id="developers" chapter="developers" className="py-16 md:py-28">
+      <Frame className="gap-y-8 md:gap-y-12">
         <div className="col-span-4 md:col-span-8 lg:col-span-12">
           <SectionCode code={developers.code} />
         </div>
@@ -193,7 +194,7 @@ export function Developers() {
             {developers.features.map((f) => (
               <div key={f.key} className="grid grid-cols-[120px_1fr] gap-4 border-b border-rule py-3">
                 <dt className="mono-label text-muted">{f.key}</dt>
-                <dd className="text-[14px] text-bone">{f.value}</dd>
+                <dd className="text-[15px] text-bone">{f.value}</dd>
               </div>
             ))}
           </dl>

@@ -85,20 +85,30 @@ const VISUALS = [HeadsetDots, NoiseToSquare, Gripper];
 /** [ 01 ] THE SIGNAL: what a BCI is, for total beginners, naming the exact signal (EEG, motor imagery). */
 export function Signal() {
   return (
-    <Section id="signal" chapter="signal" className="py-20 md:py-48">
-      <Frame className="gap-y-10 md:gap-y-14">
+    <Section id="signal" chapter="signal" className="py-16 md:py-28">
+      <Frame className="gap-y-8 md:gap-y-12">
         <div className="col-span-4 md:col-span-8 lg:col-span-12">
           <SectionCode code={signal.code} />
         </div>
         <div className="col-span-4 md:col-span-8 lg:col-span-8 lg:col-start-5">
           <Title id="signal-title" lines={signal.title} />
         </div>
-        <div className="col-span-4 flex flex-col gap-10 md:col-span-8 lg:col-span-6 lg:col-start-5">
+        <div className="col-span-4 flex flex-col gap-6 md:col-span-8 lg:col-span-6 lg:col-start-5">
           <Swap v={signal.lead} as="p" className="text-[17px] leading-[28px] text-soft md:text-[20px] md:leading-[32px]" />
+          {/* LP-05 / LP-06: the longer explanation, folded away for whoever wants it */}
+          <details className="group border-t border-rule pt-4">
+            <summary data-cursor="open" className="mono-label flex cursor-pointer list-none items-center gap-2 text-bone hover:text-pulse [&::-webkit-details-marker]:hidden">
+              <span aria-hidden="true" className="inline-block transition-transform group-open:rotate-90">›</span>
+              {signal.more.label}
+            </summary>
+            <Swap v={signal.more.text} as="p" className="mt-4 max-w-[62ch] text-[16px] leading-[26px] text-soft" />
+          </details>
         </div>
+        {/* iteration 4: the empty columns left of the title, where the particle head with the headset sits (components/cortex/engine.ts) */}
+        <div aria-hidden="true" data-anchor="signal-stage" className="hidden lg:col-span-4 lg:col-start-1 lg:row-span-2 lg:row-start-2 lg:block" />
       </Frame>
 
-      <Frame className="mt-24 md:mt-32">
+      <Frame className="mt-14 md:mt-20">
         <ol className="col-span-4 grid grid-cols-1 border-t border-rule md:col-span-8 md:grid-cols-3 lg:col-span-12">
           {signal.steps.map((step, i) => {
             const Visual = VISUALS[i];

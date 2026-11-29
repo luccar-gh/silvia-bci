@@ -1,5 +1,6 @@
 "use client";
 
+import { isReduced } from "@/lib/motion";
 import { useEffect, useRef, useState } from "react";
 import * as THREE from "three";
 import { useTheme, type Theme } from "@/lib/theme";
@@ -139,7 +140,10 @@ export function Product3D<S>({
     resize();
     const ro = new ResizeObserver(resize);
     ro.observe(el);
-    const still = window.matchMedia("(prefers-reduced-motion: reduce)").matches;
+    // G-08: holds still with reduced motion (the system setting or the page's switch), read live
+    let still = isReduced();
+    const motionWatch = new MutationObserver(() => (still = isReduced()));
+    motionWatch.observe(document.documentElement, { attributes: true, attributeFilter: ["data-motion"] });
 
     let amount = 0;
     let framed = false;
@@ -179,6 +183,7 @@ export function Product3D<S>({
     return () => {
       cancelAnimationFrame(raf);
       ro.disconnect();
+      motionWatch.disconnect();
       trash.forEach((d) => d.dispose());
       renderer.dispose();
       renderer.domElement.remove();
@@ -186,7 +191,7 @@ export function Product3D<S>({
     // eslint-disable-next-line react-hooks/exhaustive-deps -- the model and view are fixed per mount
   }, [theme]);
 
-  if (failed) return <div className={`flex items-center justify-center text-[13px] text-muted ${className}`}>{label}</div>;
+  if (failed) return <div className={`flex items-center justify-center text-[14px] text-muted ${className}`}>{label}</div>;
   return <div ref={host} className={`relative ${className}`} role="img" aria-label={label} />;
 }
 

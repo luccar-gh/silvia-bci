@@ -3,13 +3,13 @@ import { CornerControls } from "@/components/chrome/Hud";
 import { Preloader } from "@/components/chrome/Preloader";
 import { CortexMount } from "@/components/cortex/CortexMount";
 
-/** The landing page's chrome: particle layer, nav, back to top, preloader. Iteration 3 removed the grid, the HUD and the custom cursor. */
+/** The landing page's chrome: particle layer, nav, back to top. Iteration 3 removed the grid, the HUD and the custom cursor; iteration 4 the preloader. */
 export default function SiteLayout({ children }: LayoutProps<"/">) {
   return (
     <>
       <noscript>
-        {/* without JS: no preloader, and reveal-animated content is shown as-is */}
-        <style>{`.preloader{display:none!important}main [style*="opacity:0"],main [style*="translateY("]{opacity:1!important;transform:none!important}`}</style>
+        {/* without JS: reveal-animated content is shown as-is */}
+        <style>{`main [style*="opacity:0"],main [style*="translateY("]{opacity:1!important;transform:none!important}`}</style>
       </noscript>
       <a
         href="#content"

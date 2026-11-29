@@ -2,7 +2,7 @@
  * Exports the annotated wireframes: every screen of the prototype (app/prototype)
  * with the notes layer on, as PNGs for the report and FigJam.
  *
- *   npm run wireframes                        # dev server on :3000 → iterations/03/wireframes/
+ *   npm run wireframes                        # dev server on :3000 → iterations/04/wireframes/
  *   npm run wireframes -- <url> <out-dir>     # e.g. the production URL
  *   npm run wireframes -- <url> <out-dir> 1440x800   # another window size (warns if a screen scrolls)
  *
@@ -16,10 +16,14 @@ import { join, resolve } from "node:path";
 import { launch, sleep } from "./lib/chrome.mjs";
 
 const base = process.argv[2] ?? "http://localhost:3000/";
-const outDir = resolve(process.argv[3] ?? "iterations/03/wireframes");
+const outDir = resolve(process.argv[3] ?? "iterations/04/wireframes");
 const [vw, vh] = (process.argv[4] ?? "1728x1000").split("x").map(Number);
 
-const { open, click, until, checkFit, capture, close } = await launch({ base, view: { width: vw, height: vh } });
+// iteration 4: light is the default theme
+const { open, click, until, evaluate, checkFit, capture, close } = await launch({ base, view: { width: vw, height: vh }, theme: "light" });
+/** type into a React input the way a keystroke would (iteration 4: fields start empty) */
+const type = (selector, text) =>
+  evaluate(`(() => { const el = document.querySelector(${JSON.stringify(selector)}); const set = Object.getOwnPropertyDescriptor(HTMLInputElement.prototype, "value").set; set.call(el, ${JSON.stringify(text)}); el.dispatchEvent(new Event("input", { bubbles: true })); return true; })()`);
 
 try {
   await mkdir(outDir, { recursive: true });
@@ -45,11 +49,13 @@ try {
   // 3 · Record data: the form, a cue mid-session, the review
   await open("demo=3&notes=1");
   await shot("03a-record-data-setup");
-  await click("The wearer agreed");
+  await type("#wearer", "W-01");
+  await evaluate(`document.querySelector('[aria-label="Start with a practice round"]').click()`);
   await click("Start recording");
-  await sleep(20100); // the 4th try's cue, after the noisy 3rd (after the practice try and the countdown)
+  await sleep(28800); // the 4th try's cue, after the noisy 3rd (after the countdown; 7.7 s per try)
   await shot("03b-record-data-cues");
-  await until(`document.querySelector("main").textContent.includes("Use for training")`, 120000);
+  await click("Skip to the end"); // the prototype's shortcut: the rest of the batch at once
+  await until(`document.querySelector("main").textContent.includes("Use for training")`, 20000);
   await sleep(800);
   await shot("03c-record-data-review");
 
@@ -58,7 +64,7 @@ try {
   await click("Train profile");
   await sleep(2600);
   await shot("04a-train-model-progress");
-  await until(`document.querySelector("main").textContent.includes("Where it's unsure")`, 15000);
+  await until(`document.querySelector("main").textContent.includes("Can you use it?")`, 15000);
   await sleep(800);
   await shot("04b-train-model-result");
 

@@ -6,9 +6,9 @@ import { THEME_KEY as KEY } from "@/lib/theme-script";
 
 /**
  * Dark (the default) or light, for the landing and the prototype alike.
- * The choice lives on <html data-theme="light"> and in localStorage; the root
- * layout applies it before the first paint (lib/theme-script.ts), so a light
- * visitor never sees a dark flash. Colours follow from the tokens in globals.css.
+ * The choice lives on <html data-theme> and in localStorage; the root layout applies it
+ * before the first paint (lib/theme-script.ts), so nobody sees a flash of the other theme.
+ * Colours follow from the tokens in globals.css (dark unless data-theme="light").
  */
 export type Theme = "dark" | "light";
 
@@ -32,12 +32,11 @@ function subscribe(onChange: () => void) {
 }
 
 function apply(theme: Theme) {
-  if (theme === "light") document.documentElement.dataset.theme = "light";
-  else delete document.documentElement.dataset.theme;
+  document.documentElement.dataset.theme = theme;
   document.querySelector('meta[name="theme-color"]')?.setAttribute("content", COLOR[theme]);
 }
 
-/** The current theme; the server always renders dark, then the client catches up. */
+/** The current theme; the server renders dark, then the client catches up. */
 export function useTheme(): Theme {
   return useSyncExternalStore(subscribe, read, () => "dark");
 }

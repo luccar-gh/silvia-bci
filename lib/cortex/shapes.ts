@@ -11,6 +11,7 @@ import { noise3D, rng } from "./noise";
 export type ShapeKey =
   | "brain"
   | "signal"
+  | "headset"
   | "chaos"
   | "flatline"
   | "bus"
@@ -421,6 +422,218 @@ function amplifiers(count: number, seed = 33): Float32Array {
   return c.data;
 }
 
+/* ───────────────────────────── HEADSET ───────────────────────────── */
+
+/**
+ * "How a brain headset works" (iteration 4): an open-frame EEG headset in the style of OpenBCI's
+ * Ultracortex Mark IV (no name or logo), on its own, without a head. A 3D-printed lattice: curved
+ * struts join 35 nodes; each node is an octagonal ring holding an electrode in a round holder that
+ * stands out of the frame; the amplifier board sits on a mount at the back.
+ *
+ * It turns slowly in the section (the engine's "signal" chapter), so it looks right from every side:
+ * an open frame, evenly bright; the renderer's depth shading tells near from far.
+ *
+ * Built around an unseen head: the front is +z, the wearer's left is +x. Directions are θ (degrees
+ * from the top of the head) and φ (degrees round from the front, toward the left).
+ */
+/** how far the camera looks down on it, so the top of the frame shows (the engine's `pitch`) */
+export const HEADSET_PITCH = 0.34;
+
+const HEAD: V3 = [0.5, 0.56, 0.62]; // the half-sizes of the unseen head
+const D2R = Math.PI / 180;
+const dir = (th: number, ph: number): V3 => [Math.sin(th * D2R) * Math.sin(ph * D2R), Math.cos(th * D2R), Math.sin(th * D2R) * Math.cos(ph * D2R)];
+const dot = (a: V3, b: V3) => a[0] * b[0] + a[1] * b[1] + a[2] * b[2];
+/** a point at `k` × the head's surface, in the direction `u` */
+const onHead = (u: V3, k: number): V3 => {
+  const d = normalize(u);
+  return [HEAD[0] * d[0] * k, HEAD[1] * d[1] * k, HEAD[2] * d[2] * k];
+};
+/** the outward normal of the head's surface at `p` */
+const normalAt = (p: V3): V3 => normalize([p[0] / HEAD[0] ** 2, p[1] / HEAD[1] ** 2, p[2] / HEAD[2] ** 2]);
+const FRAME = 1.1; // the frame stands a little off the head
+const slerp = (a: V3, b: V3, t: number): V3 => normalize([a[0] + (b[0] - a[0]) * t, a[1] + (b[1] - a[1]) * t, a[2] + (b[2] - a[2]) * t]);
+
+/**
+ * The 35 nodes, in rings round the top (each ring turned half a step from the one above). The lowest
+ * ring follows the head down: at the brow in front, lower over the temples and lower still behind;
+ * four more sit low at the back, over the occipital area.
+ */
+const RINGS: number[][] = [];
+const NODES: V3[] = (() => {
+  const out: V3[] = [dir(0, 0)];
+  RINGS.push([0]);
+  const rings: [number, number, number][] = [
+    [27, 6, 0],
+    [55, 11, 16],
+    [84, 13, 0],
+  ];
+  rings.forEach(([th, n, off], k) => {
+    const idx: number[] = [];
+    for (let i = 0; i < n; i++) {
+      const ph = off + (360 / n) * i;
+      const low = k === 2 ? 6 * Math.sin(ph * D2R) ** 2 + 9 * (1 - Math.cos(ph * D2R)) : 0;
+      idx.push(out.length);
+      out.push(dir(th + low, ph));
+    }
+    RINGS.push(idx);
+  });
+  const back: number[] = [];
+  for (const ph of [140, 165, -165, -140]) {
+    back.push(out.length);
+    out.push(dir(118, ph));
+  }
+  RINGS.push(back);
+  return out;
+})();
+const angle = (a: V3, b: V3) => Math.acos(Math.max(-1, Math.min(1, dot(a, b))));
+/**
+ * The struts, laid out like a spider's web so none cross: each ring is a closed loop (the back row
+ * an open one), and every node is joined to the nearest node of the ring above it.
+ */
+const STRUTS: [number, number][] = (() => {
+  const out: [number, number][] = [];
+  for (let k = 1; k <= 3; k++) {
+    const ring = RINGS[k];
+    ring.forEach((a, i) => out.push([a, ring[(i + 1) % ring.length]]));
+  }
+  const back = RINGS[4];
+  for (let i = 0; i < back.length - 1; i++) out.push([back[i], back[i + 1]]);
+  for (let k = 1; k <= 4; k++) {
+    const above = RINGS[k === 4 ? 3 : k - 1];
+    for (const a of RINGS[k]) {
+      const near = above.slice().sort((x, y) => angle(NODES[a], NODES[x]) - angle(NODES[a], NODES[y]));
+      out.push([a, near[0]]);
+      if (k === 4) out.push([a, near[1]]); // the back row hangs from two nodes each
+    }
+  }
+  return out;
+})();
+const BOARD = { th: 78, ph: -136 }; // the board's mount, at the back, turned toward the side the viewer sees
+
+function headset(count: number, seed = 23): Float32Array {
+  const r = rng(seed);
+  const c = new Cloud(count);
+  const add = (p: V3, w: number, j = 0.002) => c.push(p[0] + gauss(r) * j, p[1] + gauss(r) * j, p[2] + gauss(r) * j, w);
+  /** a point of the frame (the normal is kept for the call sites' clarity; the frame is evenly lit) */
+  const put = (p: V3, _n: V3, w: number, j = 0.0015) => add(p, w, j);
+  /** axes on the head at direction `u`: `a` round the head (level), `b` up toward the top */
+  const axes = (u: V3, k: number) => {
+    const p = onHead(u, k);
+    const n = normalAt(p);
+    const a0 = cross([0, 1, 0], n);
+    const a = Math.hypot(...a0) < 1e-3 ? ([1, 0, 0] as V3) : normalize(a0);
+    return { p, n, a, b: cross(n, a) };
+  };
+  const at = (f: { p: V3; n: V3; a: V3; b: V3 }, x: number, y: number, h = 0): V3 => [
+    f.p[0] + f.a[0] * x + f.b[0] * y + f.n[0] * h,
+    f.p[1] + f.a[1] * x + f.b[1] * y + f.n[1] * h,
+    f.p[2] + f.a[2] * x + f.b[2] * y + f.n[2] * h,
+  ];
+
+  const nStruts = Math.floor(count * 0.42);
+  const nNodes = Math.floor(count * 0.14);
+  const nHolders = Math.floor(count * 0.28);
+  const NR = 0.056; // a node's ring (octagon) radius
+  const SW = 0.024; // a strut's half width
+  const lens = STRUTS.map(([i, j]) => Math.acos(Math.max(-1, Math.min(1, dot(NODES[i], NODES[j])))));
+  const totalLen = lens.reduce((a, b) => a + b, 0);
+
+  // 1 · the struts: curved ribbons over the head, two bright edges and a faint face, ending at the rings
+  let end = c.i + nStruts;
+  while (c.i < end) {
+    let t0 = r() * totalLen;
+    let k = 0;
+    while (k < lens.length - 1 && t0 > lens[k]) t0 -= lens[k++];
+    const [i, j] = STRUTS[k];
+    const span = lens[k];
+    const cut = Math.min(0.45, (NR * 1.6) / span); // stop at the node rings
+    const t = cut + r() * (1 - 2 * cut);
+    const u = slerp(NODES[i], NODES[j], t);
+    const p = onHead(u, FRAME);
+    const n = normalAt(p);
+    const along = normalize(cross(n, cross(slerp(NODES[i], NODES[j], Math.min(1, t + 0.01)), u)));
+    const side = normalize(cross(n, along));
+    const edge = r() < 0.7;
+    const o = edge ? (r() < 0.5 ? -SW : SW) : (r() * 2 - 1) * SW;
+    put([p[0] + side[0] * o, p[1] + side[1] * o, p[2] + side[2] * o], n, edge ? 0.62 : 0.24);
+  }
+
+  // 2 · the nodes: an octagonal ring on the frame
+  end = c.i + nNodes;
+  while (c.i < end) {
+    const f = axes(NODES[Math.floor(r() * NODES.length)], FRAME);
+    const k8 = Math.floor(r() * 8);
+    const a0 = (k8 * 45 + 22.5) * D2R;
+    const a1 = ((k8 + 1) * 45 + 22.5) * D2R;
+    const t = r();
+    const rr = NR * (r() < 0.75 ? 1 : 0.62); // outer and inner edge of the ring
+    put(at(f, rr * (Math.cos(a0) + (Math.cos(a1) - Math.cos(a0)) * t), rr * (Math.sin(a0) + (Math.sin(a1) - Math.sin(a0)) * t), 0.004), f.n, 0.66);
+  }
+
+  // 3 · the electrode holders: a round body standing out of each ring, a ridged cap and the electrode's end
+  end = c.i + nHolders;
+  while (c.i < end) {
+    const f = axes(NODES[Math.floor(r() * NODES.length)], FRAME);
+    const pick = r();
+    const ang = r() * TAU;
+    const HR = 0.036;
+    const HH = 0.072;
+    let p: V3;
+    let w: number;
+    if (pick < 0.32) [p, w] = [at(f, Math.cos(ang) * HR, Math.sin(ang) * HR, HH), 0.8]; // the cap's rim
+    else if (pick < 0.46) {
+      const ridge = Math.round(ang / (TAU / 10)) * (TAU / 10); // the cap's ridges, for grip
+      const rr = HR * (0.45 + r() * 0.55);
+      [p, w] = [at(f, Math.cos(ridge) * rr, Math.sin(ridge) * rr, HH), 0.6];
+    } else if (pick < 0.58) [p, w] = [at(f, Math.cos(ang) * HR * 0.3 * Math.sqrt(r()), Math.sin(ang) * HR * 0.3 * Math.sqrt(r()), HH + 0.002), 0.97];
+    else if (pick < 0.88) [p, w] = [at(f, Math.cos(ang) * HR, Math.sin(ang) * HR, r() * HH), 0.4]; // the body
+    else [p, w] = [at(f, Math.cos(ang) * HR * 0.5, Math.sin(ang) * HR * 0.5, -r() * 0.05), 0.3]; // the electrode, down to the scalp
+    put(p, f.n, w, 0.0008);
+  }
+
+  // 4 · the board on its mount at the back: the board's edge, its chips, a row of pins, a light, the mount's arms
+  const bf = axes(dir(BOARD.th, BOARD.ph), FRAME + 0.06);
+  while (!c.full) {
+    const pick = r();
+    const [bx, by] = [0.15, 0.11];
+    let q: V3;
+    let w: number;
+    if (pick < 0.38) {
+      const t = r() * 2 - 1;
+      const s4 = Math.floor(r() * 4);
+      const e: [number, number] = s4 === 0 ? [t * bx, by] : s4 === 1 ? [t * bx, -by] : s4 === 2 ? [bx, t * by] : [-bx, t * by];
+      [q, w] = [at(bf, e[0], e[1], 0), 0.7];
+    } else if (pick < 0.62) {
+      const chips: [number, number, number, number][] = [
+        [-0.07, 0.03, 0.04, 0.035],
+        [0.04, 0.02, 0.05, 0.05],
+        [0.06, -0.06, 0.025, 0.02],
+      ];
+      const [cx, cy, hx, hy] = chips[Math.floor(r() * chips.length)];
+      const t = r() * 2 - 1;
+      const s4 = Math.floor(r() * 4);
+      const e: [number, number] = s4 === 0 ? [t * hx, hy] : s4 === 1 ? [t * hx, -hy] : s4 === 2 ? [hx, t * hy] : [-hx, t * hy];
+      [q, w] = [at(bf, cx + e[0], cy + e[1], 0.006), 0.55];
+    } else if (pick < 0.78) {
+      const k16 = Math.floor(r() * 16); // a row of header pins along the bottom edge
+      [q, w] = [at(bf, -0.12 + k16 * 0.016, -0.085, 0.008), 0.75];
+    } else if (pick < 0.82) {
+      [q, w] = [at(bf, -0.11, 0.08, 0.01), 0.99]; // the light
+    } else if (pick < 0.9) {
+      [q, w] = [at(bf, (r() * 2 - 1) * bx * 0.95, (r() * 2 - 1) * by * 0.95, 0), 0.14]; // the board's face
+    } else {
+      const s4 = Math.floor(r() * 4); // the mount: four short legs down to the frame
+      const [lx, ly] = [s4 % 2 ? bx * 0.8 : -bx * 0.8, s4 < 2 ? by * 0.8 : -by * 0.8];
+      [q, w] = [at(bf, lx, ly, -r() * 0.06), 0.45];
+    }
+    add(q, w, 0.0012);
+  }
+
+  fit(c, 1);
+  shuffle(c, r);
+  return c.data;
+}
+
 /* ───────────────────────────── LINES & FIELDS ───────────────────────────── */
 
 function signal(count: number, brainData: Float32Array, seed = 5): Float32Array {
@@ -511,6 +724,8 @@ export function buildShape(key: ShapeKey, count: number, brainData?: Float32Arra
       return brain(count);
     case "signal":
       return signal(count, brainData ?? brain(count));
+    case "headset":
+      return headset(count);
     case "chaos":
       return chaos(count);
     case "flatline":

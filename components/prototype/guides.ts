@@ -32,7 +32,7 @@ export const GUIDES: Record<string, Guide> = {
       "Nothing to charge or plug in: the simulated headset is part of Silvia.",
       "It acts like a small cap with 4 sensors over the parts of the brain that move the hands, worn by a pretend wearer.",
     ],
-    notFound: "The simulated headset is always found.",
+    notFound: "In real life, check the headset is on and charged and that the computer can reach it. Here, Search again finds the simulated headset.",
     sits: "Nothing to fit: the simulated headset plays a pretend wearer.",
     sensors: "With a real cap, the sensors sit on top of the head, over the areas that move the hands.",
     prep: "With a real headset, this card says where it sits and how to prepare hair and skin.",

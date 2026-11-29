@@ -14,10 +14,10 @@ import {
   type Session,
   type Trial,
 } from "./model";
-import { ArrowIcon, Badge, Button, Card, CardHeader, CheckIcon, Dot, StepFooter, StepHeader, WORK_SIDE } from "./ui";
+import { ArrowIcon, Badge, Button, Card, CardHeader, CheckIcon, Dot, LockIcon, MinimumSlider, StepFooter, StepHeader, WORK_SIDE } from "./ui";
 import { Marker } from "./notes";
 import { Mark, Marks, OUTPUT_MARKS } from "@/components/ui/Mark";
-import { Minimum, ShieldIcon, useWords } from "./words";
+import { Hint, ShieldIcon, useWords } from "./words";
 
 /**
  * Step 5 · SEND TO AN APP (story map v2, ITERATION_3_DECISIONS.md points 3 and 10)
@@ -58,7 +58,7 @@ export function Send({
     return (
       <Blocked
         title="Send to an app"
-        text={`The ${W.profile} is out of date because the recordings changed. Train it again, then choose where its commands go.`}
+        text={`Commands come from a trained ${W.profile}, and none is in use yet. Train one first, then choose where its commands go.`}
         action={`Go to ${W.w("Train profile", "Train model")}`}
         onAction={onTrain}
       />
@@ -68,6 +68,8 @@ export function Send({
   const pass = model.conf.filter((c) => c >= output.threshold).length;
   const wrongPass = model.unsure.filter((u) => u.wrong && u.conf >= output.threshold).length;
   const target = INTEGRATIONS.find((i) => i.target === output.target)!;
+  // OUT-01: required to continue: at least one command must do something
+  const nothingMapped = output.map.LEFT === "none" && output.map.RIGHT === "none";
 
   return (
     <>
@@ -91,6 +93,11 @@ export function Send({
 
             <Card className="relative flex flex-1 flex-col">
               <Marker n={1} />
+              {/* OUT-01: what this target does with LEFT and RIGHT, in one line */}
+              <p className="border-b border-raised bg-void/30 px-5 py-2.5 text-[16px] leading-[1.5] text-soft">
+                <span className="font-medium text-bone">{preview ? "Robot arm" : target.name}:</span>{" "}
+                {preview ? INTEGRATIONS.find((i) => i.id === "ros")!.does : target.does}
+              </p>
               {preview ? (
                 <RobotPreview model={model} output={output} asked={requests.includes("ros")} onRequest={() => onRequest("ros")} onBack={() => setPreview(false)} back={target.name} />
               ) : output.target === "game" ? (
@@ -107,17 +114,18 @@ export function Send({
           {/* what each command does, and the safety gate: the same for every interface */}
           <Card className="relative flex flex-col">
             <Marker n={2} />
-            <CardHeader title="What each command does" />
+            <CardHeader title="What each command does" sub="Required: at least one must do something" />
             <div className="flex flex-col gap-3 px-5 py-4 short:gap-2.5 short:py-3">
               {(["LEFT", "RIGHT"] as Cue[]).map((c) => (
                 <label key={c} className="flex flex-col gap-1.5">
-                  <span className="text-[13.5px] text-muted">
-                    When the wearer imagines <span className="font-mono text-bone">{c}</span>
+                  <span className="text-[15px] text-muted">
+                    When the wearer imagines <span className="font-mono text-bone">{c}</span> <span className="text-dim">(their {c === "LEFT" ? "left" : "right"} hand)</span>
                   </span>
                   <select
                     value={output.map[c]}
                     onChange={(e) => set({ map: { ...output.map, [c]: e.target.value as Action } })}
-                    className="h-10 rounded-lg border border-divider bg-surface px-3 text-[14.5px] text-bone outline-none focus:border-pulse"
+                    aria-invalid={nothingMapped || undefined}
+                    className={`h-10 rounded-lg border bg-surface px-3 text-[16px] text-bone outline-none focus:border-pulse ${nothingMapped ? "border-bad" : "border-divider"}`}
                   >
                     {(["left", "right", "none"] as Action[]).map((a) => (
                       <option key={a} value={a}>
@@ -127,42 +135,48 @@ export function Send({
                   </select>
                 </label>
               ))}
+              {nothingMapped && <p className="text-[16px] text-bad">Choose an action for LEFT or RIGHT to continue.</p>}
               {/* the profile has no "rest" command, so resting isn't guaranteed to send nothing (the data scientist review, finding 5) */}
-              <p className="text-[13px] leading-[19px] text-muted">
+              <p className="text-[14px] leading-[1.45] text-muted">
                 When the {W.profile} isn&apos;t sure, nothing is sent. Resting can still send a command: raise the minimum if it does.
               </p>
             </div>
 
-            <div className="relative mt-auto flex flex-col gap-3 border-t border-raised bg-safety/[0.05] px-5 py-4 short:gap-2 short:py-3">
+            <div className="relative mt-auto flex flex-col gap-3 border-t border-raised bg-void/30 px-5 py-4 short:gap-2 short:py-3">
               <Marker n={3} />
               <div className="flex items-center justify-between gap-3">
-                <label htmlFor="gate" className="flex items-center gap-2 text-[15px] font-semibold text-bone">
+                <label htmlFor="gate" className="flex items-center gap-2 text-[16px] font-semibold text-bone">
                   <ShieldIcon /> Only act when sure
                 </label>
-                <span className="font-mono text-[15px] text-safety">{pctT}%</span>
+                <span className="font-mono text-[16px] text-safety">{pctT}%</span>
               </div>
-              <input
-                id="gate"
-                type="range"
-                min={50}
-                max={95}
-                step={5}
-                value={pctT}
-                onChange={(e) => set({ threshold: Number(e.target.value) / 100 })}
-                className="w-full accent-safety"
-                aria-valuetext={`${pctT}% sure`}
-              />
-              <p className="text-[13.5px] leading-[20px] text-soft">
-                Higher: fewer wrong moves, but more ignored. Of your {W.count(model.conf.length)},{" "}
-                <span className="text-bone">{pass}</span> were this sure
-                {wrongPass === 0 ? (
-                  <>; the other {model.conf.length - pass}, including every wrong guess, would be ignored.</>
+              {/* OUT-02, iteration 4: what the setting does, in one short line (the title says what it is) */}
+              <p className="text-[15px] leading-[1.45] text-muted">
+                {W.w("Higher: fewer commands, fewer mistakes.", "Threshold on the classifier's probability. Higher: fewer false positives.")}
+              </p>
+              <MinimumSlider id="gate" value={pctT} onChange={(v) => set({ threshold: v / 100 })} />
+              <p className="text-[15px] leading-[1.45] text-soft">
+                {pass === 0 ? (
+                  <>None of your {W.count(model.conf.length)} pass.</>
                 ) : (
                   <>
-                    , <span className="text-warn">including {wrongPass} wrong {wrongPass === 1 ? "guess" : "guesses"}</span>. Raise it to ignore more.
+                    {pass === model.conf.length ? (
+                      <>All your {W.count(pass)} pass,</>
+                    ) : (
+                      <>
+                        <span className="text-bone">{pass}</span> of your {W.count(model.conf.length)} pass,
+                      </>
+                    )}{" "}
+                    {wrongPass === 0 ? (
+                      <>none of them wrong.</>
+                    ) : (
+                      <span className="text-warn">
+                        {wrongPass} of them wrong.
+                      </span>
+                    )}
                   </>
-                )}{" "}
-                <span className="text-muted">{W.w("Live commands can differ.", "Per recorded trial; LDA probabilities aren't calibrated.")}</span>
+                )}
+                {W.tech && <span className="text-muted"> Per recorded trial; LDA probabilities aren&apos;t calibrated.</span>}
               </p>
             </div>
           </Card>
@@ -171,12 +185,17 @@ export function Send({
 
       <StepFooter
         status={
-          <span>
-            Commands go to <span className="text-soft">{target.name.toLowerCase()}</span>, only when <Minimum threshold={output.threshold} />.
+          // iteration 4: one natural sentence; the shield leads it, the minimum stays pink
+          <span className="flex items-center gap-2">
+            <ShieldIcon />
+            <span>
+              Silvia sends commands to {output.target === "game" ? "the demo game" : "your app"} only when it&apos;s{" "}
+              <span className="text-safety">{output.threshold >= 1 ? "100% sure" : `at least ${Math.round(output.threshold * 100)}% sure`}</span>.
+            </span>
           </span>
         }
       >
-        <Button onClick={onNext}>
+        <Button onClick={onNext} disabled={nothingMapped}>
           Next: Test it live <ArrowIcon />
         </Button>
       </StepFooter>
@@ -191,7 +210,7 @@ export function Blocked({ title, text, action, onAction, n = 5 }: { title: strin
       <div className="flex flex-1 flex-col gap-8 short:gap-5">
         <StepHeader n={n} title={title} lead="One thing to do first." />
         <Card className="flex max-w-[560px] flex-col items-start gap-4 p-6">
-          <p className="text-[15px] leading-[23px] text-soft">{text}</p>
+          <p className="text-[16px] leading-[1.45] text-soft">{text}</p>
           <Button onClick={onAction}>
             {action} <ArrowIcon />
           </Button>
@@ -234,10 +253,10 @@ function Catalogue({
       <CardHeader
         title="Where to send"
         right={
-          <span className="relative text-[13px] text-muted" role="status">
+          <span className="relative text-[14px] text-muted" role="status">
             <Marker n={6} className="-left-8 -top-0.5" />
             {noted ? (
-              <span className="proto-in text-safety">
+              <span className="proto-in text-pulse">
                 <CheckIcon className="mr-1 inline h-3.5 w-3.5" />
                 Thanks, noted: we&apos;ll let you know when {noted} is ready.
               </span>
@@ -251,7 +270,7 @@ function Catalogue({
       <div className="flex items-start gap-4 px-5 py-3 short:py-2">
         {GROUPS.map((g) => (
           <div key={g.id} className={`flex flex-col gap-1.5 ${g.id === "later" ? "min-w-0 flex-1 border-l border-raised pl-4" : ""}`}>
-            <span className="text-[12px] text-muted">{g.id === "later" ? "Coming later · tap to ask" : g.name}</span>
+            <span className="text-[13px] text-muted">{g.id === "later" ? "Coming later · click for a preview or to ask" : g.name}</span>
             <div className="flex gap-1.5">
               {INTEGRATIONS.filter((i) => i.group === g.id).map((i) => {
                 const ready = !!i.target;
@@ -266,15 +285,15 @@ function Catalogue({
                     title={ready ? i.text : `${i.text} Coming later. ${i.id === "ros" ? "See a preview." : asked ? "You asked for it." : "Click: I want this."}`}
                     onClick={() => (ready ? onPick(i.target!) : i.id === "ros" ? onPreview() : ask(i.id, i.name, asked))}
                     className={`group relative flex flex-col items-center gap-0.5 rounded-lg border px-1 pb-1 pt-0.5 transition-colors ${ready ? "w-[92px]" : "w-[70px] border-dashed"} ${
-                      on ? "border-neural bg-neural/[0.1]" : asked ? "border-safety/50" : "border-divider hover:border-dim"
+                      on ? "border-neural bg-neural/[0.1]" : asked ? "border-pulse/60" : "border-divider hover:border-dim"
                     }`}
                   >
                     <span className={`flex h-9 items-center justify-center ${ready || on ? "text-bone" : "text-muted group-hover:text-soft"}`}>
                       <Marks keys={OUTPUT_MARKS[i.id] ?? ["code"]} className={ready ? "h-6 w-6" : "h-5 w-5"} />
                     </span>
-                    <span className={`w-full text-center text-[11.5px] leading-[14px] ${on || ready ? "text-bone" : "text-muted"}`}>{i.name}</span>
+                    <span className={`w-full text-center text-[13px] leading-[1.45] ${on || ready ? "text-bone" : "text-muted"}`}>{i.name}</span>
                     {!ready && (
-                      <span className={`absolute right-1 top-0.5 font-mono text-[11px] ${asked ? "text-safety" : "text-dim group-hover:text-pulse"}`} aria-hidden="true">
+                      <span className={`absolute right-1 top-0.5 font-mono text-[13px] ${asked ? "text-pulse" : "text-dim group-hover:text-pulse"}`} aria-hidden="true">
                         {i.id === "ros" ? "◉" : asked ? "✓" : "+"}
                       </span>
                     )}
@@ -292,39 +311,126 @@ function Catalogue({
 /* ── B · the strip and the robot preview (point 10) ───────── */
 
 /** what travels where, always visible: the wearer imagines → Silvia sends a command → the app acts */
+/**
+ * Iteration 4: how a command travels, as two worked examples against the operator's own safety
+ * minimum: one sure enough (its reason in blue), one not (its reason in amber); the minimum's own pink stays for the setting.
+ * Each step has a small picture: the wearer, how sure Silvia is (the fill) against the minimum (the
+ * pink tick), and the game.
+ */
 function Strip({ output }: { output: Output }) {
+  const W = useWords();
   const act = output.map.LEFT;
   const app = output.target === "game" ? "The game" : "Your app";
-  // the example follows the safety minimum: at 90% or more, an 86% command is ignored (the consistency review, finding 7)
-  const ignored = output.threshold > 0.86;
-  const steps: ReactNode[] = [
-    <>
-      Wearer imagines <span className="font-mono text-bone">LEFT</span>
-    </>,
-    act === "none" ? (
-      <>Silvia sends nothing</>
-    ) : ignored ? (
-      <>
-        Silvia ignores <span className="font-mono text-bone">LEFT</span>, <span className="font-mono text-muted">86% sure</span> (under{" "}
-        <span className="text-safety">{Math.round(output.threshold * 100)}%</span>)
-      </>
-    ) : (
-      <>
-        Silvia sends <span className="font-mono text-bone">LEFT</span>, <span className="font-mono text-muted">86% sure</span>
-      </>
-    ),
-    act === "none" || ignored ? <>{app} doesn&apos;t move</> : <>{app} moves {act}</>,
-  ];
+  const min = Math.round(output.threshold * 100);
+  // examples that follow the minimum: one a little above it, one below it (a two-way guess is never under 50% sure)
+  // at a 100% minimum nothing passes: no command is ever completely sure
+  const above = min < 100 ? Math.min(99, Math.max(86, min + 4)) : null;
+  const below = min > 50 ? Math.max(51, min - 15) : null;
+  const chip = "flex shrink-0 items-center gap-2.5 whitespace-nowrap rounded-lg border border-raised bg-void/40 px-3 py-1";
+  const wearer = (
+    <span className={chip}>
+      <svg viewBox="0 0 24 24" fill="none" stroke="currentColor" strokeWidth="1.7" strokeLinecap="round" className="h-5 w-5 shrink-0 text-pulse" aria-hidden="true">
+        <circle cx="12" cy="8" r="3.5" />
+        <path d="M5 20a7 7 0 0 1 14 0" />
+      </svg>
+      <span>
+        {W.w(
+          <>
+            Wearer imagines the <span className="text-bone">left hand</span>
+          </>,
+          <>
+            Wearer imagines <span className="font-mono text-bone">LEFT</span>
+          </>,
+        )}
+      </span>
+    </span>
+  );
+  const bar = (sure: number, ok: boolean) => (
+    <span className="relative h-2 w-14 shrink-0 rounded-full bg-raised" role="img" aria-label={`${sure}% sure; the minimum is ${min}%`} title={`${sure}% sure · minimum ${min}%`}>
+      <span className={`absolute inset-y-0 left-0 rounded-full ${ok ? "bg-pulse" : "bg-dim"}`} style={{ width: `${sure}%` }} />
+      <span className="absolute -top-1 h-4 w-0.5 rounded-full bg-safety" style={{ left: `calc(${min}% - 1px)` }} />
+    </span>
+  );
+  const screen = (moves: boolean, tone: string) => (
+    <svg viewBox="0 0 24 24" fill="none" stroke="currentColor" strokeWidth="1.6" strokeLinecap="round" strokeLinejoin="round" className={`h-5 w-5 shrink-0 ${tone}`} aria-hidden="true">
+      <rect x="3" y="5" width="18" height="14" rx="2" />
+      <circle cx={moves ? (act === "left" ? 9 : 15) : 12} cy="12" r="1.8" fill="currentColor" />
+      {moves && (act === "left" ? <path d="M17 12h-4M14.5 10l-2 2 2 2" /> : <path d="M7 12h4M9.5 10l2 2-2 2" />)}
+    </svg>
+  );
+  const arrow = <ArrowIcon className="h-4 w-4 shrink-0 text-dim" />;
+  const moves = act !== "none";
+
   return (
-    <div className="relative mt-1 flex items-center gap-3 rounded-xl border border-raised bg-surface/40 px-3 py-1.5 text-[13.5px] text-soft" aria-label="How a command travels">
-      <Marker n={7} className="-left-3 -top-3" />
-      {steps.map((st, i) => (
-        <span key={i} className="flex items-center gap-3">
-          <span className="rounded-lg border border-raised bg-void/40 px-3 py-0.5">{st}</span>
-          {i < steps.length - 1 && <ArrowIcon className="h-4 w-4 text-dim" />}
-        </span>
-      ))}
-      <span className="ml-auto text-[13px] text-muted">Silvia sends commands, never brain data.</span>
+    <div className="mt-1 flex flex-col gap-1.5">
+      {/* iteration 4: both examples share one grid, so their boxes line up as columns; it spans the full
+          width, like the cards below, with the boxes sharing the extra space */}
+      <div
+        className="relative grid grid-cols-[minmax(max-content,1fr)_auto_minmax(max-content,1.4fr)_auto_minmax(max-content,1fr)] items-center gap-x-3 gap-y-2 rounded-xl border border-raised bg-surface/40 px-3 py-2.5 text-[15px] text-soft"
+        aria-label="How a command travels"
+      >
+        <Marker n={7} className="-left-3 -top-3" />
+        {/* sure enough: sent (at 100%, a note in its place) */}
+        {above === null ? (
+          <span className={`${chip} col-span-5`}>At a 100% minimum, Silvia sends nothing: no command is ever completely sure.</span>
+        ) : (
+        <>
+          {wearer}
+          {arrow}
+          <span className={chip}>
+            {bar(above, true)}
+            <span>
+              {W.w(
+                <>
+                  {above}% sure, <span className="text-pulse">over your {min}%: Silvia sends LEFT</span>
+                </>,
+                <>
+                  <span className="text-pulse">Silvia sends LEFT</span>, <span className="font-mono">{above}%</span> <span className="text-pulse">≥ {min}%</span>
+                </>,
+              )}
+            </span>
+          </span>
+          {arrow}
+          <span className={chip}>
+            {screen(moves, moves ? "text-pulse" : "text-dim")}
+            <span>{moves ? `${app} moves ${act}` : `${app} doesn't move: LEFT is set to nothing`}</span>
+          </span>
+        </>
+        )}
+        {/* not sure enough: ignored; only the reason is amber */}
+        <>
+          {wearer}
+          {arrow}
+          {below !== null ? (
+            <>
+              <span className={chip}>
+                {bar(below, false)}
+                <span>
+                  {W.w(
+                    <>
+                      Only {below}% sure, <span className="text-warn">under your {min}%: Silvia ignores it</span>
+                    </>,
+                    <>
+                      <span className="text-warn">Ignored:</span> <span className="font-mono">{below}%</span> <span className="text-warn">&lt; {min}%</span>
+                    </>,
+                  )}
+                </span>
+              </span>
+              {arrow}
+              <span className={chip}>
+                {screen(false, "text-dim")}
+                <span>{app} doesn&apos;t move</span>
+              </span>
+            </>
+          ) : (
+            <span className={`${chip} col-span-3`}>At a {min}% minimum nothing is ignored: every command goes through.</span>
+          )}
+        </>
+      </div>
+      <span className="flex items-center gap-1.5 text-[14px] text-muted">
+        <LockIcon className="h-3.5 w-3.5 shrink-0" />
+        <span>{W.w("Silvia sends only commands, never brain data.", "Silvia sends commands, never brain data.")}</span>
+      </span>
     </div>
   );
 }
@@ -371,18 +477,18 @@ function RobotPreview({
               </g>
             </g>
           </svg>
-          <p className="font-mono text-[12.5px] text-muted" aria-live="polite">
+          <p className="font-mono text-[13px] text-muted" aria-live="polite">
             {cue} · {Math.floor(conf * 100)}% sure → {sent ? `gripper turns ${act}` : "ignored"}
           </p>
         </div>
         <div className="flex flex-col items-start gap-3">
-          <p className="text-[13.5px] leading-[20px] text-soft">
+          <p className="text-[15px] leading-[1.45] text-soft">
             A preview of what a command would do: LEFT turns the gripper left, RIGHT turns it right, sent over ROS 2. It isn&apos;t available yet.
           </p>
           <Button size="sm" variant={asked ? "secondary" : "primary"} onClick={onRequest}>
             {asked ? (
               <>
-                <CheckIcon className="h-3.5 w-3.5 text-safety" /> Thanks, noted
+                <CheckIcon className="h-3.5 w-3.5 text-pulse" /> Thanks, noted
               </>
             ) : (
               "I want this"
@@ -410,7 +516,7 @@ function Route({ model, target, status }: { model: Model; target: Pick<Integrati
       <span className="relative h-px flex-1 overflow-hidden bg-divider" aria-hidden="true">
         <span className="proto-flow absolute inset-y-[-2px] left-0 w-full" />
       </span>
-      <span className="flex items-center gap-2 text-[15px] font-semibold text-bone">
+      <span className="flex items-center gap-2 text-[16px] font-semibold text-bone">
         <Mark k={target.icon} /> {target.name}
       </span>
       {status}
@@ -427,7 +533,7 @@ function GameOptions({ output, model, tries }: { output: Output; model: Model; t
   const W = useWords();
   return (
     <div className="flex flex-1 flex-col gap-3 px-5 py-4 short:gap-2.5 short:py-3">
-      <p className="text-[14px] leading-[21px] text-soft">A simple game built into Silvia, to test your {W.profile} before you connect a real app.</p>
+      <Hint className="text-[16px] leading-[1.45] text-soft">A simple game built into Silvia, to test your {W.profile} before you connect a real app.</Hint>
       <Replay output={output} model={model} tries={tries} />
     </div>
   );
@@ -457,13 +563,13 @@ function Replay({ output, model, tries }: { output: Output; model: Model; tries:
           {W.Try} {t.n}: wearer imagined <span className="text-bone">{t.cue}</span> → Silvia guessed <span className="text-bone">{guess}</span>,{" "}
           <span className="text-muted">{Math.floor(conf * 100)}% sure</span> →{" "}
           {under ? (
-            <>
-              ignored, under <span className="text-safety">{Math.round(output.threshold * 100)}%</span>
-            </>
+            // iteration 4: the ignored outcome in amber, so it stands out from the rest of the line
+            <span className="text-warn">ignored, under {Math.round(output.threshold * 100)}%</span>
           ) : act === "none" ? (
             "set to do nothing"
           ) : (
-            `the dot moves ${act}`
+            // iteration 4: what went through, in blue (what was ignored is amber)
+            <span className="text-pulse">the dot moves {act}</span>
           )}
         </>,
       );
@@ -474,7 +580,7 @@ function Replay({ output, model, tries }: { output: Output; model: Model; tries:
   return (
     <div className="flex flex-col gap-2 rounded-lg border border-raised bg-void/30 px-4 py-3">
       <div className="flex items-center justify-between gap-3">
-        <span className="text-[14px] font-medium text-bone">
+        <span className="text-[16px] font-medium text-bone">
           Your {W.count(used.length)}, replayed <span className="font-normal text-muted">(not live)</span>
         </span>
       </div>
@@ -484,11 +590,11 @@ function Replay({ output, model, tries }: { output: Output; model: Model; tries:
           <span key={i} className="absolute top-1/2 h-1.5 w-1.5 -translate-x-1/2 -translate-y-1/2 rounded-full bg-raised" style={{ left: `${8 + i * 14}%` }} />
         ))}
         <span
-          className="absolute top-1/2 h-5 w-5 -translate-x-1/2 -translate-y-1/2 rounded-full bg-pulse shadow-[0_0_18px_rgba(96,165,250,0.7)] transition-[left] duration-300"
+          className="absolute top-1/2 h-5 w-5 -translate-x-1/2 -translate-y-1/2 rounded-full bg-pulse transition-[left] duration-300"
           style={{ left: `${8 + pos * 14}%` }}
         />
       </div>
-      <p className="min-h-[19px] font-mono text-[12.5px] leading-[19px] text-soft" aria-live="polite">
+      <p className="min-h-[19px] font-mono text-[13px] leading-[1.45] text-soft" aria-live="polite">
         {line ?? `Replaying your ${W.tries}…`}
       </p>
     </div>
@@ -534,7 +640,7 @@ function AppOptions({ output, model, target }: { output: Output; model: Model; t
       target={target}
       status={
         <span
-          className="relative ml-1 flex items-center gap-2 text-[13px] text-soft"
+          className="relative ml-1 flex items-center gap-2 text-[14px] text-soft"
           title={connected ? "In your project, run the code to connect your app." : "In this prototype, a sample app connects by itself."}
         >
           <Marker n={4} className="-right-3 -top-5" />
@@ -559,7 +665,7 @@ function AppOptions({ output, model, target }: { output: Output; model: Model; t
                 type="button"
                 aria-selected={lang === id}
                 onClick={() => setLang(id)}
-                className={`rounded px-2 py-0.5 text-[12.5px] transition-colors ${lang === id ? "bg-raised text-bone" : "text-muted hover:text-soft"}`}
+                className={`rounded px-2 py-0.5 text-[13px] transition-colors ${lang === id ? "bg-raised text-bone" : "text-muted hover:text-soft"}`}
               >
                 {label}
               </button>
@@ -567,7 +673,7 @@ function AppOptions({ output, model, target }: { output: Output; model: Model; t
           </div>
           <span className="relative ml-auto flex min-w-0 items-center">
             <Marker n={5} className="-left-8 -top-0.5" />
-            <span className="truncate text-[12px] text-muted" title="The key only works with simulated data.">
+            <span className="truncate text-[13px] text-muted" title="The key only works with simulated data.">
               Test key, simulated data only
             </span>
           </span>
@@ -581,7 +687,7 @@ function AppOptions({ output, model, target }: { output: Output; model: Model; t
             )}
           </Button>
         </div>
-        <pre className="overflow-x-auto bg-void/50 px-4 py-2 font-mono text-[12px] leading-[17px] text-soft short:py-1.5 short:leading-[16px]">
+        <pre className="overflow-x-auto bg-void/50 px-4 py-2 font-mono text-[13px] leading-[1.45] text-soft short:py-1.5 short:leading-[1.45]">
           <code>
             <Code code={code} />
           </code>
@@ -593,7 +699,7 @@ function AppOptions({ output, model, target }: { output: Output; model: Model; t
         <Button size="sm" variant="secondary" onClick={test} disabled={!connected}>
           Send a test command
         </Button>
-        <div className="min-w-0 flex-1 break-all rounded-md border border-raised bg-void/50 px-2.5 py-1 font-mono text-[11.5px] leading-[16px] text-soft" title="What your app receives">
+        <div className="min-w-0 flex-1 break-all rounded-md border border-raised bg-void/50 px-2.5 py-1 font-mono text-[13px] leading-[1.45] text-soft" title="What your app receives">
           {messages.length ? (
             <span key={messages.length} className="proto-in text-glow">
               {messages[0]}

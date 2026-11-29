@@ -36,7 +36,10 @@ export function Facilitator({
   setHelp,
   faults,
   setFault,
+  onReset,
 }: {
+  /** clears the saved projects and starts over, for the next participant */
+  onReset?: () => void;
   clock: Clock;
   done: boolean[];
   step: number;
@@ -99,14 +102,14 @@ export function Facilitator({
         type="button"
         onClick={() => setOpen((o) => !o)}
         aria-expanded={open}
-        className="inline-flex h-8 items-center gap-2 rounded-lg border border-warn/50 px-2.5 font-mono text-[12px] text-warn transition-colors hover:bg-warn/10"
+        className="inline-flex h-8 items-center gap-2 rounded-lg border border-warn/50 px-2.5 font-mono text-[13px] text-warn transition-colors hover:bg-warn/10"
       >
         Facilitator · {fmt(now)} {open ? "▴" : "▾"}
       </button>
       {open && (
         <section
           aria-label="Facilitator"
-          className="absolute right-0 top-full z-50 mt-2 flex w-[330px] flex-col rounded-xl border border-warn/40 bg-carbon/95 font-mono text-[12px] shadow-[0_20px_60px_rgba(0,0,0,0.6)] backdrop-blur"
+          className="absolute right-0 top-full z-50 mt-2 flex w-[420px] flex-col rounded-xl border border-warn/40 bg-carbon/95 font-mono text-[13px] shadow-[0_20px_60px_rgba(0,0,0,0.6)] backdrop-blur"
         >
           <div className="flex items-center justify-between border-b border-raised px-4 py-2.5">
             <span className="uppercase tracking-[0.12em] text-warn">
@@ -116,7 +119,7 @@ export function Facilitator({
           </div>
           <table className="w-full">
             <thead>
-              <tr className="text-[10.5px] uppercase tracking-[0.1em] text-dim">
+              <tr className="text-[13px] uppercase tracking-[0.1em] text-dim">
                 <th className="px-4 py-1.5 text-left font-normal">Step</th>
                 <th className="py-1.5 text-right font-normal">Time</th>
                 <th className="px-4 py-1.5 text-right font-normal">Help?</th>
@@ -164,13 +167,13 @@ export function Facilitator({
           </dl>
           <fieldset className="flex flex-col gap-1 border-t border-raised px-4 py-2.5">
             <legend className="sr-only">Show an error</legend>
-            <span className="mb-0.5 text-[10.5px] uppercase tracking-[0.1em] text-dim">Show an error (once)</span>
+            <span className="mb-0.5 text-[13px] uppercase tracking-[0.1em] text-dim">Show an error (once)</span>
             {FAULTS.map((f) => (
-              <label key={f.id} className="flex cursor-pointer items-center justify-between gap-3 text-muted hover:text-bone">
-                <span>
+              <label key={f.id} className="flex cursor-pointer items-start justify-between gap-3 text-muted hover:text-bone">
+                <span className="min-w-0 flex-1">
                   {f.name} <span className="text-dim">· {f.where}</span>
                 </span>
-                <input type="checkbox" checked={faults.includes(f.id)} onChange={(e) => setFault(f.id, e.target.checked)} className="accent-warn" />
+                <input type="checkbox" checked={faults.includes(f.id)} onChange={(e) => setFault(f.id, e.target.checked)} className="mt-1 shrink-0 accent-warn" />
               </label>
             ))}
           </fieldset>
@@ -184,10 +187,11 @@ export function Facilitator({
             </button>
             <button
               type="button"
-              onClick={() => window.location.reload()}
+              onClick={() => (onReset ? onReset() : window.location.reload())}
               className="rounded-md px-2.5 py-1 text-muted hover:text-bone"
+              title="Clears the projects saved in this browser, for the next participant"
             >
-              Start a new test
+              Start a new test (clear data)
             </button>
           </div>
         </section>

@@ -5,22 +5,14 @@ import type { AnchorHTMLAttributes, ReactNode } from "react";
 import type { Brand } from "@/content/brands";
 import type { Copy } from "@/content/copy";
 import { resolve, useMode } from "@/lib/mode";
-import { Decode } from "./Decode";
 
-/** `[ 03 ] // THE_PROBLEM` preceded by a hairline. */
+/** `02 · The problem`, preceded by a hairline. Iteration 4 (G-06): plain words, no code-style label or decode effect. */
 export function SectionCode({ code, className = "" }: { code: Copy; className?: string }) {
   const { mode } = useMode();
   return (
     <div className={`flex items-center gap-4 ${className}`}>
-      <m.span
-        aria-hidden="true"
-        className="h-px w-12 origin-left bg-muted/60"
-        initial={{ scaleX: 0 }}
-        whileInView={{ scaleX: 1 }}
-        viewport={{ once: true }}
-        transition={{ duration: 1.2, ease: [0.76, 0, 0.24, 1] }}
-      />
-      <Decode text={resolve(code, mode)} className="mono-label text-muted" />
+      <span aria-hidden="true" className="h-px w-12 bg-muted/60" />
+      <span className="mono-label text-muted">{resolve(code, mode)}</span>
     </div>
   );
 }
@@ -58,29 +50,28 @@ type ButtonProps = AnchorHTMLAttributes<HTMLAnchorElement> & {
   children: ReactNode;
 };
 
-/** Brutal button: 0 radius, mono label, instant inversion on hover. */
+/** The landing's button: square, mono label, instant inversion on hover. Iteration 4 (G-06) dropped the [ brackets ]. */
 export function Button({ variant = "primary", size = "md", arrow = "↗", className = "", children, ...rest }: ButtonProps) {
   const base =
-    "group inline-flex items-center justify-center gap-3 rounded-none font-mono font-medium uppercase tracking-[0.12em] transition-none select-none active:translate-y-px";
-  const sizes = size === "md" ? "h-14 px-7 text-[13px]" : "h-10 px-4 text-[11px]";
+    "group inline-flex items-center justify-center gap-3 whitespace-nowrap rounded-none font-mono font-medium uppercase tracking-[0.12em] transition-none select-none active:translate-y-px";
+  const sizes = size === "md" ? "h-14 px-7 text-[14px]" : "h-10 px-4 text-[13px] tracking-[0.08em]";
   const variants =
     variant === "primary"
       ? "bg-neural text-white hover:bg-bone hover:text-void"
       : "border border-rule text-bone hover:border-bone";
   return (
     <a data-cursor="open" className={`${base} ${sizes} ${variants} ${className}`} {...rest}>
-      <span>[ {children}</span>
-      <span className="inline-block transition-transform duration-200 ease-out group-hover:translate-x-1 group-hover:-translate-y-0.5">
+      <span>{children}</span>
+      <span className="inline-block transition-transform duration-200 ease-out group-hover:translate-x-1 group-hover:-translate-y-0.5" aria-hidden="true">
         {arrow}
       </span>
-      <span>]</span>
     </a>
   );
 }
 
 export function MonoTag({ children, className = "" }: { children: ReactNode; className?: string }) {
   return (
-    <span className={`mono-label inline-block border border-rule px-2 py-1 text-[11px] text-muted ${className}`}>
+    <span className={`mono-label inline-block border border-rule px-2 py-1 text-[13px] text-muted ${className}`}>
       {children}
     </span>
   );
@@ -95,7 +86,7 @@ export function BrandMark({ brand, className = "" }: { brand: Brand; className?:
           <path d={brand.icon.path} />
         </svg>
       )}
-      <span className="font-mono text-[12px] font-medium uppercase tracking-[0.1em]" aria-hidden={!!brand.icon}>
+      <span className="font-mono text-[13px] font-medium uppercase tracking-[0.1em]" aria-hidden={!!brand.icon}>
         {brand.name}
       </span>
     </span>

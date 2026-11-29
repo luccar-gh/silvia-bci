@@ -1,5 +1,6 @@
 "use client";
 
+import { isReduced } from "@/lib/motion";
 import { useEffect, useRef, useState, type ReactNode } from "react";
 import * as THREE from "three";
 import { useTheme, type Theme } from "@/lib/theme";
@@ -270,7 +271,10 @@ export function Head3D({
     const ro = new ResizeObserver(resize);
     ro.observe(el);
 
-    const still = window.matchMedia("(prefers-reduced-motion: reduce)").matches;
+    // G-08: holds still with reduced motion (the system setting or the page's switch), read live
+    let still = isReduced();
+    const motionWatch = new MutationObserver(() => (still = isReduced()));
+    motionWatch.observe(document.documentElement, { attributes: true, attributeFilter: ["data-motion"] });
     let visible = true;
     const io = new IntersectionObserver(([e]) => (visible = e.isIntersecting));
     io.observe(el);
@@ -302,6 +306,7 @@ export function Head3D({
     return () => {
       cancelAnimationFrame(raf);
       ro.disconnect();
+      motionWatch.disconnect();
       io.disconnect();
       disposables.forEach((d) => d.dispose());
       renderer.domElement.remove();

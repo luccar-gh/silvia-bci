@@ -9,10 +9,11 @@ import { BAKE_ORDER, CortexEngine } from "./engine";
 const FOV = 35;
 const CAMERA_Z = 6;
 
+/** LP-08 (iteration 4): fewer particles than before (256² / 192² / 128²), so scrolling stays smooth */
 function particleTier() {
   const small = window.matchMedia("(max-width: 767px), (pointer: coarse)").matches;
-  if (small) return 128;
-  return (navigator.hardwareConcurrency ?? 4) >= 8 ? 256 : 192;
+  if (small) return 104;
+  return (navigator.hardwareConcurrency ?? 4) >= 8 ? 176 : 144;
 }
 
 /**
@@ -112,6 +113,7 @@ export default function Cortex({ reduced }: { reduced: boolean }) {
 
     // With reduced motion the scene is static: render only when something changed.
     let lastKey = "";
+    let wasIdle = false;
     let raf = 0;
     let last = performance.now();
     const frame = (now: number) => {
@@ -119,6 +121,11 @@ export default function Cortex({ reduced }: { reduced: boolean }) {
       const delta = Math.min((now - last) / 1000, 0.1);
       last = now;
       if (!engine) return;
+      // LP-08: off the hero there's nothing to draw: render one last (empty) frame, then rest
+      if (engine.idle) {
+        if (wasIdle) return;
+        wasIdle = true;
+      } else wasIdle = false;
       if (reduced) {
         const s = store.get();
         const key = `${s.chapter}|${s.problemPhase}|${s.splitFocus}|${s.assembled}|${Math.round(window.scrollY)}`;
@@ -140,6 +147,8 @@ export default function Cortex({ reduced }: { reduced: boolean }) {
       window.removeEventListener("resize", resize);
       engine?.dispose();
       renderer.dispose();
+      // free the WebGL context now: toggling "Reduce motion" rebuilds the canvas
+      renderer.forceContextLoss();
       renderer.domElement.remove();
     };
   }, [reduced]);

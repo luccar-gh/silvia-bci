@@ -1,28 +1,14 @@
 "use client";
 
-import { m } from "motion/react";
-import { hero } from "@/content/copy";
+import { PROTOTYPE_START, hero } from "@/content/copy";
 import { track } from "@/lib/analytics";
-import { useStore } from "@/lib/store";
 import { Section } from "@/components/ui/Section";
 import { Swap } from "@/components/ui/Swap";
 import { Button } from "@/components/ui/primitives";
 
-const EASE = [0.16, 1, 0.3, 1] as const;
-
-function Line({ text, show, delay, className }: { text: string; show: boolean; delay: number; className: string }) {
-  return (
-    <span className={`block overflow-hidden pb-[0.05em] ${className}`}>
-      <m.span
-        className="block"
-        initial={{ y: "105%" }}
-        animate={show ? { y: "0%" } : { y: "105%" }}
-        transition={{ duration: 1, ease: EASE, delay }}
-      >
-        {text}
-      </m.span>
-    </span>
-  );
+/** one line of the title: in place from the first paint (iteration 4 dropped the slide-in, so it never waits for JavaScript) */
+function Line({ text, className }: { text: string; className: string }) {
+  return <span className={`block pb-[0.05em] ${className}`}>{text}</span>;
 }
 
 /**
@@ -32,19 +18,17 @@ function Line({ text, show, delay, className }: { text: string; show: boolean; d
  * straddle the fixed canvas (z-1).
  */
 export function Hero() {
-  const assembled = useStore((s) => s.assembled);
-  const disturbed = useStore((s) => s.disturbed);
   const last = hero.title.length - 1;
 
   return (
     <Section id="hero" chapter="hero" layered={false} className="min-h-[100svh]">
       <div
         data-cursor="disturb"
-        className="mx-auto flex min-h-[100svh] max-w-[1600px] flex-col px-4 pb-6 pt-24 md:px-8 md:pb-8 lg:pb-14"
+        className="mx-auto flex min-h-[100svh] max-w-[1600px] flex-col px-4 pb-6 pt-24 md:px-8 md:pb-8 lg:pb-12 lg:pt-32"
       >
         <div className="relative z-[2] flex flex-col gap-1">
-          {hero.hud.map((l, i) => (
-            <span key={l} className={`mono-label ${i === 2 ? "text-bone" : "text-muted"}`}>
+          {hero.hud.map((l) => (
+            <span key={l} className="mono-label text-muted">
               {l}
             </span>
           ))}
@@ -56,13 +40,7 @@ export function Hero() {
           className="mt-6 font-heavy text-[clamp(2rem,9vw,3.25rem)] font-black uppercase leading-[0.86] tracking-[-0.05em] md:mt-10 md:text-[clamp(3rem,6.2vw,8.5rem)]"
         >
           {hero.title.map((l, i) => (
-            <Line
-              key={l}
-              text={l}
-              show={assembled}
-              delay={0.05 + i * 0.08}
-              className={`relative ${i === last ? "z-0 text-dim" : "z-[2] text-bone"}`}
-            />
+            <Line key={l} text={l} className={`relative ${i === last ? "z-0 text-dim" : "z-[2] text-bone"}`} />
           ))}
         </h1>
 
@@ -70,17 +48,16 @@ export function Hero() {
         <div data-anchor="hero-stage" aria-hidden="true" className="min-h-[30svh] flex-1 md:min-h-8" />
 
         <div className="relative z-[2] flex flex-col gap-8 lg:flex-row lg:items-end lg:justify-between">
-          <m.div
-            className="flex flex-col gap-6"
-            initial={{ y: 16 }}
-            animate={assembled ? { y: 0 } : {}}
-            transition={{ duration: 0.9, ease: EASE, delay: 0.45 }}
-          >
-            <Swap v={hero.lead} as="p" className="max-w-[46ch] text-[17px] leading-[28px] text-soft md:text-[20px] md:leading-[30px]" />
+          <div className="flex flex-col gap-6">
+            {/* LP-01: who it's for, then what it does, readable without scrolling */}
+            <div className="flex max-w-[52ch] flex-col gap-3">
+              <Swap v={hero.audience} as="p" className="text-[17px] font-medium leading-[26px] text-bone md:text-[20px] md:leading-[30px]" />
+              <Swap v={hero.lead} as="p" className="text-[17px] leading-[27px] text-soft md:text-[19px] md:leading-[30px]" />
+            </div>
             {/* the prototype first: it opens from 1024 px up; below, where it can't be used, the button goes to the "Try the prototype" block */}
             <div className="flex flex-wrap gap-3">
               <span className="hidden lg:flex">
-                <Button href="/prototype" arrow="→" onClick={() => track("proto_open", { place: "hero" })}>
+                <Button href={PROTOTYPE_START} arrow="→" onClick={() => track("proto_open", { place: "hero" })}>
                   {hero.tryIt}
                 </Button>
               </span>
@@ -89,26 +66,15 @@ export function Hero() {
                   {hero.tryIt}
                 </Button>
               </span>
-              <Button href="#protocol" variant="secondary" arrow="↓">
+              <Button href="#signal" variant="secondary" arrow="↓">
                 {hero.secondary}
               </Button>
             </div>
-          </m.div>
+          </div>
 
-          <m.div
-            className="flex flex-col items-start gap-3 lg:items-end"
-            initial={{ opacity: 0 }}
-            animate={{ opacity: assembled ? 1 : 0 }}
-            transition={{ delay: 0.9, duration: 0.6 }}
-          >
-            <span
-              className={`mono-label text-pulse transition-opacity duration-700 ${disturbed ? "opacity-0" : "opacity-100"}`}
-            >
-              <span className="hidden [@media(pointer:fine)]:inline">{hero.hint} ↘</span>
-              <span className="[@media(pointer:fine)]:hidden">{hero.hintTouch}</span>
-            </span>
+          <div className="flex flex-col items-start gap-3 lg:items-end">
             <Swap v={hero.ticker} className="mono-label text-muted" />
-          </m.div>
+          </div>
         </div>
       </div>
     </Section>

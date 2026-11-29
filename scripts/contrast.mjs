@@ -46,7 +46,7 @@ const CHECKS = {
   ],
   app: [
     ...["dim", "muted", "soft", "bone", "pulse", "glow", "warn", "bad", "safety"].flatMap((t) => ["void", "carbon", "surface"].map((b) => [t, b, 4.5])),
-    ...["muted", "soft", "bone"].map((t) => [t, "raised", 4.5]),
+    ...["dim", "muted", "soft", "bone"].map((t) => [t, "raised", 4.5]),
     ["#ffffff", "neural", 4.5],
     // the notes layer's markers and the pink Pause buttons: `void` text on a coloured fill
     ...["pulse", "glow", "safety"].map((b) => ["void", b, 4.5]),

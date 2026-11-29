@@ -29,7 +29,7 @@ export function Manifesto() {
                 >
                   <dt className="mono-label text-muted">{row.key}</dt>
                   <dd>
-                    <Swap v={row.value} className="text-[13px] font-medium uppercase tracking-[0.04em] text-bone" />
+                    <Swap v={row.value} className="text-[14px] font-medium uppercase tracking-[0.04em] text-bone" />
                   </dd>
                 </m.div>
               ))}

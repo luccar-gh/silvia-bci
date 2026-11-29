@@ -32,7 +32,7 @@ function SoftwareBand() {
         <Swap v={sw.text} as="p" className="max-w-[42ch] text-[16px] leading-[26px] text-soft" />
         <ul className="flex flex-wrap gap-2">
           {sw.kinds.map((k) => (
-            <li key={k} className="mono-label border border-rule px-2.5 py-1.5 text-[11px] text-muted">
+            <li key={k} className="mono-label border border-rule px-2.5 py-1.5 text-[13px] text-muted">
               {k}
             </li>
           ))}
@@ -40,11 +40,11 @@ function SoftwareBand() {
       </div>
       {/* illustrative: three decoded classes driving a speller */}
       <div className="overflow-hidden rounded-lg border border-raised bg-surface/80 md:col-span-2 lg:col-span-1">
-        <div className="flex h-9 items-center justify-between border-b border-raised px-4 font-mono text-[11px] text-muted">
+        <div className="flex h-9 items-center justify-between border-b border-raised px-4 font-mono text-[13px] text-muted">
           <span>app://speller</span>
           <span className="uppercase tracking-[0.12em]">[ simulated ]</span>
         </div>
-        <div className="flex flex-col gap-1 px-4 py-3 font-mono text-[12px] leading-[22px]">
+        <div className="flex flex-col gap-1 px-4 py-3 font-mono text-[13px] leading-[22px]">
           {sw.mapping.map(([cls, act]) => (
             <span key={cls} className="text-muted">
               <span className="text-bone">{cls.padEnd(5)}</span> <span className="text-pulse">→ {act}</span>

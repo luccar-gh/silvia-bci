@@ -13,7 +13,7 @@ type Status = "idle" | "loading" | "success" | "invalid" | "error";
 
 const EMAIL = /^[^\s@]+@[^\s@]+\.[^\s@]{2,}$/;
 
-/** [ 11 ] OPEN CHANNEL: early access as a terminal. Every keystroke fires a neural pulse. */
+/** 08 · EARLY ACCESS: a plain sign-up form (iteration 4, LP-07). */
 export function OpenChannel() {
   const [email, setEmail] = useState("");
   const [role, setRole] = useState("");
@@ -42,7 +42,7 @@ export function OpenChannel() {
       const res = await fetch("/api/early-access", {
         method: "POST",
         headers: { "content-type": "application/json" },
-        body: JSON.stringify({ email: email.trim(), role, idea, company: form.get("company") ?? "" }),
+        body: JSON.stringify({ email: email.trim(), role, idea, company: form.get("hp_extra") ?? "" }),
       });
       if (res.status === 422) {
         setStatus("invalid");
@@ -68,9 +68,12 @@ export function OpenChannel() {
             ? openChannel.states.error
             : "";
 
+  const F = openChannel.fields;
+  const field = "h-12 w-full rounded-lg border border-divider bg-surface px-3.5 text-[16px] text-bone outline-none transition-colors placeholder:text-dim focus:border-pulse";
+
   return (
-    <Section id="open-channel" chapter="cta" className="py-20 md:py-48">
-      <Frame className="gap-y-10 md:gap-y-14">
+    <Section id="open-channel" chapter="cta" className="py-16 md:py-28">
+      <Frame className="gap-y-8 md:gap-y-12">
         <div className="col-span-4 md:col-span-8 lg:col-span-12">
           <SectionCode code={openChannel.code} />
         </div>
@@ -79,110 +82,109 @@ export function OpenChannel() {
           <Swap v={openChannel.lead} as="p" className="max-w-[44ch] text-[17px] leading-[28px] text-soft md:text-[19px] md:leading-[30px]" />
         </div>
 
+        {/* LP-07 (iteration 4): an ordinary form with labelled fields and one clear button, not a terminal */}
         <form
           onSubmit={submit}
           noValidate
+          aria-labelledby="open-channel-title"
+          // iteration 4: the particle brain sits behind the form again (components/cortex/engine.ts, chapter "cta"),
+          // seen through a see-through, blurred card as in iteration 3
           data-anchor="terminal"
-          className="col-span-4 self-end overflow-hidden rounded-lg border border-raised bg-surface/75 backdrop-blur-md md:col-span-8 lg:col-span-6"
+          className="col-span-4 flex flex-col gap-6 self-end rounded-lg border border-raised bg-surface/75 p-5 backdrop-blur-md md:col-span-8 md:p-7 lg:col-span-6"
         >
-          <div className="flex h-10 items-center justify-between border-b border-raised px-4 font-mono text-[11px] uppercase tracking-[0.12em] text-muted">
-            <span>Silvia/shell · v0.1</span>
-            <span>Session 0x5F1A</span>
+          <div className="flex flex-col gap-2">
+            <label htmlFor={`${ids}-email`} className="text-[16px] font-medium text-bone">
+              {F.email}
+            </label>
+            <input
+              id={`${ids}-email`}
+              type="email"
+              name="email"
+              autoComplete="email"
+              required
+              value={email}
+              onChange={(e) => {
+                setEmail(e.target.value);
+                if (status === "invalid" || status === "error") setStatus("idle");
+              }}
+              onKeyDown={keystroke}
+              aria-invalid={status === "invalid" || undefined}
+              aria-describedby={`${ids}-email-hint ${ids}-status`}
+              placeholder="you@lab.org"
+              className={`${field} ${status === "invalid" ? "border-bad" : ""}`}
+            />
+            <span id={`${ids}-email-hint`} className="text-[15px] text-muted">
+              {F.emailHint}
+            </span>
           </div>
-          <div className="flex flex-col gap-5 p-5 font-mono text-[13px] md:p-6">
-            <p className="text-bone">
-              <span className="text-dim">$</span> silvia request-access
-            </p>
 
-            <label htmlFor={`${ids}-email`} className="flex flex-wrap items-center gap-x-3 gap-y-2">
-              <span className="text-pulse">&gt; email:</span>
-              <input
-                id={`${ids}-email`}
-                type="email"
-                name="email"
-                autoComplete="email"
-                required
-                value={email}
-                onChange={(e) => {
-                  setEmail(e.target.value);
-                  if (status === "invalid" || status === "error") setStatus("idle");
-                }}
-                onKeyDown={keystroke}
-                aria-invalid={status === "invalid"}
-                aria-describedby={`${ids}-status`}
-                placeholder="you@lab.org"
-                className="min-w-0 flex-1 border-b border-raised bg-transparent py-1 text-bone caret-pulse outline-none placeholder:text-muted/70 focus:border-pulse"
-              />
-            </label>
-
-            <fieldset className="flex flex-col gap-3">
-              <legend className="mb-3 text-pulse">&gt; i am a:</legend>
-              <div className="flex flex-wrap gap-2">
-                {openChannel.roles.map((r) => (
-                  <label
-                    key={r}
-                    data-cursor="open"
-                    className={`cursor-pointer border px-2.5 py-1.5 text-[11px] uppercase tracking-[0.1em] transition-none has-[:focus-visible]:outline has-[:focus-visible]:outline-2 has-[:focus-visible]:outline-offset-2 has-[:focus-visible]:outline-pulse ${
-                      role === r ? "border-neural bg-neural text-white" : "border-raised text-muted hover:border-bone hover:text-bone"
-                    }`}
-                  >
-                    <input
-                      type="radio"
-                      name="role"
-                      value={r}
-                      checked={role === r}
-                      onChange={() => {
-                        setRole(r);
-                        pulses.fire(1);
-                      }}
-                      className="sr-only"
-                    />
-                    [ {r} ]
-                  </label>
-                ))}
-              </div>
-            </fieldset>
-
-            <label htmlFor={`${ids}-idea`} className="flex flex-col gap-2">
-              <span className="text-pulse">
-                &gt; what would you build? <span className="text-muted">(optional)</span>
-              </span>
-              <textarea
-                id={`${ids}-idea`}
-                name="idea"
-                rows={2}
-                maxLength={500}
-                value={idea}
-                onChange={(e) => setIdea(e.target.value)}
-                onKeyDown={keystroke}
-                placeholder="a VR exercise that responds to imagined movement…"
-                className="resize-none border-b border-raised bg-transparent py-1 text-bone caret-pulse outline-none placeholder:text-muted/70 focus:border-pulse"
-              />
-            </label>
-
-            {/* honeypot */}
-            <input type="text" name="company" tabIndex={-1} autoComplete="off" className="hidden" aria-hidden="true" />
-
-            <div className="flex flex-wrap items-center justify-between gap-4 pt-1">
-              <button
-                type="submit"
-                data-cursor="open"
-                disabled={status === "loading" || status === "success"}
-                className="group inline-flex h-12 items-center gap-3 bg-neural px-6 text-[12px] font-medium uppercase tracking-[0.12em] text-white hover:bg-bone hover:text-void disabled:opacity-60"
-              >
-                <span aria-hidden="true" className="text-white/70 group-hover:text-void/60">$</span> [ Enter ↵ ]
-                <span className="sr-only">: request early access</span>
-              </button>
-              <span className="text-[12px] text-muted">{openChannel.small}</span>
+          <fieldset className="flex flex-col gap-2">
+            <legend className="mb-2 text-[16px] font-medium text-bone">
+              {F.role} <span className="font-normal text-muted">· {F.optional}</span>
+            </legend>
+            <div className="flex flex-wrap gap-2">
+              {openChannel.roles.map((r) => (
+                <label
+                  key={r}
+                  data-cursor="open"
+                  className={`cursor-pointer rounded-lg border px-3 py-2 text-[15px] transition-colors has-[:focus-visible]:outline has-[:focus-visible]:outline-2 has-[:focus-visible]:outline-offset-2 has-[:focus-visible]:outline-pulse ${
+                    role === r ? "border-neural bg-neural text-white" : "border-divider text-soft hover:border-bone hover:text-bone"
+                  }`}
+                >
+                  <input
+                    type="radio"
+                    name="role"
+                    value={r}
+                    checked={role === r}
+                    onChange={() => {
+                      setRole(r);
+                      pulses.fire(1);
+                    }}
+                    className="sr-only"
+                  />
+                  {r}
+                </label>
+              ))}
             </div>
+          </fieldset>
 
+          <div className="flex flex-col gap-2">
+            <label htmlFor={`${ids}-idea`} className="text-[16px] font-medium text-bone">
+              {F.idea} <span className="font-normal text-muted">· {F.optional}</span>
+            </label>
+            <textarea
+              id={`${ids}-idea`}
+              name="idea"
+              rows={3}
+              maxLength={500}
+              value={idea}
+              onChange={(e) => setIdea(e.target.value)}
+              onKeyDown={keystroke}
+              placeholder={F.ideaPlaceholder}
+              className={`${field} h-auto resize-none py-3 leading-[24px]`}
+            />
+          </div>
+
+          {/* honeypot */}
+          {/* a field no person fills: a name that browser autofill doesn't recognise */}
+          <input type="text" name="hp_extra" tabIndex={-1} autoComplete="off" className="hidden" aria-hidden="true" />
+
+          <div className="flex flex-col items-start gap-3">
+            <button
+              type="submit"
+              data-cursor="open"
+              disabled={status === "loading" || status === "success"}
+              className="inline-flex h-12 items-center rounded-lg bg-neural px-6 text-[16px] font-medium text-white transition-colors hover:bg-deep disabled:opacity-60"
+            >
+              {status === "loading" ? openChannel.states.loading : F.submit}
+            </button>
             <p
               id={`${ids}-status`}
               role="status"
               aria-live="polite"
-              className={`min-h-5 ${status === "success" ? "text-pulse" : status === "loading" ? "text-muted" : "text-bone"}`}
+              className={`min-h-6 text-[15px] ${status === "success" ? "text-pulse" : status === "invalid" || status === "error" ? "text-bad" : "text-muted"}`}
             >
-              {line}
+              {status === "loading" ? "" : line}
             </p>
           </div>
         </form>

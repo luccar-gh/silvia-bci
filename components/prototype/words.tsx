@@ -59,6 +59,17 @@ export function useWords(): Words {
   };
 }
 
+/**
+ * G-03 / D5 (iteration 4): an explanatory hint, like "A code, not a name, so recordings don't show
+ * who it is." Shown in Plain wording only: Technical hides it, as professionals already know.
+ */
+export function Hint({ children, className = "text-[15px] leading-[1.45] text-muted", as = "p" }: { children: ReactNode; className?: string; as?: "p" | "span" }) {
+  const { tech } = useWords();
+  if (tech) return null;
+  const Tag = as;
+  return <Tag className={className}>{children}</Tag>;
+}
+
 /** sensor codes (10–20 system) in plain words: the place first, the code small */
 export const PLACE: Record<string, string> = {
   // Muse S (and the simulated headset)
@@ -142,11 +153,13 @@ export function Sure({ conf, className = "" }: { conf: number; className?: strin
   return <span className={`font-mono text-muted ${className}`}>{Math.floor(conf * 100)}% sure</span>;
 }
 
-/** the safety minimum, in pink with the shield: "Only act when at least 75% sure" */
+/** the safety minimum, with the shield: "Only act when at least 75% sure". Pink as a text accent only, never a filled button (G-04). */
 export function Minimum({ threshold, children, className = "" }: { threshold: number; children?: ReactNode; className?: string }) {
+  // iteration 4: inline text, not a flex box, so it sits on the sentence's baseline (a flex box lined up
+  // by the icon's bottom edge and rode high); the icon is nudged down to the middle of the letters
   return (
-    <span className={`inline-flex items-center gap-1.5 text-safety ${className}`}>
-      <ShieldIcon />
+    <span className={`whitespace-nowrap text-safety ${className}`}>
+      <ShieldIcon className="mr-1.5 inline-block h-4 w-4 align-[-0.2em] text-safety" />
       {children ?? <>at least {Math.round(threshold * 100)}% sure</>}
     </span>
   );
