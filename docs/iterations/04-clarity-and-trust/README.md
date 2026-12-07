@@ -20,7 +20,7 @@ At the end of the iteration, one team member reviewed four screens (Record data,
 
 ## 3. How we tested it
 
-We did not test iteration 4 with users. Before the release, AI walkthroughs and code reviews checked the build (**AI**, no people took part). Then we showed it at the pitch presentation on 30 November 2026 and got 18 written comments, 2 from staff and 16 from other students, plus notes from our own team.
+We did not test iteration 4 with users. Before the release, AI walkthroughs and code reviews checked the build (**AI**, no people took part). Then we showed it at the pitch presentation on 30 November 2026 and got 18 written forms with 37 comments, 2 forms from staff and 16 from other students, plus notes from our own team.
 
 ## 4. Results
 

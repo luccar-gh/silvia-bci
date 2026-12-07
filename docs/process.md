@@ -35,4 +35,4 @@ No people took part in the AI checks, so we never count them as user feedback.
 
 ## What we learned
 
-Speed was the big win, and we could put a new version in front of people every week. It also made it easy to build more than we had tested, and the screens filled up with text. Some testers felt the text sounded AI-made and trusted the product less, so we cut words and checked the tone of every screen. AI checks are quick, but the findings that changed the product came from people. Next time we would keep the same order, a clear brief first, then the real product in code, then tests with people.
+Speed was the big win, and we could show a new version every week. It also made it easy to build more than we had tested, and the screens filled up with text. Some testers felt the text sounded AI-made and trusted the product less, so we cut words and checked the tone of every screen. AI checks are quick, but most of the findings that changed the product came from people. Next time we would keep the same order, a clear brief first, then the real product in code, then tests with people.

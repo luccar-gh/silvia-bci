@@ -6,7 +6,7 @@ Written comments after the pitch presentation on 30 November 2026 (2 from staff,
 
 | From | Feedback | What we changed |
 |---|---|---|
-| 7 of 18 comments, and notes | **Too much text.** Screens too busy or too much information. “Slim down the text”. | The Set up screen went from 156 to 113 visible words. Shorter Plain wording. |
+| 7 of 18 forms, and notes | **Too much text.** Screens too busy or too much information. “Slim down the text”. | The Set up screen went from 156 to 113 visible words. Shorter Plain wording. |
 | Several peers | **Audience and what it does.** User needs and target audience unclear. What it does once set up. How it works. | Two levels of detail. Shorter Plain wording, more detailed Technical wording, a “How it's built” section, a Technical details view per step. |
 | Peers, notes | **Depth for experts.** Wanted more on sensitivity, the raw curve, or a plug-in model to compare models. | Technical details with raw signal, confusion matrix and four models. A Models page. |
 | Peers | **Testing and existing tools.** How was it tested? How does it improve current workflows, since many headsets ship with software? | The tests are documented in the report and in these files. A SUS test on the final version. |
@@ -54,11 +54,11 @@ Written comments after the pitch presentation on 30 November 2026 (2 from staff,
 | 4-035 | Pitch, Peer 18 | Interesting product, | P1 |
 | 4-036 | Pitch, Peer 18 | the user segment seems quite narrow, but that might not be a problem. | T3 |
 | 4-037 | Pitch, Peer 18 | One issue is that as far as I know most of the brainwave reading headsets already come with this type of software. | N2 |
-| 4-038 | Pitch, N1 | Followed the use case and recognized it (assumed it is for left/right emulation). | P1 |
-| 4-039 | Pitch, N1 | The flow is complex and the screens are busy. | T1 |
-| 4-040 | Pitch, N1 | Wants more detail on sensitivity and the raw curve, or a plug-in model so different models can be compared. Sees it as under-developed on what is going on technically. | T3 |
-| 4-041 | Pitch, N2 | Unique idea. Liked the sensor tracking and that it helps disabled people. The plain mode should be plainer and simpler. | P1 |
-| 4-042 | Pitch, N3 | Easy to understand, and the scope is clear. 'They want this from the report.' Good, well-documented process. | P1 |
+| 4-038 | Pitch, team note 1 | Followed the use case and recognized it (assumed it is for left/right emulation). | P1 |
+| 4-039 | Pitch, team note 1 | The flow is complex and the screens are busy. | T1 |
+| 4-040 | Pitch, team note 1 | Wants more detail on sensitivity and the raw curve, or a plug-in model so different models can be compared. Sees it as under-developed on what is going on technically. | N5 |
+| 4-041 | Pitch, team note 2 | Unique idea. Liked the sensor tracking and that it helps disabled people. The plain mode should be plainer and simpler. | P1 |
+| 4-042 | Pitch, team note 3 | Easy to understand, and the scope is clear. 'They want this from the report.' Good, well-documented process. | P1 |
 | 4-043 | Pitch, Staff | Per and the TA gave very good reviews of the presentation. | P1 |
 | 4-044 | Pitch, Audience | The audience did not get it to the same level. The product and customer segment are hard to understand. | T3 |
 | 4-045 | Pitch, Audience | Slim down the text in the workflow. Many people said it is too much information. | T1 |

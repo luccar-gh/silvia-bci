@@ -24,7 +24,7 @@ Three AI reviews checked the prototype first (**AI**, no people took part). Then
 | --- | --- |
 | Moderated sessions with 12 tasks, people without BCI experience (one in person, three online) | 4 |
 | Questionnaire, unmoderated | 3 |
-| Expert reviews, one by an engineer with BCI experience | 3 |
+| Expert reviews, one with BCI experience | 3 |
 | Informal testers | 2 |
 | Comments on Reddit (r/BCI, r/Neurofeedback), unverified | not counted |
 
@@ -32,7 +32,7 @@ Three AI reviews checked the prototype first (**AI**, no people took part). Then
 
 - No task failed in the four sessions and no hints were needed. Most tasks were rated 7 of 7 for ease (median), but the results screen got only 5.
 - Set-up took 23.5 s and connecting 20.3 s on average, so both met their time targets. Set-up wrong turns averaged exactly 1, just missing the target of under 1. BT3 had changed, so its 14.7 s cannot be compared with the baseline.
-- The questionnaire rated the whole workflow 3, 4 and 4 of 7. That is a different question from task ease, and those people were not watched.
+- The questionnaire rated the whole workflow 3, 4 and 4 of 7. That is a different question from task ease, and we did not watch them use it.
 - We grouped all comments into ten themes. The main ones were crowded screens and small text, text that looked AI-generated and lowered trust, two of four participants thinking Silvia was for patients, and not knowing what was simulated.
 
 No session participant had BCI experience, so the results say more about clarity than about fit with real BCI work. The task table, the UX targets, the themes and every comment are in [feedback.md](feedback.md).

@@ -26,7 +26,7 @@ Six people without BCI experience used the live prototype on 5 December 2026 in 
 - All six people did all five tasks alone, with no hints.
 - The mean SUS score was 78.3 (median 80, range 60 to 95). Four of six scored above the usual average of 68.
 - Two people asked for less crowded screens.
-- Only two of six could say who Silvia is for. They started directly in the prototype, without the landing page.
+- Only two of six could say who Silvia is for. All six had started directly in the prototype, without the landing page.
 
 This was a convenience sample of six people from one dinner, none with BCI experience, with simulated data. One team member was both moderator and note-taker, the SUS statements were in English while the participants were Romanian speakers, and we had no earlier SUS to compare with. The tasks, the times, every answer and the scores are in [feedback.md](feedback.md).
 

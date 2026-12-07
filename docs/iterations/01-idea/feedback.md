@@ -16,7 +16,7 @@ Feedback at the idea presentation on 9 November 2026, from course staff and othe
 
 | ID | From | Feedback | Theme |
 |---|---|---|---|
-| 1-001 | Idea pres., Peer | Peers praised the niche, highly futuristic concept and liked the interactive QR code. | P1 |
+| 1-001 | Idea pres., Peer | Peers praised the niche and highly futuristic concept and liked the interactive QR code. | P1 |
 | 1-002 | Idea pres., Peer | One student said the poster's dark background made the text very hard to read. | T9 |
 | 1-003 | Idea pres., Peer | Another peer asked for more clarity on what the Dev-X (developer experience) looks like in practice. | T3 |
 | 1-004 | Idea pres., Staff | Pitch intro too long (1 min 58 s). Prepare a one-minute elevator pitch and describe the company in one simple sentence instead of going straight into technical complexity. | T3 |
