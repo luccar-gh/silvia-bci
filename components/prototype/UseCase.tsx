@@ -7,6 +7,7 @@ import {
   Button,
   Card,
   CardHeader,
+  MoreDetails,
   SIDE_WORK,
   StepFooter,
   StepHeader,
@@ -85,7 +86,8 @@ export function UseCase({
         <StepHeader
           n={8}
           title="Example: hand therapy after a stroke"
-          lead={`What a researcher could build with Silvia: when a patient imagines squeezing a weak hand, a robotic glove closes it. The same left or right hand ${W.profile} drives it.`}
+          // iteration 5: one line; the profile it uses is in the steps and the bottom bar
+          lead="What a researcher could build with Silvia: a patient imagines squeezing a weak hand, and a robotic glove closes it."
           right={
             hasResult &&
             onTest && (
@@ -97,10 +99,8 @@ export function UseCase({
         />
 
         <div
-          className={SIDE_WORK.replace(
-            "xl:grid-cols-[360px_minmax(0,1fr)]",
-            "xl:grid-cols-[minmax(0,1fr)_380px]",
-          )}
+          // iteration 5: both cards reach down to the bottom bar
+          className={`${SIDE_WORK.replace("xl:grid-cols-[360px_minmax(0,1fr)]", "xl:grid-cols-[minmax(0,1fr)_380px]")} flex-1`}
         >
           <Card className="relative flex flex-col overflow-hidden">
             <Marker n={1} />
@@ -214,15 +214,24 @@ export function UseCase({
                 </li>
               ))}
             </ol>
+            {/* iteration 5: one line always; who does what, folded */}
             <div className="mt-auto flex flex-col gap-2 border-t border-raised px-5 py-3 text-[14px] leading-[1.45] text-muted">
-              <span>
-                <span className="text-bone">Who does what:</span> the researcher builds this with Silvia. In the finished therapy product, a therapist would be the operator (sets the weak hand, watches, can pause the glove) and the patient the wearer.
-              </span>
-              <span>Each session would start with the 1-minute check from the test&apos;s summary.</span>
-              <span>
-                An example: the glove and its software would be a medical
-                product of their own. Silvia isn&apos;t a medical device.
-              </span>
+              <span>An example: the glove and its software would be a medical product of their own. Silvia isn&apos;t a medical device.</span>
+              <MoreDetails label="Who does what">
+                <span className="flex flex-col gap-2 text-[14px] leading-[1.45] text-muted">
+                  <span>
+                    The researcher builds this with Silvia. In the finished therapy product, a therapist would be the operator (sets the weak hand, watches, can pause the glove)
+                    and the patient the wearer.
+                  </span>
+                  {/* iteration 5: the check moved from the test's summary to Set up → Technical details */}
+                  <span>
+                    {W.w(
+                      `Each day would start with a 1-minute check: 20 ${W.tries}, to see whether the ${W.profile} still works for the patient.`,
+                      "Each session would start with a 20-trial calibration check of the saved model.",
+                    )}
+                  </span>
+                </span>
+              </MoreDetails>
             </div>
           </Card>
         </div>

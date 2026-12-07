@@ -61,10 +61,10 @@ try {
 
   // 4 · Train model: progress, then the result
   await open("demo=4&notes=1");
-  await click("Train profile");
+  await click("Train model");
   await sleep(2600);
   await shot("04a-train-model-progress");
-  await until(`document.querySelector("main").textContent.includes("Can you use it?")`, 15000);
+  await until(`document.querySelector("main").textContent.includes("Can you use it?")`, 40000);
   await sleep(800);
   await shot("04b-train-model-result");
 

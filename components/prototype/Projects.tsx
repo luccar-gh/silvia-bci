@@ -38,7 +38,10 @@ export function Projects({
       <div className="flex flex-1 flex-col gap-7 short:gap-5">
         <StepHeader
           title="Projects"
-          lead="A project keeps one study's recordings, profiles and test results together. Open one to carry on, or start a new one."
+          lead={W.w(
+            "A project keeps one study's recordings, models and test results together. Open one to carry on, or start a new one.",
+            "A project groups one study's sessions, models and runs. Open one, or start a new one.",
+          )}
           right={
             <Button onClick={onNew}>
               New project <ArrowIcon />
@@ -87,7 +90,7 @@ export function Projects({
                         {p.session ? W.count(p.session.trials.length) : `No ${W.tries}`} · {p.profiles.length} {p.profiles.length === 1 ? W.profile : `${W.profile}s`}
                       </span>
                       <span className="text-muted">
-                        {model ? <Score accuracy={model.accuracy} short /> : "Not trained"} · {p.runs.length} {p.runs.length === 1 ? "test" : "tests"} saved
+                        {model ? <Score accuracy={model.accuracy} short /> : "Not trained"} · {p.runs.length} {p.runs.length === 1 ? W.w("test", "run") : W.w("tests", "runs")} saved
                       </span>
                     </span>
                     <span className="flex items-center gap-1 text-[16px] text-pulse">

@@ -1,11 +1,11 @@
 "use client";
 
-import { useEffect, useState } from "react";
-import { MIN_PER_HAND, RECOMMENDED_TRIES, WINDOW_MS, checkOn, trainModel, type Cue, type Model, type Session, type Trial } from "./model";
+import { useEffect, useState, type ReactNode } from "react";
+import { ALGOS, MIN_PER_HAND, RECOMMENDED_TRIES, checkOn, trainModel, type Cue, type Model, type Session, type Trial } from "./model";
 import { AlertIcon, ArrowIcon, Badge, Button, Card, CheckIcon, InfoIcon, MoreDetails, Spinner, StepFooter, StepHeader } from "./ui";
 import { CardHeader, HALVES, WORK_SIDE } from "./ui";
 import { Marker } from "./notes";
-import { Hint, Sure, outOf10, useWords } from "./words";
+import { Hint, outOf10, useWords } from "./words";
 
 /**
  * Step 4 · TRAIN PROFILE (story map v2; "model" in Technical words)
@@ -22,10 +22,12 @@ import { Hint, Sure, outOf10, useWords } from "./words";
  * - RUN-02: training takes a slightly different time each run.
  */
 
+// iteration 5: a realistic time, about 15 s: filtering, 5-fold cross-validation and the final fit run as a job
+// on the server (it was about 6 s)
 const STAGES = [
-  { name: "Keeping the brain rhythms that matter", tech: "Band-pass 8–30 Hz", text: "Removing what isn't brain activity, like slow drifts and mains hum.", ms: 1600 },
-  { name: "Checking how often it's right", tech: "Cross-validating (5-fold)", text: "Each try is tested by a version that didn't learn from it.", ms: 2600 },
-  { name: "Learning the final profile", tech: "Fitting CSP + LDA on all trials", text: "From all the tries you chose.", ms: 1800 },
+  { name: "Keeping the brain rhythms that matter", tech: "Band-pass 8–30 Hz", text: "Removing what isn't brain activity, like slow drifts and mains hum.", ms: 4000 },
+  { name: "Checking how often it's right", tech: "Cross-validating (5-fold)", text: "Each trial is tested by a version that didn't learn from it.", ms: 7000 },
+  { name: "Learning the final model", tech: "Fitting CSP + LDA on all trials", text: "From all the trials you chose.", ms: 4000 },
 ];
 type Phase = "choose" | "training" | "result";
 
@@ -39,6 +41,7 @@ export function Train({
   onModel,
   onNext,
   onRecordMore,
+  onOpen,
   onConnect,
 }: {
   session: Session | null;
@@ -52,6 +55,8 @@ export function Train({
   onNext: () => void;
   /** Record data: record more, or review the tries and their signals */
   onRecordMore: () => void;
+  /** iteration 5: open this version's own page */
+  onOpen: (version: number) => void;
   /** Connect headset: check the sensors */
   onConnect: () => void;
 }) {
@@ -108,7 +113,7 @@ export function Train({
       <div className="flex flex-1 flex-col gap-6 short:gap-5">
         <StepHeader
           n={4}
-          title={W.w("Train profile", "Train model")}
+          title={W.w("Train model", "Train model")}
           lead={W.w(
             // iteration 4: in everyday words
             "Silvia learns how this wearer's brain signal changes for each hand, then tests how often it can tell the two apart.",
@@ -116,9 +121,10 @@ export function Train({
           )}
         />
         {/* TRN-01: what a profile is, where the word first appears */}
-        <Hint className="-mt-2 text-[15px] text-muted">A profile is what Silvia has learned about one wearer. It only works for that person.</Hint>
+        <Hint className="-mt-2 text-[15px] text-muted">A model is what Silvia has learned about one wearer. It only works for that person.</Hint>
 
         {phase === "choose" && (
+          // iteration 5: the recordings (with "new, update or reuse" folded), and what training does as three small pictures
           <div className={HALVES}>
             <Card className="relative flex flex-col">
               <Marker n={1} />
@@ -180,20 +186,18 @@ export function Train({
                   ))}
                 </fieldset>
               )}
-            </Card>
-
-            <Card className="relative flex flex-col">
-              <Marker n={7} />
+              <div className="relative flex flex-col gap-2 border-t border-raised px-5 py-3">
+              <Marker n={7} className="-left-3 top-2" />
               {/* iteration 4: three situations as plain questions, each with what to do */}
-              <CardHeader title={`New ${W.profile}, update or reuse?`} />
-              <ul className="flex flex-col gap-3 px-5 py-4 text-[16px] leading-[1.5] text-soft">
+              <MoreDetails label={`New ${W.profile}, update or reuse?`}>
+              <ul className="flex flex-col gap-3 pt-1 text-[16px] leading-[1.5] text-soft">
                 {[
                   ["A new person, headset or task?", `Train a new ${W.profile}.`],
                   [`Same person, same day, more ${W.tries}?`, `Update the ${W.profile}. The old version stays saved.`],
                   [
                     "Same person, another day?",
                     W.w(
-                      `Record ${RECOMMENDED_TRIES} tries to check it. Still right 7 or more times out of 10? Keep using it. If not, update it.`,
+                      `Record ${RECOMMENDED_TRIES} trials to check it. Still right 7 or more times out of 10? Keep using it. If not, update it.`,
                       `Validate it on ${RECOMMENDED_TRIES} new trials. Reuse it at 70% accuracy or more; otherwise update it.`,
                     ),
                   ],
@@ -207,15 +211,10 @@ export function Train({
                   </li>
                 ))}
               </ul>
-              <div className="mt-auto border-t border-raised px-5 py-3">
-                <MoreDetails label={W.w("How Silvia learns", "Technical details")}>
-                  {W.w(
-                    "Silvia keeps the brain rhythms that change when someone imagines moving a hand (8 to 30 times a second). It finds the mix of sensors that best tells left from right, and learns where the line between them is. The score comes from testing on tries it didn't learn from, so compare two versions only on the same tries.",
-                    "Band-pass 8–30 Hz · common spatial patterns (4 filters) · linear discriminant analysis (LDA). Accuracy from stratified 5-fold cross-validation (leave-one-out under 10 trials), with CSP and LDA refit inside each fold; the final model is then fit on all used trials. Compare versions only on the same trials.",
-                  )}
-                </MoreDetails>
+              </MoreDetails>
               </div>
             </Card>
+            <HowItLearns />
           </div>
         )}
 
@@ -316,45 +315,41 @@ export function Train({
               </div>
             )}
 
-            {/* RES-01: what was trained, in one sentence, before any number */}
-            <Card className="flex flex-col gap-0.5 px-5 py-3">
-              <span className="text-[15px] text-muted">
-                {W.Profile} v{model.version} · {model.kind === "update" ? `updated from v${model.from}` : "new"} · trained on {W.count(model.used)}
-              </span>
-              <p className="text-[18px] font-medium leading-[1.45] text-bone">
-                {W.w(
-                  // iteration 4: what it learned, in everyday words
-                  "It learned how this wearer's brain signal differs when they imagine squeezing the left hand or the right hand.",
-                  "A two-class decoder: left- vs right-hand motor imagery for this wearer.",
-                )}
-              </p>
-            </Card>
+            {/* RES-01: what was trained, before any number; iteration 5: one quiet line (the lead already says what it learns) */}
+            <p className="text-[15px] text-muted">
+              {W.Profile} v{model.version} · {model.kind === "update" ? `updated from v${model.from}` : "new"} · trained on {W.count(model.used)}
+              {model.algo && model.algo !== "csp" ? ` · ${ALGOS[model.algo].name}` : ""}
+              {" · "}
+              {/* iteration 5: its own page: results, settings, tune and retrain */}
+              <button type="button" onClick={() => onOpen(model.version)} className="text-pulse hover:underline">
+                Open v{model.version}: tune or retrain
+              </button>
+            </p>
 
+            {/* the score, each hand and "can you use it" side by side, so the result fits one screen.
+                iteration 4: built to scan: a big number or verdict, then short label-value rows and checks, not paragraphs */}
             {/* the score, each hand and "can you use it" side by side, so the result fits one screen.
                 iteration 4: built to scan: a big number or verdict, then short label-value rows and checks, not paragraphs */}
             <div className="grid grid-cols-1 items-stretch gap-5 xl:grid-cols-[minmax(0,1.15fr)_minmax(0,1fr)_minmax(0,1fr)]">
               {/* point 3: the profile's score is always blue; LIVE-02 / RES-01: guessing beside it, the same size */}
               <Card className="relative flex flex-col gap-4 p-5">
                 <Marker n={3} />
-                <span className="text-[15px] font-medium text-bone">{W.w("How often is it right?", "Accuracy")}</span>
+                <span className="text-[15px] font-medium text-bone">Accuracy</span>
                 {/* iteration 4: the score alone up top; guessing is a row below, as the baseline it's compared with */}
                 <span className="flex flex-col">
                   <span className="whitespace-nowrap text-[30px] font-semibold leading-[1.1] tracking-[-0.02em] text-pulse">
-                    {W.tech ? pct(model.accuracy) : `About ${outOf10(model.accuracy)} of 10`}
+                    {/* iteration 5: one wording: the percentage, then the same in tens */}
+                    {pct(model.accuracy)} <span className="text-[18px] font-medium text-muted">· about {outOf10(model.accuracy)} of 10</span>
                   </span>
-                  <span className="text-[15px] text-muted">{W.w("with this profile", `this ${W.profile}`)}</span>
+                  <span className="text-[15px] text-muted">
+                    likely between {pct(model.low)} and {pct(model.high)}
+                  </span>
                 </span>
                 <dl className="flex flex-col divide-y divide-raised border-y border-raised text-[15px]">
                   {(
                     [
-                      [W.w("Tested on", "Trials"), W.w(`${W.count(model.used)}, each kept aside`, `${model.used}, 5-fold CV`)],
-                      [W.w("Got right", "Correct"), `${Math.round(model.accuracy * model.used)} of ${model.used}`],
-                      [
-                        // iteration 4: said as a sentence split in two, not as a statistic
-                        W.w("Real score", "95% interval"),
-                        W.tech ? `${pct(model.low)}–${pct(model.high)}` : `probably between ${outOf10(model.low)} and ${outOf10(model.high)}`,
-                      ],
-                      [W.w("Baseline: pure guessing", "Chance level"), W.tech ? "50%" : "5 of 10"],
+                      [W.w("Got right", "Correct (5-fold CV)"), `${Math.round(model.accuracy * model.used)} of ${model.used}`],
+                      ["Guessing would get", "50%"],
                     ] as [string, string][]
                   ).map(([k, v]) => (
                     <div key={k} className="flex items-baseline justify-between gap-4 py-1.5">
@@ -383,7 +378,7 @@ export function Train({
                           )}
                         </span>
                         <span className="whitespace-nowrap">
-                          right {p.ok} of {p.total}
+                          {W.w(`right ${p.ok} of ${p.total}`, `${p.ok}/${p.total} (${Math.round((p.ok / Math.max(p.total, 1)) * 100)}%)`)}
                         </span>
                       </span>
                       <span className="h-2 overflow-hidden rounded-full bg-raised">
@@ -405,7 +400,7 @@ export function Train({
                     </p>
                   ) : (
                     <p className="flex items-center gap-2 text-[15px] text-pulse">
-                      <CheckIcon className="h-4 w-4" /> <span className="text-soft">Both hands about equally good</span>
+                      <CheckIcon className="h-4 w-4" /> <span className="text-soft">{W.w("Both hands about equally good", "Balanced across classes")}</span>
                     </p>
                   );
                 })()}
@@ -414,31 +409,13 @@ export function Train({
                   <button type="button" onClick={onRecordMore} className="inline-flex items-center gap-1.5 text-[15px] text-pulse hover:underline">
                     See each {W.try}&apos;s signal <ArrowIcon className="h-3.5 w-3.5" />
                   </button>
-                  <MoreDetails label={`Where it was unsure (${model.unsure.length})`}>
-                    <ul className="flex flex-col gap-1.5">
-                      {model.unsure.map((u) => (
-                        <li key={u.n} className="flex items-center gap-2 text-[15px]">
-                          {u.wrong ? <AlertIcon className="h-4 w-4 text-warn" /> : <span className="h-4 w-4 rounded-full border border-dim" aria-hidden="true" />}
-                          <span className="font-mono text-[14px] text-muted">
-                            {W.Try} {u.n}
-                          </span>
-                          <span className="text-soft">{u.wrong ? `was ${u.cue}, guessed ${u.cue === "LEFT" ? "RIGHT" : "LEFT"}` : `right, only just`}</span>
-                          <Sure conf={u.conf} className="ml-auto text-[14px]" />
-                        </li>
-                      ))}
-                    </ul>
-                    <p className="mt-2 text-[14px] text-muted">
-                      {pct(model.accuracy)} from stratified 5-fold cross-validation on {model.used} trials (95% interval {pct(model.low)}–{pct(model.high)}). &ldquo;Sure&rdquo; is the LDA
-                      probability, not calibrated.
-                    </p>
-                  </MoreDetails>
                 </div>
               </Card>
 
               <Card className={`relative flex flex-col gap-3 p-5 ${model.ready ? "border-neural/50 bg-neural/[0.07]" : "border-warn/40 bg-warn/[0.06]"}`}>
                 <Marker n={4} />
                 <Marker n={6} className="-right-3 -top-3" />
-                <span className="text-[15px] font-medium text-bone">Can you use it?</span>
+                <span className="text-[15px] font-medium text-bone">{W.w("Can you use it?", "Verdict")}</span>
                 <span className={`flex items-center gap-2 text-[26px] font-semibold leading-[1.3] tracking-[-0.02em] ${model.ready ? "text-pulse" : "text-warn"}`}>
                   {model.ready ? <CheckIcon className="h-7 w-7" /> : <AlertIcon className="h-7 w-7" />}
                   {model.ready ? (model.used < RECOMMENDED_TRIES ? "Ready to test" : "Ready to use") : tooFew ? "Can't tell yet" : "Not ready yet"}
@@ -468,13 +445,6 @@ export function Train({
                     )}
                   </p>
                 )}
-                {model.version > 1 && <span className="text-[14px] text-muted">Earlier versions stay in {W.w("Test results", "Runs")}.</span>}
-                <div className="mt-auto flex items-baseline justify-between gap-4 border-t border-raised pt-2 text-[15px]">
-                  <span className="text-muted">{W.w("Delay", "Latency")}</span>
-                  <span className="text-bone">
-                    {W.w(`about ${(WINDOW_MS / 1000 + model.latency / 1000).toFixed(1)} s per command`, `~${(WINDOW_MS / 1000 + model.latency / 1000).toFixed(1)} s per command`)}
-                  </span>
-                </div>
               </Card>
             </div>
 
@@ -487,7 +457,7 @@ export function Train({
                     [
                       [`Record more ${W.tries}`, `Another batch of 10 to 20, half LEFT and half RIGHT. This helps most.`, `Record more`, onRecordMore],
                       [`Leave out noisy ${W.tries}`, `Check that the ${W.tries} with a blink or a movement are switched off.`, `Review the ${W.tries}`, onRecordMore],
-                      ["Check the sensors", "A loose sensor makes every try noisier. Re-check the contact.", "Check the sensors", onConnect],
+                      ["Check the sensors", "A loose sensor makes every trial noisier. Re-check the contact.", "Check the sensors", onConnect],
                     ] as [string, string, string, () => void][]
                   ).map(([title, text, action, fn], i) => (
                     <li key={title} className="flex items-center gap-4 px-5 py-3">
@@ -520,7 +490,7 @@ export function Train({
           )}
           <Button onClick={start} disabled={!enough} className="relative">
             <Marker n={1} className="-right-3 -top-3" />
-            {model ? (kind === "update" ? `Update to v${nextVersion}` : `Train ${W.profile} v${nextVersion}`) : W.w("Train profile", "Train model")} <ArrowIcon />
+            {model ? (kind === "update" ? `Update to v${nextVersion}` : `Train ${W.profile} v${nextVersion}`) : "Train model"} <ArrowIcon />
           </Button>
         </StepFooter>
       )}
@@ -547,7 +517,7 @@ export function Train({
             ) : tooFew ? (
               `Not enough ${W.tries} yet to be sure.`
             ) : (
-              W.w("The profile isn't right often enough yet.", "The model isn't accurate enough yet.")
+              W.w("The model isn't right often enough yet.", "The model isn't accurate enough yet.")
             )
           }
         >
@@ -568,3 +538,87 @@ export function Train({
   );
 }
 
+/**
+ * Iteration 5: what training does, as three small pictures with one line each (it was a paragraph in a
+ * fold, and before that a card of text). Plain says it in everyday words; Technical names the methods.
+ */
+function HowItLearns() {
+  const W = useWords();
+  const steps: { pic: ReactNode; plain: [string, string]; tech: [string, string] }[] = [
+    {
+      pic: (
+        <svg viewBox="0 0 72 40" className="h-10 w-[72px]" aria-hidden="true">
+          <path d="M2 14 L6 8 L9 18 L12 4 L15 16 L18 9 L21 19 L24 6 L27 15 L30 10" fill="none" stroke="var(--color-dim)" strokeWidth="1.4" />
+          <path d="M34 12 h4 M36 10 l2 2 -2 2" fill="none" stroke="var(--color-dim)" strokeWidth="1.2" />
+          <path d="M42 12 C45 6, 48 6, 51 12 S57 18, 60 12 S66 6, 70 12" fill="none" stroke="var(--color-pulse)" strokeWidth="1.8" />
+          <path d="M2 32 h68" stroke="var(--color-raised)" strokeWidth="1" />
+          <rect x="16" y="29" width="40" height="6" rx="3" fill="var(--color-neural)" opacity="0.35" />
+        </svg>
+      ),
+      plain: ["Keeps the rhythms that matter", "The ones that change when someone imagines moving a hand."],
+      tech: ["Band-pass 8–30 Hz", "Mu and beta rhythms; drift, mains hum and broadband noise removed."],
+    },
+    {
+      pic: (
+        <svg viewBox="0 0 72 40" className="h-10 w-[72px]" aria-hidden="true">
+          <circle cx="36" cy="21" r="16" fill="none" stroke="var(--color-divider)" strokeWidth="1.4" />
+          <path d="M32 6 L36 1 L40 6" fill="none" stroke="var(--color-divider)" strokeWidth="1.4" />
+          <circle cx="27" cy="21" r="6" fill="var(--color-pulse)" opacity="0.35" />
+          <circle cx="45" cy="21" r="6" fill="var(--color-violet)" opacity="0.35" />
+          <circle cx="27" cy="21" r="2" fill="var(--color-pulse)" />
+          <circle cx="36" cy="21" r="1.6" fill="var(--color-dim)" />
+          <circle cx="45" cy="21" r="2" fill="var(--color-violet)" />
+        </svg>
+      ),
+      plain: ["Finds where left and right differ", "The sensors that best tell the two hands apart."],
+      tech: ["Common spatial patterns", "4 spatial filters that maximise the variance difference between the classes."],
+    },
+    {
+      pic: (
+        <svg viewBox="0 0 72 40" className="h-10 w-[72px]" aria-hidden="true">
+          <path d="M14 38 L58 2" stroke="var(--color-muted)" strokeWidth="1.2" strokeDasharray="3 3" />
+          {[
+            [12, 12],
+            [20, 8],
+            [16, 20],
+            [26, 14],
+            [8, 26],
+          ].map(([x, y]) => (
+            <circle key={`l${x}${y}`} cx={x} cy={y} r="2.6" fill="var(--color-pulse)" />
+          ))}
+          {[
+            [48, 30],
+            [56, 22],
+            [44, 36],
+            [62, 32],
+            [54, 12],
+          ].map(([x, y]) => (
+            <circle key={`r${x}${y}`} cx={x} cy={y} r="2.6" fill="var(--color-violet)" />
+          ))}
+        </svg>
+      ),
+      plain: ["Draws the line, then checks itself", "On trials it didn't learn from, for an honest score."],
+      tech: ["Shrinkage LDA, 5-fold CV", "Accuracy from held-out trials; the final model is fit on all of them."],
+    },
+  ];
+  return (
+    <Card className="relative flex flex-col">
+      <CardHeader title={W.w("What training does", "The default pipeline")} sub={`About ${Math.round(STAGES.reduce((a, st) => a + st.ms, 0) / 1000)} seconds`} />
+      <ol className="flex flex-1 flex-col justify-center gap-5 px-5 py-5">
+        {steps.map((st, i) => {
+          const [t, d] = W.tech ? st.tech : st.plain;
+          return (
+            <li key={t} className="flex items-center gap-4">
+              <span className="flex h-6 w-6 shrink-0 items-center justify-center rounded-full border border-divider font-mono text-[13px] text-muted">{i + 1}</span>
+              <span className="flex h-12 w-[84px] shrink-0 items-center justify-center rounded-lg border border-raised bg-void/40">{st.pic}</span>
+              <span className="flex min-w-0 flex-col">
+                <span className="text-[16px] font-medium text-bone">{t}</span>
+                <span className="text-[15px] leading-[1.45] text-muted">{d}</span>
+              </span>
+            </li>
+          );
+        })}
+      </ol>
+    </Card>
+  );
+}

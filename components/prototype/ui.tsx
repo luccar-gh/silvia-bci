@@ -1,6 +1,6 @@
 "use client";
 
-import type { ButtonHTMLAttributes, ReactNode } from "react";
+import { createContext, useContext, type ButtonHTMLAttributes, type ReactNode } from "react";
 
 /**
  * The prototype's building blocks: the landing's product layer (calm, precise, sharp
@@ -79,16 +79,120 @@ export function Card({ children, className = "" }: { children: ReactNode; classN
  * `n` is kept for callers; `right` sits level with the title (a status or a link).
  */
 export function StepHeader({ title, lead, right }: { n?: number; title: string; lead?: ReactNode; right?: ReactNode }) {
+  const inspect = useContext(InspectContext);
   return (
     <header className="flex flex-col gap-2">
       <div className="flex flex-wrap items-center justify-between gap-x-6 gap-y-2">
         <h1 className="text-[30px] font-semibold leading-[1.15] tracking-[-0.02em] text-bone">{title}</h1>
-        {right}
+        {(right || inspect.available) && (
+          <div className="flex items-center gap-3">
+            {right}
+            {inspect.available && <TechButton onClick={inspect.open} />}
+          </div>
+        )}
       </div>
-      {typeof lead === "string" ? <p className="step-lead max-w-[72ch] text-[17px] leading-[1.5] text-soft">{lead}</p> : lead}
+      {/* iteration 5: no 72-character cap, so a lead takes one line where the screen has room */}
+      {typeof lead === "string" ? <p className="step-lead text-[17px] leading-[1.5] text-soft">{lead}</p> : lead}
     </header>
   );
 }
+
+/**
+ * Iteration 5: every step's second stage, "Technical details" (components/prototype/Inspect.tsx): the
+ * data and the model behind the step, one click away, so the step itself stays simple. Off during a
+ * recording or a live test.
+ */
+export const InspectContext = createContext<{ available: boolean; open: () => void }>({ available: false, open: () => {} });
+
+function TechButton({ onClick }: { onClick: () => void }) {
+  return (
+    <button
+      type="button"
+      onClick={onClick}
+      title="The data and the model behind this step: signals, metrics, curves, specifications"
+      className="inline-flex h-9 shrink-0 items-center gap-2 rounded-lg border border-raised px-3 text-[14px] text-soft transition-colors hover:border-divider hover:text-bone"
+    >
+      <ChartIcon />
+      Technical details
+    </button>
+  );
+}
+
+/**
+ * Iteration 5: "Use this" and "In use" are one control in two states: the same shape, height (36 px), width and
+ * type; "In use" is the selected state (blue, with a check) and can't be clicked. Profile versions on Test results and
+ * Compare models in Train profile's Technical details.
+ */
+export function UseButton({ inUse, onClick, label = "Use this" }: { inUse: boolean; onClick: () => void; label?: string }) {
+  const size = "h-9 w-[104px] px-3 text-[14px]";
+  if (inUse)
+    return (
+      <span
+        aria-current="true"
+        className={`inline-flex shrink-0 items-center justify-center gap-1.5 rounded-lg border border-neural/50 bg-neural/10 font-medium text-pulse ${size}`}
+      >
+        <CheckIcon className="h-3.5 w-3.5 shrink-0" /> In use
+      </span>
+    );
+  return (
+    <Button size="sm" variant="secondary" onClick={onClick} className="w-[104px]">
+      {label}
+    </Button>
+  );
+}
+
+/**
+ * Iteration 5: a header action next to "Technical details", in the same shape, size and type (36 px, 14 px text,
+ * an icon in blue). Disabled: grey, dashed, can't be clicked, with why in its tooltip.
+ */
+export function HeaderButton({
+  icon,
+  children,
+  disabled = false,
+  title,
+  onClick,
+  expanded,
+}: {
+  icon: ReactNode;
+  children: ReactNode;
+  disabled?: boolean;
+  title?: string;
+  onClick?: () => void;
+  /** set when it opens a menu (Export): whether the menu is open */
+  expanded?: boolean;
+}) {
+  return (
+    <button
+      type="button"
+      onClick={onClick}
+      disabled={disabled}
+      aria-disabled={disabled || undefined}
+      aria-haspopup={expanded === undefined ? undefined : "menu"}
+      aria-expanded={expanded}
+      title={title}
+      className={`inline-flex h-9 shrink-0 items-center gap-2 rounded-lg border px-3 text-[14px] transition-colors ${
+        disabled ? "cursor-not-allowed border-dashed border-raised text-dim" : "border-raised text-soft hover:border-divider hover:text-bone"
+      }`}
+    >
+      <span className={disabled ? "text-dim" : "text-pulse"}>{icon}</span>
+      {children}
+    </button>
+  );
+}
+
+/** iteration 5: an arrow up and out of a tray, the usual sign for export (a down arrow read as "import") */
+export const ExportIcon = ({ className = "h-4 w-4 shrink-0" }: { className?: string }) => (
+  <svg viewBox="0 0 24 24" fill="none" stroke="currentColor" strokeWidth="1.7" strokeLinecap="round" strokeLinejoin="round" className={className} aria-hidden="true">
+    <path d="M12 15V4M7.5 8.5 12 4l4.5 4.5M5 13v6h14v-6" />
+  </svg>
+);
+
+const ChartIcon = () => (
+  <svg viewBox="0 0 24 24" fill="none" stroke="currentColor" strokeWidth="1.7" strokeLinecap="round" strokeLinejoin="round" className="h-4 w-4 shrink-0 text-pulse" aria-hidden="true">
+    <path d="M4 19h16" />
+    <path d="M5 15l4-5 4 3 6-7" />
+  </svg>
+);
 
 /**
  * G-09 (iteration 4): who is who, in one line, where someone might think they're wearing the
@@ -297,4 +401,18 @@ export function Stat({
       {note && <span className="text-[16px] leading-[1.5] text-soft">{note}</span>}
     </Card>
   );
+}
+
+/**
+ * Iteration 5: one look for every field that has to be filled in to continue (the wearer code's, from iteration 4):
+ * amber while it's empty, red once it has been left empty, normal once it's filled. `bg` is the field's own background
+ * when it's fine.
+ */
+export function requiredLook(empty: boolean, left: boolean, bg = "bg-surface") {
+  return empty ? (left ? `border-bad ${bg}` : "border-warn/70 bg-warn/[0.05]") : `border-divider ${bg}`;
+}
+
+/** "· required to continue" in amber while the field is still empty, "· required" once it's filled */
+export function RequiredTag({ empty, what = "to continue" }: { empty: boolean; what?: string }) {
+  return empty ? <span className="font-normal text-warn">· required {what}</span> : <span className="font-normal text-muted">· required</span>;
 }

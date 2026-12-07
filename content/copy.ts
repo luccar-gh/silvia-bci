@@ -23,7 +23,8 @@ export const nav = {
     { n: "02", label: "The problem", href: "#problem", chapter: "problem" },
     { n: "03", label: "What it looks like", href: "#protocol", chapter: "protocol" },
     { n: "04", label: "Who it's for", href: "#use-cases", chapter: "usecases" },
-    { n: "05", label: "Developers", href: "#developers", chapter: "developers" },
+    // iteration 5: "Developers" became "How it's built" (a short version in Plain; architecture, signal, models and API in Technical)
+    { n: "05", label: "How it's built", href: "#how-its-built", chapter: "developers" },
     { n: "06", label: "Principles", href: "#principles", chapter: "principles" },
     { n: "07", label: "Questions", href: "#questions", chapter: "faq" },
     { n: "08", label: "Early access", href: "#open-channel", chapter: "cta" },
@@ -53,16 +54,16 @@ export const hero = {
   /** what it is, literally, before anything else */
   title: ["Software that", "connects brain", "headsets to any", "interface."],
   /** LP-01: who it's for, in one line, so nobody reads it as a product for patients */
+  /** iteration 5: Plain is shorter and general; Technical keeps the detail */
   audience: {
-    plain: "For BCI researchers and developers who set up EEG sessions. Not a medical product for patients.",
+    plain: "Silvia is a tool for researchers and developers, not a medical device.",
     technical: "For BCI researchers and ML engineers who run EEG sessions. A research tool, not a medical device.",
   } satisfies Copy,
   /** LP-01: what it does, in two sentences: the product vision (the prototype shows one case of it) */
   lead: {
-    plain:
-      "Silvia connects brain headsets from any maker and learns each person's brain signals. It turns them into commands for apps, games, robots, VR and other devices.",
+    plain: "It learns how one person's brain signals change and turns them into commands for apps, games, robots and VR. It works with headsets from different makers.",
     technical:
-      "A hardware-agnostic BCI platform: acquire EEG from any supported headset, train and evaluate per-user decoders, and route their commands to apps, robots and XR in real time.",
+      "A hardware-agnostic, plugin-based BCI platform: acquire EEG from any supported headset, train and evaluate per-user decoders, and route their commands to apps, robots and XR in real time.",
   } satisfies Copy,
   /** the main button: opens the prototype from 1024 px up, scrolls to the "Try the prototype" block below */
   tryIt: "Try the prototype",
@@ -94,45 +95,47 @@ export const signal = {
   code: "01 · How a headset works",
   title: ["How a brain", "headset", "*works*."] satisfies Lines,
   /** LP-06: readable on the first go, with no unexplained terms; the detail is folded below */
+  /** iteration 5: Plain in three short sentences, with no hand or LEFT/RIGHT example */
   lead: {
     plain:
-      "Small sensors on the scalp pick up the brain's electrical activity, called EEG. When someone imagines squeezing one hand, the signal on the other side of the head changes a little. Silvia learns that change for one person and turns it into a command, like LEFT or RIGHT.",
+      "A brain headset picks up tiny electrical signals from the head. When someone imagines a movement, those signals change a little. Silvia learns that change for each person and turns it into a command.",
     technical:
       "Non-invasive EEG from the scalp. In motor imagery, imagining a left- or right-hand movement weakens the mu and beta rhythms over the opposite motor cortex. A per-user decoder learns that pattern from labelled trials and maps it to a command, such as LEFT or RIGHT.",
   } satisfies Copy,
-  /** LP-05: the longer explanation, folded away */
+  /** iteration 5: Technical only, shown in full (Plain leaves it out) */
   more: {
-    label: "More detail",
-    text: {
-      plain:
-        "The signals are tiny: 10 to 100 millionths of a volt. The change happens over the part of the brain that controls movement, on top of the head. Imagining a movement quiets a rhythm there that beats 8 to 30 times a second. This is called motor imagery. A system that turns it into commands is a brain-computer interface (BCI). It needs no surgery, and it isn't mind reading: the software only learns this one pattern, which the person practises on purpose.",
-      technical:
-        "Amplitudes of 10 to 100 µV. Imagining a left-hand movement suppresses 8–30 Hz mu and beta power over C4, and a right-hand movement over C3 (event-related desynchronization). The default pipeline band-passes 8–30 Hz, learns common spatial patterns, and classifies with LDA, cross-validated per person.",
-    } satisfies Copy,
+    label: "The signal in detail",
+    text: "Amplitudes of 10 to 100 µV. Imagining a left-hand movement suppresses 8–30 Hz mu and beta power over C4, and a right-hand movement over C3 (event-related desynchronization, ERD), with a rebound after the movement ends (ERS). The default pipeline band-passes 8–30 Hz, learns common spatial patterns (CSP) and classifies their log-variance with shrinkage LDA, cross-validated per person.",
+    specs: [
+      ["Signal", "Scalp EEG, 10–100 µV, 250–256 Hz"],
+      ["Sensors", "3–8 over the sensorimotor cortex (C3, Cz, C4), 10–20 positions"],
+      ["Paradigm", "Motor imagery, 2 classes (left / right hand) in the prototype"],
+      ["Decoder", "Band-pass 8–30 Hz → CSP → shrinkage LDA, per user"],
+    ] satisfies [string, string][],
   },
   steps: [
     {
       n: "01",
       name: { plain: "Sense", technical: "Acquire" },
       text: {
-        plain: "Sensors over the hand areas of the brain record EEG, 256 times a second.",
-        technical: "Multi-channel EEG at 256 Hz over C3, Cz and C4, timestamped and synchronized.",
+        plain: "The headset picks up the brain's signals.",
+        technical: "Multi-channel EEG at 256 Hz over C3, Cz and C4, timestamped and synchronized through LSL.",
       },
     },
     {
       n: "02",
       name: { plain: "Learn", technical: "Decode" },
       text: {
-        plain: "Silvia learns how one person's EEG changes when they imagine using their left or right hand.",
-        technical: "Filtering, feature extraction and per-user classification of left- vs right-hand motor imagery.",
+        plain: "Silvia learns what one person's signals mean.",
+        technical: "Filtering, artifact flags, CSP features and a per-user classifier, cross-validated on held-out trials.",
       },
     },
     {
       n: "03",
       name: { plain: "Act", technical: "Actuate" },
       text: {
-        plain: "It sends the command to an app, a game, a robot arm or a VR world.",
-        technical: "Commands with their confidence, to any app over a WebSocket, and to robots and XR through adapters.",
+        plain: "It sends a command to an app, a game, a robot or VR.",
+        technical: "Commands with their confidence, gated by a minimum, to any app over a WebSocket and to robots and XR through output plugins.",
       },
     },
   ] satisfies { n: string; name: Copy; text: Copy }[],
@@ -144,10 +147,9 @@ export const problem = {
   /** the poster's half-width column: two lines, level with the solution's title */
   posterTitle: ["Every team builds", "it from scratch."],
   lead: {
-    plain:
-      "Every headset sends its data in its own format, and every app or robot expects its own commands. So each lab writes its own code to connect them, again and again.",
+    plain: "Every headset sends its data in a different way, and every app expects something different. So teams keep writing the same connecting code over and over.",
     technical:
-      "Acquisition, synchronization, preprocessing and deployment code is rebuilt for each headset, experiment and application.",
+      "Acquisition, synchronization, preprocessing and deployment code is rebuilt for each headset, experiment and application: vendor SDKs, ad-hoc LSL bridges, hand-aligned markers and one-off socket servers.",
   } satisfies Copy,
   cables: [
     "muse_to_unity_v3_FINAL.py",
@@ -181,7 +183,7 @@ export const problem = {
     technical: "5 headsets × 5 interfaces = 25 custom bridges",
   } satisfies Copy,
   flat: "No signal",
-  after: "5 + 5 = 10 connections. Built once.",
+  after: "5 + 5 = 10 connections",
   /** the two columns of both diagrams: the same equipment before and after, only the wiring changes */
   columns: ["Headsets", "Interfaces"],
   /** the poster: what each of the two diagrams says, in words */
@@ -202,8 +204,8 @@ export const problem = {
   afterLabel: "With Silvia",
   toggle: "Compare the wiring",
   caption: {
-    plain: "Connect each headset once. Connect each app or machine once. Silvia handles everything in between.",
-    technical: "N × M point-to-point integrations become N + M adapters behind one common interface.",
+    plain: "Connect each headset once and each app once. Silvia does the rest.",
+    technical: "N × M point-to-point integrations become N + M plugins behind one common interface: input adapters deliver timestamped samples, output adapters receive commands.",
   } satisfies Copy,
 };
 
@@ -215,8 +217,7 @@ export const protocol = {
    * Iteration 4: rewritten as a plain overview of the prototype (the first version read as jargon).
    */
   lead: {
-    plain:
-      "These are screens from the Silvia prototype, in the order a researcher uses them. The example: a stroke patient, P-07, imagines squeezing a hand; Silvia learns that brain signal and uses it to close a robotic glove. The headset and the data are simulated.",
+    plain: "Here's the prototype, one step at a time. The headset and the data are simulated, so you can try it without any equipment.",
     technical:
       "The prototype's screens, in the operator's order. The example: participant P-07, after a stroke, does left/right hand motor imagery; Silvia trains a per-user decoder and uses it to drive a hand orthosis. Simulated headset and data.",
   } satisfies Copy,
@@ -237,7 +238,7 @@ export const protocol = {
       poster: false,
       alt: "The Set up screen: the project “Hand therapy after a stroke”, and what it controls: left or right hand.",
       text: {
-        plain: "The researcher names the study and chooses what P-07 will control: left or right hand.",
+        plain: "Name the project and choose what the person will control.",
         technical: "Create the project and pick a template: two-class left/right motor imagery, with its settings preset.",
       },
     },
@@ -250,7 +251,7 @@ export const protocol = {
       demo: 2,
       alt: "The Connect headset screen: a simulated 4-sensor EEG headset over the hand areas, one sensor with poor contact, and the live signal of each sensor.",
       text: {
-        plain: "The researcher puts the headset on P-07. Silvia finds it and checks the 4 sensors over the hand areas.",
+        plain: "Put the headset on and check that every sensor touches the skin.",
         technical: "Auto-discovery, then contact and signal quality on C3, Cz, C4 and CPz, with a guided fix before recording.",
       },
     },
@@ -262,7 +263,7 @@ export const protocol = {
       demo: 3,
       alt: "The Record data screen: the cue “Imagine squeezing your left hand”, the live EEG, and the list of tries with a blink left out.",
       text: {
-        plain: "P-07 sees “Imagine squeezing your left hand” or “right hand”, 20 times. Silvia records each try and sets aside the ones with a blink.",
+        plain: "The person follows simple cues on the screen while Silvia records.",
         technical: "20 cued motor-imagery trials, labelled and marked on the signal; blinks and movement are flagged and left out.",
       },
     },
@@ -274,7 +275,7 @@ export const protocol = {
       demo: 4,
       alt: "The Train profile screen: the profile's score in blue, its likely range, the delay, and whether it's ready to test.",
       text: {
-        plain: "Silvia learns how P-07's EEG differs between left and right. It then says how often it tells them apart, on tries it didn't learn from.",
+        plain: "Silvia learns the person's signals and shows how often it gets them right.",
         technical: "A per-user decoder with cross-validated accuracy, its likely range, and a 1 s window plus ~15 ms delay.",
       },
     },
@@ -286,7 +287,7 @@ export const protocol = {
       demo: 5,
       alt: "The Send to an app screen: LEFT and RIGHT go to the demo game, and only commands at least 75% sure are sent.",
       text: {
-        plain: "Choose where LEFT and RIGHT go, and how sure Silvia must be before it sends anything: 75% by default.",
+        plain: "Choose where the commands go, and how sure Silvia has to be before it sends one.",
         technical: "Map classes to actions over a WebSocket (JSON, no SDK), behind a confidence minimum. Robot arm, Unity and WebXR planned.",
       },
     },
@@ -298,7 +299,7 @@ export const protocol = {
       demo: 6,
       alt: "The Test and improve screen: a live test where P-07 moves a dot toward a target by imagining a hand, with each command logged.",
       text: {
-        plain: "A live test: P-07 moves a dot to 10 targets by imagining a hand. Then a verdict, next to what guessing would score.",
+        plain: "Try it live and see how well it works.",
         technical: "A closed-loop run over 10 targets with per-command confidence and delay, a pause and a manual override, then a verdict.",
       },
     },
@@ -310,7 +311,7 @@ export const protocol = {
       demo: 8,
       alt: "The hand rehab example: a robotic glove on the left hand closes when P-07 imagines squeezing it and Silvia is sure enough.",
       text: {
-        plain: "What the researcher builds with it: when P-07 imagines squeezing the weak hand, a robotic glove closes it.",
+        plain: "One thing you could build with it, a glove that helps a weak hand close.",
         technical: "The LEFT / RIGHT profile triggers a hand orthosis, gated by the confidence minimum, with the therapist able to pause.",
       },
     },
@@ -318,7 +319,11 @@ export const protocol = {
   /** the block that closes the tour (id "try") */
   tryIt: {
     title: "Try the prototype",
-    text: "Click through the whole flow as the operator. The headset and the person wearing it are simulated, so no hardware is needed.",
+    text: {
+      plain: "Click through every step yourself. The headset and the person wearing it are simulated, so you don't need any equipment.",
+      technical:
+        "The whole operator flow, with a Technical details view on every step: raw signals, spectra, ERD curves, confusion matrix, ROC, model comparison and live metrics. Simulated headset and data.",
+    } satisfies Copy,
     open: "Open the prototype",
     small: "The prototype needs a laptop or desktop screen.",
     copy: "Copy the link",
@@ -392,8 +397,114 @@ export const compatibility = {
     "Integrations in development. Silvia is an independent project and is not affiliated with or endorsed by these companies. All trademarks belong to their owners.",
 };
 
+/**
+ * Iteration 5: section 05, "How it's built", replaces "Developers". Plain gets the short version and a
+ * way to the full one; Technical gets the architecture (plugins in, one core, plugins out), the signal
+ * processing, the models and their metrics, and the API (the old Developers content).
+ */
+export type BuildStatus = "sim" | "planned";
+export const built = {
+  code: "05 · How it's built",
+  title: ["How it's", "built."] satisfies Lines,
+  status: { sim: "In the prototype, simulated", planned: "Planned" } satisfies Record<BuildStatus, string>,
+  plain: {
+    lead: "Here's the short version. The Technical view has the details, the models and the code.",
+    points: [
+      { title: "Headsets and apps plug in", text: "Each headset and each app connects to Silvia once. Adding a new one doesn't change anything else." },
+      { title: "It learns each person", text: "Everyone's brain signals are a bit different, so Silvia learns them one person at a time and tells you how accurate it is." },
+      { title: "Apps only get commands", text: "Your app receives simple commands. The brain signals themselves stay in Silvia." },
+    ],
+    button: "Show the technical details",
+  },
+  technical: {
+    lead: "A plugin-based pipeline: input plugins for headsets, one core that processes and decodes, output plugins for apps and devices. This describes the planned system; the prototype simulates every part of it.",
+    tabs: ["Architecture", "Signal processing", "Models and metrics", "API"],
+    architecture: {
+      columns: [
+        {
+          title: "Input plugins",
+          sub: "One per headset or source",
+          items: [
+            { name: "Simulated headset", text: "4 channels over C3, Cz, C4, CPz", status: "sim" },
+            { name: "BrainFlow", text: "OpenBCI Cyton, Muse S; g.tec and Ganglion next", status: "sim" },
+            { name: "Lab Streaming Layer", text: "Any LSL EEG stream", status: "planned" },
+            { name: "Vendor SDKs", text: "Emotiv Cortex", status: "planned" },
+            { name: "File replay", text: "XDF, EDF, BIDS-EEG", status: "planned" },
+          ],
+        },
+        {
+          title: "Silvia core",
+          sub: "The same for every headset and output",
+          items: [
+            { name: "Acquisition and sync", text: "One clock, ring buffer, cue markers", status: "sim" },
+            { name: "Preprocessing", text: "Notch, 8–30 Hz band-pass, re-reference, artifact flags", status: "sim" },
+            { name: "Decoder", text: "One versioned model per person and task", status: "sim" },
+            { name: "Safety gate", text: "Confidence minimum, pause, manual override", status: "sim" },
+            { name: "Router", text: "Each command to every connected output", status: "sim" },
+            { name: "Project store", text: "Sessions, models and runs, encrypted", status: "planned" },
+          ],
+        },
+        {
+          title: "Output plugins",
+          sub: "One per app or device",
+          items: [
+            { name: "Demo game", text: "Built in, for testing a profile", status: "sim" },
+            { name: "WebSocket · JSON", text: "Any language, no SDK", status: "sim" },
+            { name: "ROS 2 node", text: "Robot arms and mobile robots", status: "planned" },
+            { name: "Unity · Unreal · WebXR", text: "Games, simulations, VR", status: "planned" },
+            { name: "LSL outlet · OSC", text: "Research tools", status: "planned" },
+            { name: "Keyboard and mouse", text: "Any app on the computer", status: "planned" },
+          ],
+        },
+      ] satisfies { title: string; sub: string; items: { name: string; text: string; status: BuildStatus }[] }[],
+      note: "A plugin implements one small interface. The core never changes when a headset or an output is added.",
+      code: `interface InputPlugin {
+  id: string;                        // "brainflow.cyton"
+  rate: number;                      // samples per second
+  channels: ChannelInfo[];           // name, 10–20 position, unit
+  start(onChunk: (x: Float32Array[], t0: number) => void): void;
+  impedance?(): Promise<number[]>;   // kΩ per channel, if reported
+}
+
+interface OutputPlugin {
+  id: string;                        // "ws.json"
+  send(cmd: { name: string; confidence: number; model: string; at: number }): void;
+}`,
+    },
+    signal: {
+      pipeline: ["Raw EEG", "Notch 50/60 Hz", "Band-pass 8–30 Hz", "Re-reference", "Window 1 s", "CSP", "LDA", "Confidence", "Gate", "Command"],
+      specs: [
+        ["Input", "250–256 Hz; 3–8 channels over the sensorimotor cortex (C3, Cz, C4, CPz in the prototype), 10–20 positions"],
+        ["Contact check", "Impedance where the device reports it (good under 10 kΩ), plus 50/60 Hz line-noise power per channel"],
+        ["Synchronization", "Samples and cue markers on one LSL clock; drift corrected per chunk"],
+        ["Filtering", "Notch at the mains frequency; 4th-order Butterworth band-pass 8–30 Hz, zero-phase offline and causal online"],
+        ["Re-reference", "Common average"],
+        ["Artifacts", "A trial is flagged when peak-to-peak amplitude passes 100 µV or a frontal blink pattern shows; flagged trials are left out by default and can be switched back on"],
+        ["Training epochs", "Cue-locked, 0.5–2.5 s after the cue; 4 s of imagery per trial"],
+        ["Online decoding", "1 s sliding window, a decision every 0.6–1 s, about 15 ms processing"],
+      ] satisfies [string, string][],
+    },
+    models: {
+      rows: [
+        { name: "CSP + LDA", tag: "Default", how: "4 CSP filters → log-variance → shrinkage LDA", fits: "From about 20 trials; fast and easy to inspect", status: "sim" },
+        { name: "Filter-bank CSP + LDA", tag: "", how: "CSP in 6 sub-bands (8–30 Hz), mutual-information feature selection", fits: "People whose rhythm sits outside the usual band", status: "sim" },
+        { name: "Riemannian", tag: "", how: "Covariance matrices → tangent space → logistic regression", fits: "More stable from one day to the next", status: "sim" },
+        { name: "EEGNet", tag: "", how: "Compact convolutional network on the filtered signal", fits: "Hundreds of trials; overfits small sessions", status: "sim" },
+        { name: "Your own model", tag: "", how: "A Python plugin with a scikit-learn style fit / predict_proba", fits: "Custom research", status: "planned" },
+      ] satisfies { name: string; tag: string; how: string; fits: string; status: BuildStatus }[],
+      metrics: [
+        ["Offline", "Accuracy from stratified 5-fold cross-validation (the whole pipeline refit in each fold), 95% Wilson interval, chance level and p-value for that number of trials"],
+        ["Per class", "Confusion matrix, sensitivity, specificity, precision, F1, Cohen's kappa, ROC curve and AUC"],
+        ["Behaviour", "Learning curve, confidence histogram, CSP patterns, feature space with the decision boundary"],
+        ["Live", "Hit rate against chance, command accuracy, ignored commands, delay per command, information transfer rate (bits/min)"],
+      ] satisfies [string, string][],
+      compare: "In the prototype's Train step, every model is scored on the same trials and you choose which one a profile uses.",
+    },
+  },
+};
+
 export const developers = {
-  code: "05 · Developers",
+  code: "05 · How it's built",
   lead: {
     plain:
       "You train the profile in Silvia's app, with no code. Your app only listens: Silvia sends one small message for each command, and your code decides what it does.",
@@ -446,51 +557,55 @@ for message in ws:                         # one message per command
 export const useCases = {
   code: "04 · Who it's for",
   title: ["Who", "it's for."] satisfies Lines,
-  lead: "The people who set up and run BCI sessions: researchers first, then the teams who build on their work.",
+  /** iteration 5: Plain names the people it can help in the end, in general words */
+  lead: {
+    plain: "The teams who run brain-headset studies, and the people who'll use what they build, including people who find it hard to move or speak.",
+    technical: "Teams who set up and run BCI sessions: researchers first, then the rehab, robotics and software teams who build on their work.",
+  } satisfies Copy,
   rows: [
     {
       n: "01",
-      title: "BCI researchers & ML engineers",
-      hook: "Silvia's first users.",
+      title: { plain: "Researchers", technical: "BCI researchers & ML engineers" },
+      hook: { plain: "First users.", technical: "Silvia's first users." },
       /** icons from components/ui/Mark.tsx: a brand's own mark, or a line icon */
       marks: ["eeg", "python"],
       example: {
-        plain: "Record EEG from any headset, train a left/right hand profile for each person, and compare test results. No setup scripts.",
-        technical: "Multi-headset EEG recording, per-user decoders with cross-validation, versioned profiles and runs; export planned.",
+        plain: "Run sessions with any headset and see clearly how well it works for each person.",
+        technical: "Multi-headset EEG recording, per-user decoders with cross-validation, model comparison, versioned profiles and runs; CSV and JSON export.",
       },
       tags: "Neuroscience · Machine learning · HCI",
     },
     {
       n: "02",
-      title: "Rehab research teams",
-      hook: "Collaborators.",
+      title: { plain: "Health and rehab teams", technical: "Rehab research teams" },
+      hook: { plain: "Partners.", technical: "Collaborators." },
       marks: ["hand"],
       example: {
-        plain: "After a stroke, a robotic glove closes the patient's weak hand when their EEG shows they imagine squeezing it.",
-        technical: "Motor-imagery-triggered hand orthosis for stroke rehab, with a confidence minimum and therapist override.",
+        plain: "Build tools for people who find it hard to move or speak.",
+        technical: "Motor-imagery-triggered assistive devices, such as a hand orthosis after a stroke, with a confidence minimum and therapist override.",
       },
       tags: "Neurorehab · Assistive tech",
       note: "Silvia is a research and development tool, not a medical device.",
     },
     {
       n: "03",
-      title: "Robotics teams",
-      hook: "Collaborators.",
+      title: { plain: "Robotics teams", technical: "Robotics teams" },
+      hook: { plain: "Partners.", technical: "Collaborators." },
       marks: ["ros"],
       example: {
-        plain: "A robot arm turns left or right when the wearer imagines moving that hand. A person can always stop it.",
+        plain: "Let someone guide a robot with their brain signals, while a person can always stop it.",
         technical: "BCI teleoperation over ROS 2, behind a confidence minimum, with a human-in-the-loop stop.",
       },
       tags: "Robotics · Assistive devices",
     },
     {
       n: "04",
-      title: "Software & game teams",
-      hook: "Collaborators.",
+      title: { plain: "App and game makers", technical: "Software & game teams" },
+      hook: { plain: "Partners.", technical: "Collaborators." },
       marks: ["code", "unity", "unreal"],
       example: {
-        plain: "A game or an app gets LEFT and RIGHT commands from the player's EEG, without building the EEG part.",
-        technical: "LEFT / RIGHT commands over a WebSocket (JSON) into any app or game engine; no decoding code to write.",
+        plain: "Add brain control to an app or a game without building the hard part yourself.",
+        technical: "Commands over a WebSocket (JSON) into any app or game engine; no decoding code to write.",
       },
       tags: "Games · Accessibility · Neurofeedback",
     },
@@ -505,22 +620,46 @@ export const marquee = {
 
 export const principles = {
   code: "06 · Principles",
+  /**
+   * iteration 5: Plain titles say it in everyday words; Technical keeps the usual terms and adds how.
+   * Each title is two lines, set by hand, so the three boxes line up (2026-12-01).
+   */
   items: [
-    { code: "T.01", title: "Hardware-neutral", text: "We don't sell headsets. Silvia is built to work with headsets from different makers." },
-    { code: "T.02", title: "Human in the loop", text: "A person can always pause, correct or override." },
+    {
+      code: "T.01",
+      title: { plain: ["Works with", "any headset"], technical: ["Hardware-", "neutral"] },
+      text: {
+        plain: "We don't sell headsets, and Silvia isn't tied to one maker.",
+        technical: "Devices connect through BrainFlow, LSL and vendor SDK plugins. No lock-in to one maker's hardware or file format.",
+      },
+    },
+    {
+      code: "T.02",
+      title: { plain: ["A person stays", "in control"], technical: ["Human", "in the loop"] },
+      text: {
+        plain: "Someone can always pause, correct or take over.",
+        technical: "A confidence minimum, pause and manual override at every output. Overrides are logged with the run.",
+      },
+    },
     {
       code: "T.03",
-      title: "No magic",
-      // iteration 4: two lines, like the other principles
-      text: "No mind reading, no miracle claims. Signals, models and results you can check.",
+      title: { plain: ["Honest", "results"], technical: ["No", "magic"] },
+      text: {
+        plain: "No mind reading and no big promises. Silvia shows how well it works, so you can check.",
+        technical: "Every score comes with its validation method, a 95% interval and the chance level for that number of trials.",
+      },
     },
-  ],
+  ] satisfies { code: string; title: Record<"plain" | "technical", Lines>; text: Copy }[],
   /** data privacy: what the design intends, not what's built (the prototype only uses simulated data) */
   privacy: {
     code: "T.04",
-    title: "Private by design",
-    text: "Brain recordings are personal data. Silvia is designed so they stay protected, and so apps get commands, never your brain signals, unless you allow it.",
-    status: "This is how we're designing it. It isn't built yet: the prototype only uses simulated data.",
+    title: { plain: "Private by design", technical: "Private by design" } satisfies Copy,
+    text: {
+      plain: "Brain recordings are personal. Silvia is designed to keep them protected, and apps only get commands unless you allow more.",
+      technical:
+        "Brain recordings are personal data. Processing runs locally; apps receive decoded commands, and raw EEG only reaches an app you explicitly authorize.",
+    } satisfies Copy,
+    status: "This is the plan. It isn't built yet, and the prototype only uses simulated data.",
     more: "How we plan to handle data",
     details: [
       ["Storage", "Recordings are stored encrypted, inside your project."],
@@ -534,35 +673,66 @@ export const principles = {
 export const questions = {
   code: "07 · Questions",
   email: "hello@silvia.[tbd]",
-  items: [
-    {
-      q: "Who is Silvia for?",
-      a: "For researchers and developers who set up EEG sessions with a person wearing a headset. It isn't a product for patients.",
-    },
-    { q: "Do I need surgery?", a: "No. Silvia works with headsets you wear, like a cap or a headband." },
-    {
-      q: "Can Silvia read my thoughts?",
-      a: "No. It only learns one pattern a person practises on purpose, like imagining squeezing their left or right hand. Nothing else.",
-    },
-    {
-      q: "What happens to the brain recordings?",
-      a: "They're personal data, so Silvia is designed to keep them protected: stored encrypted in your project, and apps get commands, not brain signals, unless you allow it. This is planned; the prototype only uses simulated data.",
-    },
-    {
-      q: "Is Silvia a medical device?",
-      a: "No. Today it's a tool for research and development teams. Any clinical use would come later, with the right approvals.",
-    },
-    {
-      q: "When can I try it?",
-      a: "Now, as a clickable prototype: open it on a laptop and use a simulated headset. The full product is in early development; join early access to hear first.",
-    },
-  ],
+  /** iteration 5: Plain has the few questions everyone asks; Technical has the ones developers and researchers ask */
+  intro: {
+    plain: "The questions people ask us most.",
+    technical: "What researchers and developers ask us most.",
+  } satisfies Copy,
+  items: {
+    plain: [
+      { q: "Who is Silvia for?", a: "Researchers and developers who work with brain headsets. It isn't a product for patients." },
+      { q: "Do I need surgery?", a: "No. Silvia works with headsets you wear, like a cap or a headband." },
+      { q: "Can Silvia read my thoughts?", a: "No. It only learns a few patterns that a person practises on purpose, and nothing else." },
+      {
+        q: "What happens to the brain recordings?",
+        a: "They stay protected in your project, and apps only get commands unless you allow more. That's the plan. The prototype only uses simulated data.",
+      },
+      { q: "When can I try it?", a: "Now, as a clickable prototype on a laptop. You don't need a headset." },
+    ],
+    technical: [
+      {
+        q: "Which headsets does it support?",
+        a: "In the prototype, a simulated 4-channel headset, Muse S and OpenBCI Cyton (all simulated). The design reads any device through BrainFlow or Lab Streaming Layer, plus vendor SDK adapters. Emotiv, g.tec Unicorn and OpenBCI Ganglion are planned.",
+      },
+      {
+        q: "Is it plugin-based?",
+        a: "Yes. Headsets and outputs are plugins behind one interface. An input plugin delivers timestamped samples, channel names and, where the device reports it, impedance. An output plugin receives commands. The core pipeline doesn't change when you add one.",
+      },
+      {
+        q: "Which models can I use?",
+        a: "CSP + LDA by default. Filter-bank CSP, a Riemannian classifier (tangent space + logistic regression) and EEGNet can be compared on the same trials, and you pick one per profile. The prototype simulates their scores. Your own model as a Python plugin is planned.",
+      },
+      {
+        q: "How is accuracy measured?",
+        a: "Stratified 5-fold cross-validation with the whole pipeline refit inside each fold, reported with a 95% Wilson interval, the chance level for that number of trials, per-class sensitivity and specificity, Cohen's kappa and ROC AUC. Live tests add hit rate and information transfer rate.",
+      },
+      {
+        q: "What's the latency?",
+        a: "Each decision reads the last 1 s of signal, and processing adds about 15 ms. In the demo game a decision goes out every 0.6 to 1 s, depending on the speed you choose.",
+      },
+      {
+        q: "What does my app receive?",
+        a: "JSON over a WebSocket: the command, its confidence, the model version and a timestamp. Raw EEG only reaches an app you explicitly authorize, as an LSL stream.",
+      },
+      {
+        q: "Can I export the data?",
+        a: "Yes, for results: in the prototype, Export downloads the runs as CSV and the whole project (runs, model versions, settings) as JSON, both marked as simulated. Planned: sessions as XDF or BIDS-EEG.",
+      },
+      {
+        q: "Is Silvia a medical device?",
+        a: "No. It's a research and development tool. Any clinical use would need its own validation and approvals.",
+      },
+    ],
+  } satisfies Record<"plain" | "technical", { q: string; a: string }[]>,
 };
 
 export const openChannel = {
   code: "08 · Early access",
   title: ["Get early", "*access*."] satisfies Lines,
-  lead: "Silvia is in early development. Leave your email and we'll write to you first when you can try it.",
+  lead: {
+    plain: "Silvia is still being built. Leave your email and we'll let you know when you can try it.",
+    technical: "Silvia is in early development. Leave your email for early access to the SDK, the plugin interface and the first supported headsets.",
+  } satisfies Copy,
   /** LP-07: an ordinary form, with labels and one clear button */
   fields: {
     email: "Email",
@@ -573,7 +743,7 @@ export const openChannel = {
     ideaPlaceholder: "For example: a VR exercise that responds to imagined movement",
     submit: "Request early access",
   },
-  roles: ["Researcher", "Developer", "Clinician / rehab", "Robotics", "XR", "Student", "Just curious"],
+  roles: ["Researcher", "Developer", "Clinician / rehab", "Robotics", "XR", "Student"],
   small: "We'll only email you about Silvia. Unsubscribe anytime.",
   states: {
     loading: "Sending…",

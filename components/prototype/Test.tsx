@@ -33,10 +33,11 @@ import {
   type Speed,
   type TestSettings,
 } from "./model";
-import { AlertIcon, ArrowIcon, Badge, Button, Card, CardHeader, CheckIcon, Dot, InfoIcon, MinimumSlider, MoreDetails, RoleLine, HALVES, StepFooter, StepHeader, WORK_SIDE } from "./ui";
+import { AlertIcon, ArrowIcon, Badge, Button, Card, CardHeader, CheckIcon, Dot, InfoIcon, MinimumSlider, MoreDetails, HALVES, StepFooter, StepHeader, WORK_SIDE } from "./ui";
 import { Blocked } from "./Send";
+import { ExportMenu, type ExportData } from "./Export";
 import { Marker } from "./notes";
-import { Hint, Minimum, Score, ShieldIcon, Sure, outOf10, useSignalNames, useWords } from "./words";
+import { Hint, Minimum, Score, ShieldIcon, Sure, useSignalNames, useWords } from "./words";
 
 /**
  * Step 6 · TEST AND IMPROVE (story map v2, ITERATION_3_DECISIONS.md points 11, 13 and 14)
@@ -117,7 +118,10 @@ export function Test({
   onExample,
   onDone,
   fresh = false,
+  exportData,
 }: {
+  /** what Export puts in its files (the saved test's "What next") */
+  exportData: ExportData;
   /** "Run another test" from Test results: open on the settings, not on the last summary */
   fresh?: boolean;
   project: Project | null;
@@ -183,7 +187,8 @@ export function Test({
     else if (opened.current) showTargetsBtn.current?.focus();
     opened.current = showTargets;
   }, [showTargets]);
-  const liveLabels = useMemo(() => headset?.sensors.slice(0, 2) ?? [], [headset]);
+  // iteration 5: up to four sensors, in a taller strip (it showed two)
+  const liveLabels = useMemo(() => headset?.sensors.slice(0, 4) ?? [], [headset]);
   const names = useSignalNames(liveLabels);
   const startedAt = useRef(0);
   const seed = useRef(1);
@@ -415,7 +420,7 @@ export function Test({
         n={6}
         title="Test and improve"
         text={`A live test needs a trained ${W.profile}, and none is in use yet. Train one first.`}
-        action={`Go to ${W.w("Train profile", "Train model")}`}
+        action={`Go to ${W.w("Train model", "Train model")}`}
         onAction={onTrain}
       />
     );
@@ -424,32 +429,20 @@ export function Test({
       <Blocked n={6} title="Test and improve" text="A live test needs a live signal. Connect the headset again, then come back." action="Go to Connect headset" onAction={onConnect} />
     );
 
-  /** D1: the signal path, static, only on this screen */
-  const chain = (
-    <div className="flex flex-wrap items-center gap-2 text-[16px] text-soft" aria-label="Where the commands go">
-      {[headset?.name ?? "Headset", signal === "good" ? "Signal good" : "Signal: check a sensor", model ? `${W.Profile} v${model.version}` : W.Profile, output.target === "app" ? "Demo game (for your app)" : "Demo game"].map(
-        (x, i, all) => (
-          <span key={x} className="flex items-center gap-2">
-            <span className="rounded-md border border-raised bg-void/30 px-2 py-0.5">{x}</span>
-            {i < all.length - 1 && <ArrowIcon className="h-3.5 w-3.5 text-dim" />}
-          </span>
-        ),
-      )}
-    </div>
-  );
-
   // RES-02 / LIVE-05: the saved test's summary, and what to do next
   if (phase === "saved" && saved) {
     const s = saved.setup;
     const rows: [string, ReactNode][] = [
       [W.Profile, model && model.version === saved.model ? <>v{saved.model} · <Score accuracy={saved.accuracy} short /></> : `v${saved.model} · ${Math.round(saved.accuracy * 100)}%`],
       // iteration 4: one fact per row, guessing as the baseline (as on Train profile and the test's result)
-      ["Targets reached", `${saved.hits} of ${saved.targets}${saved.stopped ? " tried, stopped early" : ""}`],
-      [W.w("Baseline: pure guessing", "Chance level"), saved.targets >= MIN_FOR_CHANCE ? `about ${chanceOf(saved.targets)} of ${saved.targets}` : W.w("too few to tell", "n too small")],
+      // iteration 5: guessing on the same row as the result, the setup on one row (6 rows, was 8)
+      [
+        "Targets reached",
+        `${saved.hits} of ${saved.targets}${saved.stopped ? " tried, stopped early" : ""}${saved.targets >= MIN_FOR_CHANCE ? ` · ${W.w("guessing", "chance")}: about ${chanceOf(saved.targets)}` : ""}`,
+      ],
       [`Training ${W.tries}`, `${saved.tries}${s ? ` · noisy ${W.tries} ${s.noisyUsed ? `included: ${s.noisyUsed} of ${s.noisyTotal}` : `left out (${s.noisyTotal})`}` : ""}`],
       ["Only act when sure", <Minimum key="m" threshold={saved.threshold}>{Math.round(saved.threshold * 100)}%</Minimum>],
-      ["Dot speed", s ? s.speed : "—"],
-      ["Headset", s ? `${s.headset} · ${s.sensors}` : "—"],
+      ["Setup", s ? `${s.speed[0].toUpperCase()}${s.speed.slice(1)} dot · ${s.headset}, ${s.sensors}` : "—"],
       ["When", <When key="w" d={saved.at} />],
     ];
     return (
@@ -459,13 +452,7 @@ export function Test({
             n={6}
             title={`${runName(saved, W.tech)} saved`}
             // iteration 4: two short lines, as on the other steps
-            lead={
-              <p className="step-lead max-w-[72ch] text-[17px] leading-[1.5] text-soft">
-                Saved in “{project?.name ?? "this project"}”: every command, the {W.profile} version and the settings.
-                <br />
-                Compare it with other tests, or repeat it.
-              </p>
-            }
+            lead={`Saved in “${project?.name ?? "this project"}” with every command, the ${W.profile} version and the settings.`}
           />
           <div className={WORK_SIDE}>
             <Card className="relative flex flex-col">
@@ -488,8 +475,10 @@ export function Test({
                   </div>
                 ))}
               </dl>
-              {/* RUN-01: optional notes, saved with the test */}
-              <div className="grid grid-cols-1 gap-4 border-t border-raised px-5 py-4 lg:grid-cols-2">
+              {/* RUN-01: optional notes, saved with the test; iteration 5: folded, they're optional */}
+              <div className="border-t border-raised px-5 py-3">
+              <MoreDetails label="Add notes: cap placement, how the wearer felt">
+              <div className="grid grid-cols-1 gap-4 pt-1 lg:grid-cols-2">
                 <label className="flex flex-col gap-1.5 text-[16px] text-bone">
                   Cap placement notes <span className="text-[14px] font-normal text-muted">Optional</span>
                   <textarea
@@ -513,45 +502,39 @@ export function Test({
                   />
                 </label>
               </div>
+              </MoreDetails>
+              </div>
             </Card>
 
             <Card className="flex flex-col">
               <CardHeader title="What next" />
               <div className="flex flex-col divide-y divide-raised">
-                <NextAction title="Test again" text="The same profile. You can change the settings first." action="Test again" onClick={() => setPhase("ready")} primary />
+                {/* iteration 5: "Test again" and "Compare" are the two buttons at the bottom; only what they don't cover stays here */}
                 <NextAction title={`Record more and retrain`} text={`Add ${W.tries}, then train a new ${W.profile} version.`} action="Record more" onClick={onRecordMore} />
-                <NextAction title="Compare" text={`Put this test next to earlier ones in ${W.w("Test results", "Runs")}.`} action="Compare" onClick={onResults} />
+                {/* iteration 5: Export works (D3 / RES-06 had it disabled): the same menu as on Test results */}
                 <div className="flex items-center gap-4 px-5 py-3">
                   <span className="flex min-w-0 flex-1 flex-col">
                     <span className="text-[16px] text-bone">Export</span>
-                    <span className="text-[15px] text-muted">Recordings, the {W.profile} and this test&apos;s commands.</span>
+                    <span className="text-[15px] text-muted">
+                      {W.w(`${W.Result}s as a spreadsheet, or the whole project.`, "Runs as CSV, or the project as JSON.")}
+                    </span>
                   </span>
-                  {/* D3 / RES-06: disabled until it works */}
-                  <span title="Coming later">
-                    <Button size="sm" variant="secondary" disabled aria-disabled="true">
-                      Export · coming later
-                    </Button>
-                  </span>
+                  <ExportMenu data={exportData} look="button" className={NEXT_W} />
                 </div>
               </div>
-              <div className="mt-auto flex flex-col gap-2 border-t border-raised px-5 py-3">
-                <MoreDetails label="Next time, with the same wearer">
-                  <ol className="flex list-decimal flex-col gap-1 pl-5">
-                    <li>Put the headset on.</li>
-                    <li>A 1-minute check: 20 {W.tries}, scored without training.</li>
-                    <li>{W.w("Reuse the profile if it's right at least 7 of 10 times; if not, update it.", "Reuse the model if accuracy on the check is at least 70%; if not, update it.")}</li>
-                  </ol>
-                </MoreDetails>
-                <button type="button" onClick={onExample} className="self-start text-[16px] text-pulse hover:underline">
+              {/* iteration 5: "Next time, with the same wearer" moved to Set up → Technical details (the template), as it's
+                  about the next session, not this test. The link reads left-aligned, like the text above it */}
+              <div className="mt-auto border-t border-raised px-5 py-3">
+                <button type="button" onClick={onExample} className="text-left text-[16px] text-pulse hover:underline">
                   What a researcher could build with it: the hand rehab example →
                 </button>
               </div>
             </Card>
           </div>
         </div>
-        <StepFooter status={<span className="flex items-center gap-2 text-pulse"><CheckIcon /> Saved. Notes save when you leave a field.</span>}>
+        <StepFooter status={<span className="flex items-center gap-2 text-pulse"><CheckIcon /> Saved.</span>}>
           <Button variant="secondary" onClick={onResults}>
-            See {W.results}
+            Compare in {W.w("Test results", "Runs")}
           </Button>
           <Button onClick={() => setPhase("ready")}>
             Test again <ArrowIcon />
@@ -567,20 +550,28 @@ export function Test({
         <StepHeader
           n={6}
           title="Test and improve"
-          // iteration 4: the second sentence on a line of its own, as on Record data
-          lead={
-            <p className="step-lead max-w-[72ch] text-[17px] leading-[1.5] text-soft">
-              {W.w(`Test the ${W.profile} live, then see what worked.`, "Run a closed-loop online test, then review each command.")}
-              <br />
-              {W.w("You can pause or take over at any moment.", "Pause or override at any moment.")}
-            </p>
-          }
+          // iteration 5: one line
+          lead={W.w(`Test the ${W.profile} live. You can pause or take over at any moment.`, "Run a closed-loop online test; pause or override at any moment.")}
         />
         {/* G-09 */}
-        {phase !== "done" && <RoleLine />}
 
         {phase === "ready" && (
           <>
+            {/* iteration 5: a model only works for the person it was trained on */}
+            {model?.wearer && session?.wearer && model.wearer !== session.wearer && (
+              <div role="alert" className="flex items-center gap-4 rounded-lg border border-warn/40 bg-warn/[0.07] px-4 py-2.5">
+                <AlertIcon className="h-5 w-5 shrink-0 text-warn" />
+                <p className="min-w-0 flex-1 text-[16px] text-soft">
+                  <span className="font-medium text-bone">
+                    {W.Profile} v{model.version} was trained on {model.wearer}, not {session.wearer}.
+                  </span>{" "}
+                  It won&apos;t work for another person: train a {W.profile} for {session.wearer} first.
+                </p>
+                <Button size="sm" variant="secondary" onClick={onTrain}>
+                  Train for {session.wearer}
+                </Button>
+              </div>
+            )}
             {last && !last.saved && (
               <div role="status" className="flex items-center gap-4 rounded-lg border border-warn/40 bg-warn/[0.07] px-4 py-2.5">
                 <AlertIcon className="h-5 w-5 shrink-0 text-warn" />
@@ -615,21 +606,25 @@ export function Test({
                   <div className="pointer-events-none" aria-hidden="true">
                     <Track pos={CENTER} goal={goalOf("LEFT")} state="intro" compact />
                   </div>
-                  <div className="mt-auto flex flex-col gap-2 border-t border-raised pt-4">
-                    <span className="text-[15px] text-muted">Where the commands go</span>
-                    {chain}
+                  {/* LIVE-01, iteration 5: how to stop or take over, here instead of a card of its own */}
+                  <div className="relative mt-auto flex flex-col gap-2 border-t border-raised pt-4 text-[15px] leading-[1.5] text-soft">
+                    <Marker n={1} className="-left-8 top-3" />
+                    <span className="flex items-center gap-2 font-medium text-bone">
+                      <ShieldIcon /> You stay in control
+                    </span>
+                    <span>
+                      <Kbd>Space</Kbd> or <span className="text-bone">Pause</span> stops all commands. <Kbd>←</Kbd> <Kbd>→</Kbd> move the dot yourself.
+                    </span>
                   </div>
                 </div>
               </Card>
 
-              <div className="flex flex-col gap-6">
+              {/* iteration 5: both cards the same height; the settings card fills its column (it sat in a wrapper that
+                  stretched while the card didn't) */}
+              <div className="flex flex-col">
                 {/* LIVE-04: the settings, pre-filled with the last values, before every test */}
-                <Card className="flex flex-col">
-                  <CardHeader
-                    title="Test settings"
-                    sub="Pre-filled with the current settings"
-                    right={previous && <Badge>Last: {runName(previous, W.tech)} · {previous.hits} of {previous.targets} reached</Badge>}
-                  />
+                <Card className="flex flex-1 flex-col">
+                  <CardHeader title="Test settings" right={previous && <Badge>Last: {runName(previous, W.tech)} · {previous.hits} of {previous.targets} reached</Badge>} />
                   <div className="flex flex-col gap-5 p-5 short:gap-4">
                     <Segmented
                       label="Targets"
@@ -647,7 +642,7 @@ export function Test({
                         <span className="font-mono text-[16px] text-safety">{pctT}%</span>
                       </div>
                       <p className="text-[15px] leading-[1.45] text-muted">
-                        {W.w("Higher: fewer moves, fewer mistakes.", "Threshold on the classifier's probability. Higher: fewer false positives.")}
+                        {W.w("Higher: fewer commands, fewer mistakes.", "Threshold on classifier probability. Higher: fewer false positives.")}
                       </p>
                       <MinimumSlider id="test-gate" value={pctT} onChange={(v) => onOutput({ ...output, threshold: v / 100 })} />
                     </div>
@@ -656,31 +651,12 @@ export function Test({
                       value={output.speed}
                       options={(["slow", "normal", "fast"] as Speed[]).map((sp) => [sp, sp[0].toUpperCase() + sp.slice(1)])}
                       onChange={(sp) => onOutput({ ...output, speed: sp as Speed })}
-                      note={`One step at most every ${SPEED_MS[output.speed] / 1000} s. Slower is easier to follow.`}
+                      note="Slower is easier to follow."
                     />
                     {output.target === "app" && (
                       <p className="text-[15px] text-muted">You chose your own app. Here a sample app stands in for it, so the test runs on the demo game with the same settings.</p>
                     )}
                   </div>
-                </Card>
-                <Card className="relative flex flex-col">
-                  <Marker n={1} />
-                  {/* LIVE-01: "you stay in control", said concretely */}
-                  <CardHeader
-                    title={
-                      <span className="flex items-center gap-2">
-                        <ShieldIcon /> How you can stop or override it
-                      </span>
-                    }
-                  />
-                  <ul className="flex flex-col gap-3 p-5 text-[16px] leading-[1.5] text-soft">
-                    <li>
-                      <Kbd>Space</Kbd> or the <span className="text-bone">Pause</span> button stops all commands at once.
-                    </li>
-                    <li>
-                      <Kbd>←</Kbd> <Kbd>→</Kbd> move the dot yourself, to take over from the simulated wearer. Those moves are logged as &ldquo;by hand&rdquo;.
-                    </li>
-                  </ul>
                 </Card>
               </div>
             </div>
@@ -688,7 +664,8 @@ export function Test({
         )}
 
         {phase === "live" && game && target && (
-          <div className={WORK_SIDE}>
+          // iteration 5: the live test fills the screen down to the bottom bar; the game area takes the extra height
+          <div className={`${WORK_SIDE} flex-1`}>
             <Card className="relative flex flex-col overflow-hidden">
               <div className="flex min-h-[56px] items-center gap-4 border-b border-raised px-5 py-2">
                 <Badge tone={paused ? "muted" : "blue"}>
@@ -707,22 +684,13 @@ export function Test({
                 </Button>
               </div>
 
-              {/* point 11 / D1: who is thinking, their signal, and the static signal path */}
-              <div className="relative flex items-center gap-4 border-b border-raised bg-void/30 px-5 py-2">
-                <Marker n={7} className="-left-3 top-1" />
-                <div className="min-w-0 flex-1">{chain}</div>
-                <div className="relative h-[46px] w-[240px] shrink-0 overflow-hidden rounded-md border border-raised bg-void/50" aria-label="The wearer's live signal">
-                  {!paused && !lost && <EegCanvas labels={liveLabels} names={names} seconds={3} artifact={W.w("BLINK", "ARTIFACT")} />}
-                </div>
-              </div>
-
-              <div className="relative flex flex-col items-center gap-5 px-6 py-6 short:py-4">
+              <div className="relative flex flex-1 flex-col items-center justify-center gap-6 px-6 py-6 short:gap-5 short:py-4">
                 <Marker n={2} className="left-4 top-4" />
                 <p className="text-center text-[20px] font-semibold text-bone" aria-live="polite">
                   {game.stage === "after"
                     ? rounds[game.round]?.result === "miss"
                       ? "Missed. Next target…"
-                      : "Reached!"
+                      : "Reached. Next target…"
                     : `Target on the ${target === "LEFT" ? "left" : "right"}: the wearer imagines their ${target === "LEFT" ? "left" : "right"} hand`}
                 </p>
                 <Track pos={game.pos} goal={goalOf(target)} state={game.stage === "after" ? (rounds[game.round]?.result === "miss" ? "miss" : "hit") : game.stage} />
@@ -738,8 +706,18 @@ export function Test({
                 </p>
               </div>
 
+              {/* point 11: the wearer's live signal. Iteration 5: under the game, the card's full width, no label; a
+                  warning only when a sensor needs checking */}
+              <div className="relative mt-auto border-t border-raised bg-void/30 px-5 py-3 short:py-2">
+                <Marker n={7} className="-left-3 top-1" />
+                {signal !== "good" && <p className="mb-1.5 text-[14px] text-warn">Check a sensor: the signal isn&apos;t good.</p>}
+                <div className="relative h-[100px] overflow-hidden rounded-md border border-raised bg-void/50 short:h-[84px]" aria-label="The wearer's live signal">
+                  {!paused && !lost && <EegCanvas labels={liveLabels} names={names} seconds={3} artifact={W.w("BLINK", "ARTIFACT")} />}
+                </div>
+              </div>
+
               {paused && (
-                <div className="absolute inset-x-0 bottom-0 top-[57px] flex flex-col items-center justify-center gap-4 bg-carbon/85 backdrop-blur-sm" role="status">
+                <div className="absolute inset-x-0 bottom-0 top-[57px] z-10 flex flex-col items-center justify-center gap-4 bg-carbon/85 backdrop-blur-sm" role="status">
                   <span className="flex items-center gap-2 text-[20px] font-semibold text-bone">
                     <PauseIcon className="h-5 w-5 text-pulse" /> Paused
                   </span>
@@ -780,10 +758,11 @@ export function Test({
         )}
 
         {phase === "done" && (
-          <div className="flex flex-col gap-5 short:gap-4">
+          // iteration 5: "Show every target" opens over this whole area (the cards and the list's own card), at its size
+          <div className="relative flex flex-col gap-5 short:gap-4">
             {/* iteration 4: built like Train profile's result, to scan: each card a question, the number alone, short rows,
                 then the verdict with the checks behind it (it was a banner above two paragraphs) */}
-            <div className="grid grid-cols-1 items-stretch gap-5 xl:grid-cols-[minmax(0,1.15fr)_minmax(0,1fr)_minmax(0,1fr)]">
+            <div className="grid grid-cols-1 items-stretch gap-5 xl:grid-cols-[minmax(0,1.15fr)_minmax(0,1fr)_minmax(0,1fr)]" inert={showTargets}>
               <Card className="relative flex flex-col gap-4 p-5">
                 <span className="text-[15px] font-medium text-bone">{W.w("How many targets did it reach?", "Targets reached")}</span>
                 <span className="flex flex-col">
@@ -793,15 +772,13 @@ export function Test({
                   <span className="text-[15px] text-muted">{W.w("with brain commands", "by decoded commands")}</span>
                 </span>
                 {/* LIVE-02: guessing is the baseline row, as on Train profile */}
+                {/* iteration 5: three rows; the offline score and the rest are in Technical details */}
                 <Rows
                   rows={[
-                    [W.w("Targets tried", "Targets"), stopped ? `${tried} of ${rounds.length}, stopped early` : String(tried)],
+                    ...(stopped ? ([[W.w("Targets tried", "Targets"), `${tried} of ${rounds.length}, stopped early`]] as [ReactNode, ReactNode][]) : []),
                     [W.w("Reached by hand", "Manual (operator)"), String(byHand)],
                     [W.w("Missed", "Missed"), String(misses)],
                     [W.w("Baseline: pure guessing", "Chance level"), tried >= MIN_FOR_CHANCE ? `about ${chance} of ${tried}` : W.w("too few to tell", "n too small")],
-                    ...(model
-                      ? ([[W.w(`On recorded ${W.tries}`, "Offline accuracy"), W.tech ? `${Math.round(model.accuracy * 100)}%` : `about ${outOf10(model.accuracy)} of 10`]] as [ReactNode, ReactNode][])
-                      : []),
                   ]}
                 />
                 <Hint className="mt-auto text-[14px] leading-[1.45] text-muted">Missed: not reached within {MAX_CMDS} commands.</Hint>
@@ -821,14 +798,9 @@ export function Test({
                     [<><Dot tone="blue" /> {W.w("Toward the target", "Correct")}</>, String(toward)],
                     [<><Dot tone="bad" /> {W.w("Away from the target", "Wrong")}</>, String(wrongCount)],
                     [<><Dot tone="warn" /> {W.w("Ignored, not sent", "Gated, not sent")}</>, String(ignoredCount)],
-                    [W.w("Delay", "Latency"), W.w(`about ${(avgDelay / 1000).toFixed(1)} s per command`, `mean ${(avgDelay / 1000).toFixed(2)} s`)],
                   ]}
                 />
-                {wrongCount === 0 ? (
-                  <p className="mt-auto flex items-center gap-2 text-[15px] text-pulse">
-                    <CheckIcon className="h-4 w-4" /> <span className="text-soft">None moved the dot the wrong way</span>
-                  </p>
-                ) : (
+                {wrongCount > 0 && (
                   <p className="mt-auto flex items-start gap-2 text-[15px] leading-[1.45] text-warn">
                     <AlertIcon className="mt-0.5 h-4 w-4 shrink-0" />
                     <span>
@@ -850,7 +822,7 @@ export function Test({
                 return (
                   <Card className={`relative flex flex-col gap-3 p-5 ${good ? "border-neural/50 bg-neural/[0.07]" : amber ? "border-warn/40 bg-warn/[0.06]" : "border-bad/40 bg-bad/[0.06]"}`}>
                     <Marker n={4} />
-                    <span className="text-[15px] font-medium text-bone">Can you use it?</span>
+                    <span className="text-[15px] font-medium text-bone">{W.w("Can you use it?", "Verdict")}</span>
                     <span
                       role="status"
                       className={`flex items-center gap-2 text-[26px] font-semibold leading-[1.3] tracking-[-0.02em] ${good ? "text-pulse" : amber ? "text-warn" : "text-bad"}`}
@@ -881,6 +853,12 @@ export function Test({
                             : "Check the headset fit, then retrain."}
                       </p>
                     )}
+                    {/* iteration 5: "Record more and retrain" lives here now (it was a card of its own under the results) */}
+                    {!stopped && v.tone !== "poor" && (v.tone !== "good" || usedTries < RECOMMENDED_TRIES) && (
+                      <Button size="sm" variant="secondary" onClick={onRecordMore} className="mt-auto self-start">
+                        Record more
+                      </Button>
+                    )}
                     {!stopped && v.tone === "poor" && (
                       <Button size="sm" variant="secondary" onClick={onConnect} className="mt-auto self-start">
                         Check the fit
@@ -891,54 +869,44 @@ export function Test({
               })()}
             </div>
 
-            {/* iteration 4: the next steps and the per-target list share one area. The list opens over that area, at its
-                size, and scrolls inside, so opening it doesn't make the page taller (which shrank every box to fit) */}
-            <div className="relative flex flex-col gap-5 short:gap-4">
-              {/* RES-04: the two ways on, distinct, each with one line */}
-              <div className="grid grid-cols-1 gap-4 xl:grid-cols-2" inert={showTargets}>
-                <NextCard title="Run another test" text="The same profile. You can change the settings first." action="Run another test" onClick={() => !saving && setPhase("ready")} />
-                <NextCard title="Record more and retrain" text={`Add ${W.tries}, then train a new version. Best when it worked only sometimes.`} action="Record more" onClick={onRecordMore} />
+            <Card className="relative flex flex-col">
+              <Marker n={5} />
+              <TargetsHeader title={`Each target: what you expected, what the ${W.profile} did`} />
+              <div className="px-5 py-3" inert={showTargets}>
+                <FoldButton ref={showTargetsBtn} open={false} onClick={() => setShowTargets(true)} controls="every-target" label="Show every target" />
               </div>
+            </Card>
 
-              <Card className="relative flex flex-col">
-                <Marker n={5} />
-                <TargetsHeader title={`Each target: what you expected, what the ${W.profile} did`} />
-                <div className="px-5 py-3" inert={showTargets}>
-                  <FoldButton ref={showTargetsBtn} open={false} onClick={() => setShowTargets(true)} controls="every-target" label="Show every target" />
-                </div>
-              </Card>
-
-              {showTargets && (
-                <div
-                  className="absolute inset-0 z-10 flex flex-col overflow-hidden rounded-xl border border-raised bg-carbon shadow-[0_-12px_32px_rgb(0_0_0/0.35)]"
-                  onKeyDown={(e) => e.key === "Escape" && setShowTargets(false)}
-                >
-                  <div className="flex min-h-0 flex-1 flex-col bg-surface/50">
-                    <TargetsHeader title={`Each target: what you expected, what the ${W.profile} did`} />
-                    <div className="px-5 pt-3">
-                      <FoldButton ref={hideTargets} open onClick={() => setShowTargets(false)} controls="every-target" label="Hide details" />
-                    </div>
-                    <ol id="every-target" className="grid min-h-0 flex-1 grid-cols-1 content-start gap-x-8 overflow-y-auto px-5 pb-3 pt-1 xl:grid-cols-2">
-                      {rounds.map((r, i) => (
-                        <li key={i} className="flex items-center gap-3 border-b border-raised py-1.5 text-[16px]">
-                          <span className="w-[84px] whitespace-nowrap font-mono text-[14px] text-muted">Target {i + 1}</span>
-                          <span className="w-14 font-mono text-[14px] text-soft">{r.target}</span>
-                          <span className="flex flex-1 flex-wrap gap-1">
-                            {r.cmds.map((c) => (
-                              <Chip key={c.id} c={c} tech={W.tech} />
-                            ))}
-                          </span>
-                          <span className={`flex items-center gap-1.5 ${r.result === "hit" ? "text-pulse" : r.result === "manual" ? "text-soft" : r.result === "miss" ? "text-warn" : "text-dim"}`}>
-                            {r.result === "hit" ? <CheckIcon className="h-3.5 w-3.5" /> : r.result === "miss" ? <AlertIcon className="h-3.5 w-3.5" /> : null}
-                            {r.result === "hit" ? "Reached" : r.result === "manual" ? "By hand" : r.result === "miss" ? "Missed" : "Not tried"}
-                          </span>
-                        </li>
-                      ))}
-                    </ol>
+            {showTargets && (
+              <div
+                className="absolute inset-0 z-10 flex flex-col overflow-hidden rounded-xl border border-raised bg-carbon shadow-[0_-12px_32px_rgb(0_0_0/0.35)]"
+                onKeyDown={(e) => e.key === "Escape" && setShowTargets(false)}
+              >
+                <div className="flex min-h-0 flex-1 flex-col bg-surface/50">
+                  <TargetsHeader title={`Each target: what you expected, what the ${W.profile} did`} />
+                  <div className="px-5 pt-3">
+                    <FoldButton ref={hideTargets} open onClick={() => setShowTargets(false)} controls="every-target" label="Hide details" />
                   </div>
+                  <ol id="every-target" className="grid min-h-0 flex-1 grid-cols-1 content-start gap-x-8 overflow-y-auto px-5 pb-3 pt-1 xl:grid-cols-2">
+                    {rounds.map((r, i) => (
+                      <li key={i} className="flex items-center gap-3 border-b border-raised py-1.5 text-[16px]">
+                        <span className="w-[84px] whitespace-nowrap font-mono text-[14px] text-muted">Target {i + 1}</span>
+                        <span className="w-14 font-mono text-[14px] text-soft">{r.target}</span>
+                        <span className="flex flex-1 flex-wrap gap-1">
+                          {r.cmds.map((c) => (
+                            <Chip key={c.id} c={c} tech={W.tech} />
+                          ))}
+                        </span>
+                        <span className={`flex items-center gap-1.5 ${r.result === "hit" ? "text-pulse" : r.result === "manual" ? "text-soft" : r.result === "miss" ? "text-warn" : "text-dim"}`}>
+                          {r.result === "hit" ? <CheckIcon className="h-3.5 w-3.5" /> : r.result === "miss" ? <AlertIcon className="h-3.5 w-3.5" /> : null}
+                          {r.result === "hit" ? "Reached" : r.result === "manual" ? "By hand" : r.result === "miss" ? "Missed" : "Not tried"}
+                        </span>
+                      </li>
+                    ))}
+                  </ol>
                 </div>
-              )}
-            </div>
+              </div>
+            )}
           </div>
         )}
       </div>
@@ -976,7 +944,7 @@ export function Test({
         </StepFooter>
       )}
       {phase === "done" && (
-        <StepFooter status={`Save the ${W.result} to compare and repeat it. Saving keeps you here.`}>
+        <StepFooter status={W.w(`Save it to compare it with other tests.`, "Save the run to compare it with others.")}>
           <Button variant="secondary" onClick={() => setPhase("ready")} disabled={saving}>
             Run another test
           </Button>
@@ -1000,6 +968,9 @@ function When({ d }: { d: Date }) {
   return <>{text}</>;
 }
 
+/** iteration 5: the buttons in "What next" share one width (Record more, Export) */
+const NEXT_W = "w-[136px]";
+
 function NextAction({ title, text, action, onClick, primary = false }: { title: string; text: string; action: string; onClick: () => void; primary?: boolean }) {
   return (
     <div className="flex items-center gap-4 px-5 py-3">
@@ -1007,7 +978,7 @@ function NextAction({ title, text, action, onClick, primary = false }: { title: 
         <span className="text-[16px] text-bone">{title}</span>
         <span className="text-[15px] text-muted">{text}</span>
       </span>
-      <Button size="sm" variant={primary ? "primary" : "secondary"} onClick={onClick}>
+      <Button size="sm" variant={primary ? "primary" : "secondary"} onClick={onClick} className={NEXT_W}>
         {action}
       </Button>
     </div>
@@ -1055,19 +1026,6 @@ function FoldButton({ open, onClick, controls, label, ref }: { open: boolean; on
   );
 }
 
-function NextCard({ title, text, action, onClick }: { title: string; text: string; action: string; onClick: () => void }) {
-  return (
-    <Card className="flex items-center gap-4 px-5 py-4">
-      <span className="flex min-w-0 flex-1 flex-col">
-        <span className="text-[17px] font-medium text-bone">{title}</span>
-        <span className="text-[15px] text-muted">{text}</span>
-      </span>
-      <Button variant="secondary" onClick={onClick}>
-        {action}
-      </Button>
-    </Card>
-  );
-}
 
 function Segmented({ label, value, options, onChange, note }: { label: string; value: string; options: [string, string][]; onChange: (v: string) => void; note?: string }) {
   return (
@@ -1141,7 +1099,7 @@ function FeedRow({ c, threshold }: { c: Cmd & { target: Cue }; threshold: number
     <li className="proto-in flex items-center gap-3 border-b border-raised px-5 py-2 text-[16px] last:border-b-0">
       <span className="w-14 font-mono text-[14px] text-soft">{c.cue ?? "HAND"}</span>
       {c.outcome === "manual" ? <span className="w-[84px] font-mono text-[14px] text-muted">—</span> : <Sure conf={c.conf} className="w-[84px] text-[14px]" />}
-      <span className={`ml-auto text-right ${tone}`}>{text}</span>
+      <span className={`ml-auto whitespace-nowrap text-right ${tone}`}>{text}</span>
     </li>
   );
 }

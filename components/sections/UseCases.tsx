@@ -21,7 +21,7 @@ export function UseCases() {
         </div>
         <div className="col-span-4 flex flex-col gap-6 md:col-span-8 lg:col-span-12 lg:flex-row lg:items-end lg:justify-between">
           <Title id="use-cases-title" lines={useCases.title} />
-          <p className="max-w-[40ch] text-[16px] leading-[26px] text-soft md:text-[18px] md:leading-[29px]">{useCases.lead}</p>
+          <Swap v={useCases.lead} as="p" className="max-w-[44ch] text-[16px] leading-[26px] text-soft md:text-[18px] md:leading-[29px]" />
         </div>
         <ol className="col-span-4 grid grid-cols-1 border-t border-rule md:col-span-8 md:grid-cols-2 lg:col-span-12 lg:grid-cols-4">
           {useCases.rows.map((row) => (

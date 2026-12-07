@@ -5,9 +5,12 @@ import { principles } from "@/content/copy";
 import { Frame, Section } from "@/components/ui/Section";
 import { Accent, LineReveal } from "@/components/ui/LineReveal";
 import { SectionCode } from "@/components/ui/primitives";
+import { Swap } from "@/components/ui/Swap";
+import { useMode } from "@/lib/mode";
 
 /** [ 06 ] PRINCIPLES: three promises, then privacy with its details folded away */
 export function Principles() {
+  const { mode } = useMode();
   return (
     <Section id="principles" chapter="principles" className="py-16 md:py-28">
       <Frame className="gap-y-8 md:gap-y-12">
@@ -30,7 +33,7 @@ export function Principles() {
           {principles.items.map((p, i) => (
             <m.li
               key={p.code}
-              className="print-keep flex flex-col justify-between gap-6 border-b border-rule py-8 md:min-h-[220px] md:gap-10 md:border-b-0 md:border-r md:px-6 md:first:pl-0 md:last:border-r-0"
+              className="print-keep flex flex-col justify-start gap-6 border-b border-rule py-8 md:min-h-[220px] md:gap-10 md:border-b-0 md:border-r md:px-6 md:first:pl-0 md:last:border-r-0"
               initial={{ opacity: 0, y: 20 }}
               whileInView={{ opacity: 1, y: 0 }}
               viewport={{ once: true, amount: 0.4 }}
@@ -38,8 +41,15 @@ export function Principles() {
             >
               <span className="mono-label text-pulse">{p.code}</span>
               <div className="flex flex-col gap-4">
-                <h3 className="display-m uppercase text-bone">{p.title}</h3>
-                <p className="max-w-[30ch] text-[15px] leading-[24px] text-soft">{p.text}</p>
+                {/* two lines in every box, so the titles and the texts under them line up across the row */}
+                <h3 className="display-m uppercase text-bone md:min-h-[2em]">
+                  {p.title[mode].map((line) => (
+                    <span key={line} className="block whitespace-nowrap">
+                      {line}
+                    </span>
+                  ))}
+                </h3>
+                <Swap v={p.text} as="p" className="max-w-[32ch] text-[15px] leading-[24px] text-soft" />
               </div>
             </m.li>
           ))}
@@ -48,11 +58,13 @@ export function Principles() {
         <div className="col-span-4 grid grid-cols-1 gap-6 border-b border-rule pb-10 md:col-span-8 md:grid-cols-[1fr_1fr] md:gap-10 lg:col-span-12 lg:grid-cols-[1fr_2fr]">
           <div className="flex flex-col gap-4">
             <span className="mono-label text-pulse">{principles.privacy.code}</span>
-            <h3 className="display-m uppercase text-bone">{principles.privacy.title}</h3>
+            <Swap v={principles.privacy.title} as="h3" className="display-m uppercase text-bone" />
           </div>
           <div className="flex flex-col gap-4">
-            <p className="max-w-[60ch] text-[15px] leading-[24px] text-soft">{principles.privacy.text}</p>
+            <Swap v={principles.privacy.text} as="p" className="max-w-[60ch] text-[15px] leading-[24px] text-soft" />
             <p className="max-w-[60ch] text-[14.5px] leading-[22px] text-muted">{principles.privacy.status}</p>
+            {/* iteration 5: the data plan in detail is for Technical readers */}
+            {mode === "technical" && (
             <details className="group max-w-[60ch] border-t border-rule pt-4">
               <summary data-cursor="open" className="mono-label flex cursor-pointer list-none items-center gap-2 text-bone hover:text-pulse">
                 <span aria-hidden="true" className="inline-block transition-transform group-open:rotate-90">›</span>
@@ -67,6 +79,7 @@ export function Principles() {
                 ))}
               </dl>
             </details>
+            )}
           </div>
         </div>
       </Frame>

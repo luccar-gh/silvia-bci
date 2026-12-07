@@ -2,7 +2,7 @@
 
 import { useEffect, useRef, useState, type FormEvent, type ReactNode } from "react";
 import type { Project } from "./model";
-import { ArrowIcon, Badge, Button, CheckIcon, HeadsetIcon, RoleLine, StepFooter, StepHeader } from "./ui";
+import { ArrowIcon, Badge, Button, CheckIcon, HeadsetIcon, RequiredTag, RoleLine, StepFooter, StepHeader, requiredLook } from "./ui";
 import { Marker } from "./notes";
 import { Hint, useWords } from "./words";
 
@@ -72,9 +72,12 @@ function Choice({
 export function SetUp({
   project,
   onCreate,
+  onSystem,
 }: {
   project: Project | null;
   onCreate: (p: Project) => void;
+  /** iteration 5: How Silvia works, the system on one screen */
+  onSystem?: () => void;
 }) {
   const W = useWords();
   const [name, setName] = useState(project?.name ?? "");
@@ -102,7 +105,7 @@ export function SetUp({
           n={1}
           title={project ? "Your project" : "Set up your project"}
           lead={W.w(
-            "A project keeps one study's recordings, profiles and test results together.",
+            "A project keeps one study's recordings, models and test results together.",
             "A project groups one study's sessions, models and runs.",
           )}
         />
@@ -117,27 +120,34 @@ export function SetUp({
               RIGHT to an app. No hardware needed here.
             </span>
           </Hint>
+          {onSystem && (
+            <button type="button" onClick={onSystem} className="inline-flex w-fit items-center gap-1.5 text-[15px] text-pulse hover:underline">
+              {W.w("See how Silvia works, part by part", "Architecture and plugins")} <span aria-hidden="true">→</span>
+            </button>
+          )}
         </div>
 
         <section className="relative flex flex-col gap-2" aria-labelledby="f-name">
           <Marker n={3} className="-left-8 top-0" />
           <label id="f-name" htmlFor="project-name" className="text-[16px] font-medium text-bone">
-            Project name <span className="font-normal text-muted">· required</span>
+            Project name <RequiredTag empty={!!error && !touched} />
           </label>
-          <input
-            id="project-name"
-            value={name}
-            onChange={(e) => setName(e.target.value)}
-            onBlur={() => setTouched(true)}
-            aria-invalid={showError || undefined}
-            aria-required="true"
-            aria-describedby="project-name-help"
-            autoComplete="off"
-            className={`h-12 max-w-[520px] rounded-lg border bg-surface px-3.5 text-[15px] text-bone outline-none transition-colors placeholder:text-dim focus:border-pulse ${
-              showError ? "border-bad" : "border-divider"
-            }`}
-            placeholder="For example: Left or right hand study"
-          />
+          {/* iteration 5: the field is as wide as a setup card below it (the same three columns), so they line up */}
+          <div className="grid grid-cols-1 gap-3 xl:grid-cols-3">
+            <input
+              id="project-name"
+              value={name}
+              onChange={(e) => setName(e.target.value)}
+              onBlur={() => setTouched(true)}
+              aria-invalid={showError || undefined}
+              aria-required="true"
+              aria-describedby="project-name-help"
+              autoComplete="off"
+              // iteration 5: amber while empty, like every field that has to be filled in to continue
+              className={`h-12 w-full min-w-0 rounded-lg border px-3.5 text-[15px] text-bone outline-none transition-colors placeholder:text-dim focus:border-pulse ${requiredLook(!!error, touched)}`}
+              placeholder="For example: Left or right hand study"
+            />
+          </div>
           <p id="project-name-help" className={`text-[15px] ${showError ? "text-bad" : "text-muted"}`}>
             {showError ? error : "You can rename it later."}
           </p>

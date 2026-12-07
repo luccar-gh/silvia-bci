@@ -3,9 +3,9 @@
 import { useEffect, useRef, useState, type ReactNode } from "react";
 import { EegCanvas } from "@/components/product/EegCanvas";
 import { DEVICES, LATER_DEVICES, level, type Fault, type Headset, type Level, type Signal } from "./model";
-import { AlertIcon, ArrowIcon, Badge, Button, Card, CardHeader, CheckIcon, Dot, RoleLine, SIDE_WORK, Spinner, StepFooter, StepHeader } from "./ui";
+import { AlertIcon, ArrowIcon, Badge, Button, Card, CardHeader, CheckIcon, Dot, MoreDetails, RequiredTag, SIDE_WORK, Spinner, StepFooter, StepHeader, requiredLook } from "./ui";
 import { Head3D, HeadsetThumb } from "./Head3D";
-import { HeadDrawing, SignalExamples } from "./Drawings";
+import { HeadDrawing, MiniWave } from "./Drawings";
 import { GUIDES } from "./guides";
 import { Marker } from "./notes";
 import { Hint, PLACE, Sensor, useSignalNames, useWords } from "./words";
@@ -211,13 +211,14 @@ export function Connect({
           title="Connect your headset"
           lead={W.w(
             "Choose a headset and get it ready. Silvia finds it and checks that every sensor touches the skin.",
-            "Choose the device. Silvia discovers it and checks each channel's contact before you record.",
+            "Choose the device. Silvia discovers it and checks each sensor's contact before you record.",
           )}
         />
 
-        <div className={SIDE_WORK}>
-          {/* left: choose a headset, or how to fit the one connected */}
-          {choosing ? (
+        {/* iteration 5: choosing → two columns (the list, then get it ready); connected → one card, full width */}
+        <div className={phase === "connected" && headset ? "flex flex-1 flex-col gap-3" : SIDE_WORK}>
+          {/* left: choose a headset */}
+          {choosing && (
             <Card className="relative flex flex-col">
               <Marker n={1} />
               <CardHeader title="Choose your headset" />
@@ -269,7 +270,7 @@ export function Connect({
                   );
                 })}
               </ul>
-              {/* HS-01 / D3: visible, but greyed out and not clickable, so nobody picks one that would fail */}
+              {/* HS-01 / D3: visible, but greyed out and not clickable, so nobody picks one that would fail (iteration 5: the tiles with their drawings are back) */}
               <div className="mt-1 flex items-center gap-3 border-t border-raised px-5 pb-1 pt-3">
                 <span className="font-mono text-[13px] uppercase tracking-[0.12em] text-muted">Coming later</span>
                 <span className="text-[13px] text-muted">· can&apos;t be chosen yet</span>
@@ -306,35 +307,28 @@ export function Connect({
                 )}
               </div>
             </Card>
-          ) : (
-            headset && <FitGuide device={headset} onChange={change} />
           )}
 
           {/* right: get it ready → search → connect → contact and live signal */}
           {phase === "connected" && headset ? (
-            <Card className="flex flex-col">
+            <>
+            <Card className="flex flex-1 flex-col">
               <CardHeader
                 title={headset.name}
                 sub={`${headset.count} sensors · ${headset.rate}`}
                 right={
-                  <Badge tone="blue">
-                    <Dot tone="blue" pulse /> Simulated signal
-                  </Badge>
+                  <Button size="sm" variant="ghost" onClick={change}>
+                    Change headset
+                  </Button>
                 }
               />
-              <RoleLine className="border-b border-raised px-5 py-2.5" />
 
               <div
-                className={`grid items-center gap-6 px-5 py-3 ${headset.count > 4 ? "grid-cols-[140px_1fr]" : "grid-cols-[170px_1fr] 2xl:grid-cols-[190px_1fr]"} short:grid-cols-[140px_1fr] short:py-2`}
+                className={`grid items-center gap-8 px-5 py-3 ${headset.count > 4 ? "grid-cols-[180px_1fr] tall:grid-cols-[210px_1fr]" : "grid-cols-[190px_1fr] tall:grid-cols-[230px_1fr]"} short:grid-cols-[170px_1fr] short:py-2`}
               >
-                <Head3D
-                  device={headset}
-                  contact={shown}
-                  focus={issueAt}
-                  className="aspect-square w-full"
-                  label={`${headset.name} on a head, turning to the sensor that needs adjusting`}
-                  fallback={<HeadDrawing device={headset} className="w-full" />}
-                />
+                {/* iteration 5: the numbered 2D head instead of the 3D one; each dot's colour is its contact,
+                    and its number matches the row in the contact list beside it */}
+                <HeadDrawing device={headset} contact={shown} focus={issueAt} legend={false} numbered className="w-full" />
                 <div className="relative flex flex-col gap-3">
                   <Marker n={4} className="-left-[30px] -top-0.5" />
                   <div className="flex flex-wrap items-center justify-between gap-2">
@@ -360,8 +354,17 @@ export function Connect({
                       return (
                         <li
                           key={s}
-                          className={`grid items-center gap-3 ${wide ? (W.tech ? "grid-cols-[44px_1fr_92px]" : "grid-cols-[156px_1fr_92px]") : W.tech ? "grid-cols-[40px_1fr_74px]" : "grid-cols-[1fr_58px]"}`}
+                          className={`grid items-center gap-3 ${wide ? (W.tech ? "grid-cols-[20px_44px_1fr_92px]" : "grid-cols-[20px_156px_1fr_92px]") : W.tech ? "grid-cols-[20px_40px_1fr_74px]" : "grid-cols-[20px_1fr_58px]"}`}
                         >
+                          {/* the same number as the sensor's dot on the head */}
+                          <span
+                            aria-hidden="true"
+                            className={`flex h-5 w-5 items-center justify-center rounded-full font-mono text-[12px] font-semibold ${
+                              shown[i] === "poor" ? "bg-bad text-white" : shown[i] === "fair" ? "bg-warn text-carbon" : shown[i] === "checking" ? "bg-divider text-white" : "bg-neural text-white"
+                            }`}
+                          >
+                            {i + 1}
+                          </span>
                           <Sensor code={s} className={`truncate text-[14px] text-soft ${W.tech ? "font-mono text-[13px]" : ""}`} />
                           {bar && (
                             <span className="h-2 overflow-hidden rounded-full bg-raised">
@@ -417,7 +420,8 @@ export function Connect({
                       {!rechecking && (
                         <>
                           <p className="text-[15px] text-soft">
-                            <span className="font-medium text-bone">In real life:</span> {advice(headset, headset.sensors[issueAt])}
+                            {/* iteration 5: lower case after the colon, like "Here:" below */}
+                            <span className="font-medium text-bone">In real life:</span> {lowerFirst(advice(headset, headset.sensors[issueAt]))}
                           </p>
                           <p className="text-[15px] text-soft">
                             <span className="font-medium text-bone">Here:</span> click &ldquo;I adjusted it&rdquo; to simulate the fix.
@@ -437,22 +441,30 @@ export function Connect({
                 ) : null}
               </div>
 
-              <div className="relative grid grid-cols-[minmax(0,1fr)_170px] gap-4 border-t border-raised px-5 py-4 short:py-3">
+              <div className="relative flex flex-1 flex-col gap-1.5 border-t border-raised px-5 py-4 short:py-3">
                 <Marker n={6} className="-left-3 top-2" />
-                <div className="flex min-w-0 flex-col gap-1.5">
-                  <div className="flex flex-wrap items-baseline justify-between gap-x-3">
-                    <span className="text-[15px] font-medium text-bone">Live signal</span>
-                    <span className="text-[13px] text-muted">
-                      <Hint as="span" className="">&ldquo;BLINK&rdquo; marks a blink, not a bad sensor · </Hint>last 4 s
-                    </span>
-                  </div>
-                  <div className={`relative rounded-lg border border-raised bg-void/50 p-2 ${headset.count > 4 ? "h-[138px] short:h-[116px]" : "h-[120px] short:h-[100px]"}`}>
+                <div className="flex flex-wrap items-baseline justify-between gap-x-3">
+                  <span className="text-[15px] font-medium text-bone">Live signal</span>
+                  {/* iteration 5: what good and noisy look like, in one line with two tiny pictures, instead of two example cards */}
+                  <span className="inline-flex items-center gap-1.5 text-[13px] text-muted">
+                    <Hint as="span" className="inline-flex items-center gap-1.5">
+                      <MiniWave /> <span className="text-pulse">Good:</span> small, even waves <span className="mx-1 text-dim">·</span>
+                      <MiniWave noisy /> <span className="text-warn">Noisy:</span> big jumps or flat lines <span className="mx-1 text-dim">·</span>
+                    </Hint>
+                    last 4 s
+                  </span>
+                </div>
+                <div className={`relative flex-1 rounded-lg border border-raised bg-void/50 p-2 ${headset.count > 4 ? "min-h-[138px] short:min-h-[116px]" : "min-h-[112px] short:min-h-[96px]"}`}>
+                  {/* iteration 5: the graph grows with the room left; it sits on top of its box, so its own size never makes
+                      the screen taller (which made the screen-fit shrink it again and again) */}
+                  <div className="absolute inset-2">
                     <EegCanvas labels={headset.sensors} names={names} noisy={issueAt === null ? undefined : [issueAt]} artifact={W.w("BLINK", "ARTIFACT")} />
                   </div>
                 </div>
-                <SignalExamples />
               </div>
             </Card>
+            <FitTips device={headset} />
+            </>
           ) : (
             <Card className="relative flex flex-col">
               <Marker n={2} />
@@ -615,6 +627,9 @@ export function Connect({
   );
 }
 
+/** "Re-seat the sensor…" → "re-seat the sensor…", after a label and a colon */
+const lowerFirst = (t: string) => t.charAt(0).toLowerCase() + t.slice(1);
+
 export type HeadsetRequest = { name: string; maker: string; link: string; lsl: boolean };
 
 const LINKS = ["Bluetooth", "USB receiver", "Cable", "Wi-Fi", "I don't know"];
@@ -664,7 +679,9 @@ function RequestHeadset({ onBack, onSend }: { onBack: () => void; onSend: (r: He
       <CardHeader title="Ask for a headset" sub="For a headset that isn't in the list yet" />
       <div className="grid flex-1 grid-cols-2 content-start gap-x-5 gap-y-4 px-5 py-4 short:gap-y-3 short:py-3">
         <label className="flex flex-col gap-1.5 text-[16px] text-bone">
-          Headset
+          <span>
+            Headset <RequiredTag empty={!!error && !touched} what="to send" />
+          </span>
           <input
             value={name}
             onChange={(e) => setName(e.target.value)}
@@ -672,7 +689,8 @@ function RequestHeadset({ onBack, onSend }: { onBack: () => void; onSend: (r: He
             maxLength={60}
             placeholder="For example: Neurosity Crown"
             aria-invalid={(touched && !!error) || undefined}
-            className={`${field} ${touched && error ? "border-bad" : ""} placeholder:text-dim`}
+            aria-required="true"
+            className={`${field.replace("border-divider bg-surface ", "")} ${requiredLook(!!error, touched)} placeholder:text-dim`}
           />
           {touched && error && <span className="text-[14px] text-bad">{error}</span>}
         </label>
@@ -714,7 +732,11 @@ function RequestHeadset({ onBack, onSend }: { onBack: () => void; onSend: (r: He
 }
 
 /** point 8: once connected, how to fit this headset */
-function FitGuide({ device, onChange }: { device: Headset; onChange: () => void }) {
+/**
+ * How to fit the connected headset. Iteration 5: a fold under the headset's card instead of a card of
+ * its own with a second head drawing (the 3D head already shows where the sensors sit).
+ */
+function FitTips({ device }: { device: Headset }) {
   const g = GUIDES[device.id];
   // the simulated headset has nothing to fit: say so, instead of four paragraphs (the clarity review, finding 15)
   const rows: [string, string][] =
@@ -730,20 +752,10 @@ function FitGuide({ device, onChange }: { device: Headset; onChange: () => void 
           ["Wait", g.wait],
         ];
   return (
-    <Card className="relative flex flex-col">
-      <Marker n={8} />
-      <CardHeader
-        title="Fit the headset"
-        sub={device.name}
-        right={
-          <Button size="sm" variant="ghost" onClick={onChange}>
-            Change headset
-          </Button>
-        }
-      />
-      <div className="flex flex-1 flex-col gap-3 px-5 py-3 short:gap-2 short:py-2">
-        <HeadDrawing device={device} className="mx-auto h-[170px] w-full short:h-[140px]" />
-        <dl className="flex flex-col gap-2 text-[14px] leading-[1.45]">
+    <div className="relative">
+      <Marker n={8} className="-left-8 top-0" />
+      <MoreDetails label="How to fit the headset">
+        <dl className="flex max-w-[80ch] flex-col gap-1.5 text-[15px] leading-[1.45]">
           {rows.map(([k, v]) => (
             <div key={k}>
               <dt className="inline font-medium text-bone">{k}: </dt>
@@ -751,8 +763,8 @@ function FitGuide({ device, onChange }: { device: Headset; onChange: () => void 
             </div>
           ))}
         </dl>
-      </div>
-    </Card>
+      </MoreDetails>
+    </div>
   );
 }
 

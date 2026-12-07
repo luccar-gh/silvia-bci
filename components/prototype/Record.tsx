@@ -16,9 +16,9 @@ import {
   type Signal,
   type Trial,
 } from "./model";
-import { AlertIcon, ArrowIcon, Badge, Button, Card, CardHeader, CheckIcon, Dot, MoreDetails, RoleLine, StepFooter, StepHeader, Switch, SIDE_WORK, WORK_SIDE } from "./ui";
+import { AlertIcon, ArrowIcon, Badge, Button, Card, CardHeader, CheckIcon, Dot, InfoIcon, MoreDetails, StepFooter, StepHeader, Switch, WORK_SIDE, requiredLook } from "./ui";
 import { Marker } from "./notes";
-import { Hint, useSignalNames, useWords } from "./words";
+import { Hint, ShieldIcon, useSignalNames, useWords } from "./words";
 import { PauseIcon } from "./Test";
 
 /**
@@ -427,7 +427,7 @@ export function Record({
     return (
       <>
         <div className="flex flex-1 flex-col gap-8 short:gap-6">
-          <StepHeader n={3} title="Record data" lead="Record tries while the wearer follows cues on the screen." />
+          <StepHeader n={3} title="Record data" lead="Record trials while the wearer follows cues on the screen." />
           <Card className="flex max-w-[560px] flex-col items-start gap-4 p-6">
             <p className="text-[16px] text-soft">Connect a headset first. Recording needs a live signal.</p>
             <Button variant="secondary" onClick={onConnect}>
@@ -488,17 +488,19 @@ export function Record({
         <StepHeader
           n={3}
           title="Record data"
-          // iteration 4: the second sentence on a line of its own
+          // iteration 5: one line, so the recording gets the room; the noisy-tries part once there's something to
+          // review (the form doesn't need it). The notice under the tries says why they're set aside.
           lead={
-            <p className="step-lead max-w-[72ch] text-[17px] leading-[1.5] text-soft">
-              {W.w("The wearer follows cues on the screen while Silvia records.", "The wearer follows cues while Silvia records.")}
-              <br />
-              {W.w("Noisy tries, with a blink or a movement, are set aside.", "Trials are labelled from the cue markers; trials with artifacts are flagged.")}
+            <p className="step-lead text-[17px] leading-[1.5] text-soft">
+              {phase === "form"
+                ? W.w("The wearer follows cues on the screen while Silvia records.", "The wearer follows cues while Silvia records.")
+                : W.w(
+                    `The wearer follows cues on the screen while Silvia records. Noisy ${W.tries} are set aside.`,
+                    "The wearer follows cues while Silvia records; trials with artifacts are flagged.",
+                  )}
             </p>
           }
         />
-        {/* G-09 */}
-        <RoleLine />
 
         {signal === "issue" && phase !== "review" && (
           <div role="alert" className="flex items-center gap-4 rounded-lg border border-warn/40 bg-warn/[0.07] px-4 py-2.5">
@@ -513,54 +515,48 @@ export function Record({
         )}
 
         {phase === "form" && (
-          // iteration 4: "Before you start" on the left, read first; the recording settings on the right
-          <div className={SIDE_WORK}>
-            <Card className="flex flex-col">
-              <CardHeader title="Before you start" />
-              <div className="flex flex-1 flex-col gap-4 p-5">
-                <p className="text-[16px] leading-[1.5] text-soft">Read this to the wearer:</p>
-                <blockquote className="border-l-2 border-neural pl-4 text-[16px] leading-[1.6] text-bone">
-                  “Keep still and look at the screen. When an arrow appears, imagine squeezing that hand, but don&apos;t move it. Relax when it says Rest.”
-                </blockquote>
-                {/* REC-05 / D7: a reminder, not a confirmation the app pretends to record */}
-                <div className="flex flex-col gap-2.5 rounded-lg border border-neural/40 bg-neural/[0.05] px-4 py-3">
-                  <p className="text-[15px] leading-[1.5] text-bone">
-                    Before recording, get the wearer&apos;s consent and document it according to your study&apos;s ethics protocol.
-                  </p>
-                  <label className="flex flex-col gap-1.5 text-[15px] text-soft">
-                    <span>
-                      Consent reference <span className="text-muted">· optional, like a form ID</span>
-                    </span>
-                    <input
-                      value={consentRef}
-                      onChange={(e) => setConsentRef(e.target.value)}
-                      maxLength={40}
-                      autoComplete="off"
-                      placeholder="For example: CF-2026-014"
-                      className="h-9 w-full rounded-md border border-divider bg-surface px-2.5 text-[15px] text-bone outline-none placeholder:text-dim focus:border-pulse"
-                    />
-                  </label>
+          // iteration 5: in reading order, "Before you start" first, then the settings. Lighter than two cards:
+          // one card, two numbered sections, no boxes inside it, one short line per hint
+          <Card className="relative flex flex-col">
+            <Marker n={1} />
+            {/* 1 · the operator's duty first, then what the wearer hears and sees */}
+            <section aria-labelledby="rec-before" className="flex flex-col gap-4 px-6 py-5 short:gap-2.5 short:py-3.5">
+              <SectionTitle n={1} id="rec-before">Before you start</SectionTitle>
+              {/* REC-05 / D7: a reminder, not a confirmation the app pretends to record. Iteration 5: consent matters most,
+                  so it's the first thing on the screen, in its own strip (the blue strip Set up uses for who's who), not a grey line */}
+              <div role="note" className="flex items-center gap-3 rounded-xl border border-neural/40 bg-neural/[0.06] px-4 py-2.5 short:py-1.5">
+                <ShieldIcon className="h-5 w-5 shrink-0 text-pulse" />
+                <p className="text-[16px] leading-[1.5] text-soft">
+                  <span className="font-medium text-bone">Get the wearer&apos;s consent first.</span> Document it as your study&apos;s ethics protocol requires.
+                </p>
+              </div>
+              <div className="grid grid-cols-1 gap-5 xl:grid-cols-[minmax(0,1.25fr)_minmax(0,1fr)] xl:gap-8">
+                <div className="flex flex-col gap-1.5">
+                  <p className="text-[15px] text-muted">Read this to the wearer:</p>
+                  <blockquote className="border-l-2 border-neural pl-4 text-[16px] leading-[1.6] text-bone">
+                    “Keep still and look at the screen. When an arrow appears, imagine squeezing that hand, but don&apos;t move it. Relax when it says Rest.”
+                  </blockquote>
                 </div>
-                <p className="flex items-center gap-3 text-[15px] leading-[1.45] text-muted">
-                  <BigArrow cue="LEFT" className="h-8 w-8 shrink-0" />
+                {/* iteration 5: level with the quote it explains, in the same size (16px), not with "Read this to the wearer" */}
+                <p className="flex items-start gap-3 text-[16px] leading-[1.6] text-muted xl:pt-[28.5px]">
+                  <BigArrow cue="LEFT" className="mt-0.5 h-6 w-6 shrink-0" />
                   <span>
-                    What they&apos;ll see: their <span className="text-bone">own</span> left hand. You can show it full screen.
+                    {/* iteration 5: in plainer words */}
+                    An arrow shows the wearer which hand to imagine, {DUR.cue / 1000}&nbsp;seconds at a time. You can show it full screen.
                   </span>
                 </p>
-                <Hint>Each {W.try}: get ready, imagine for {DUR.cue / 1000} seconds, then rest for {String(DUR.rest / 1000).replace(".5", "½")}.</Hint>
               </div>
-            </Card>
+            </section>
 
-            <Card className="relative flex flex-col">
-              <Marker n={1} />
-              <CardHeader title="Recording settings" />
-              <div className="flex flex-col gap-5 p-5 short:gap-4">
-              <div className="grid grid-cols-1 gap-6 lg:grid-cols-2">
+            {/* 2 · the settings: who (required, first), then how many tries */}
+            <section aria-labelledby="rec-settings" className="grid grid-cols-1 gap-6 border-t border-raised px-6 py-5 xl:grid-cols-[minmax(0,1fr)_minmax(0,1.6fr)] xl:gap-10 short:py-4">
+              <div className="flex flex-col gap-4">
+                <SectionTitle n={2} id="rec-settings">Recording settings</SectionTitle>
                 <Field
                   label="Wearer code"
                   required
                   missing={!code.trim() && !touched}
-                  hint={<Hint as="span">A code, not a name, so recordings don&apos;t show who it is.</Hint>}
+                  hint={<Hint as="span">A code, never a name, so recordings stay anonymous.</Hint>}
                   error={touched ? codeError : ""}
                   id="wearer"
                 >
@@ -579,30 +575,28 @@ export function Record({
                     }`}
                   />
                 </Field>
-                <Field label="Who can see the recordings" id="access">
-                  <select
-                    id="access"
-                    value={access}
-                    onChange={(e) => setAccess(e.target.value as Session["access"])}
-                    className="h-12 w-full rounded-lg border border-divider bg-surface px-3 text-[16px] text-bone outline-none focus:border-pulse"
-                  >
-                    <option value="me">Only me</option>
-                    <option value="team">My team</option>
-                  </select>
-                </Field>
+                {/* REC-02: a plain row, no box around it */}
+                <div className="flex items-center justify-between gap-4">
+                  <span className="flex flex-col">
+                    <span className="text-[16px] text-bone">Start with a practice round</span>
+                    <span className="text-[14px] text-muted">{PRACTICE} {W.tries} first, not saved</span>
+                  </span>
+                  <Switch on={practice} label="Start with a practice round" onClick={() => setPractice((p) => !p)} />
+                </div>
               </div>
 
-              <fieldset className="flex flex-col gap-2">
-                <legend className="mb-2 text-[16px] font-medium text-bone">
-                  Number of {W.tries} <span className="font-normal text-muted">· in all, about half per hand</span>
-                </legend>
-                <div className="flex flex-wrap items-stretch gap-2">
+              <fieldset className="flex flex-col gap-2.5 xl:pt-[38px]">
+                <legend className="sr-only">Number of {W.tries}</legend>
+                <span aria-hidden="true" className="text-[16px] font-medium text-bone">
+                  Number of {W.tries} <span className="font-normal text-muted">· {RECOMMENDED_TRIES} recommended</span>
+                </span>
+                <div className="grid grid-cols-2 items-stretch gap-2 lg:grid-cols-4">
                   {PRESETS.map((n) => {
                     const on = !usingCustom && count === n;
                     return (
                       <label
                         key={n}
-                        className={`flex cursor-pointer flex-col rounded-lg border px-4 py-2.5 transition-colors has-[:focus-visible]:outline has-[:focus-visible]:outline-2 has-[:focus-visible]:outline-pulse ${
+                        className={`flex cursor-pointer flex-col rounded-lg border px-3.5 py-2.5 transition-colors has-[:focus-visible]:outline has-[:focus-visible]:outline-2 has-[:focus-visible]:outline-pulse ${
                           on ? "border-neural bg-neural/[0.08]" : "border-raised hover:border-divider"
                         }`}
                       >
@@ -616,74 +610,96 @@ export function Record({
                           }}
                           className="sr-only"
                         />
-                        <span className="text-[16px] font-medium text-bone">
-                          {W.count(n)}
-                          {n === RECOMMENDED_TRIES && <span className="ml-1.5 text-[14px] font-normal text-pulse">recommended</span>}
-                        </span>
-                        <span className="text-[14px] text-muted">{estimate(n)}</span>
+                        <span className="text-[16px] font-medium text-bone">{W.count(n)}</span>
+                        <span className="text-[14px] text-muted">{estimate(n).replace("minutes", "min").replace("minute", "min")}</span>
                       </label>
                     );
                   })}
-                  {/* REC-04: any number in range */}
+                  {/* REC-04: any number in range; the time it takes shows in the bar at the bottom */}
                   <label
-                    className={`flex cursor-pointer flex-col justify-center gap-1 rounded-lg border px-4 py-2 transition-colors ${usingCustom ? "border-neural bg-neural/[0.08]" : "border-raised hover:border-divider"}`}
+                    className={`flex min-w-0 cursor-pointer flex-col gap-1 rounded-lg border px-3.5 py-2 transition-colors ${usingCustom ? "border-neural bg-neural/[0.08]" : "border-raised hover:border-divider"}`}
                   >
-                    <span className="flex items-center gap-2 text-[16px] font-medium text-bone">
+                    <span className="text-[16px] font-medium text-bone">
                       <input type="radio" name="count" checked={usingCustom} onChange={() => setUsingCustom(true)} className="sr-only" />
                       Custom
-                      <input
-                        type="number"
-                        inputMode="numeric"
-                        min={MIN_TRIES}
-                        max={MAX_TRIES}
-                        value={custom}
-                        onFocus={() => setUsingCustom(true)}
-                        onChange={(e) => {
-                          setCustom(e.target.value);
-                          setUsingCustom(true);
-                        }}
-                        placeholder="25"
-                        aria-label={`Custom number of ${W.tries}, ${MIN_TRIES} to ${MAX_TRIES}`}
-                        aria-invalid={(usingCustom && !!countError) || undefined}
-                        className="h-8 w-[72px] rounded-md border border-divider bg-surface px-2 font-mono text-[15px] text-bone outline-none placeholder:text-dim focus:border-pulse"
-                      />
                     </span>
-                    <span className="text-[14px] text-muted">{usingCustom && customOk ? estimate(customN) : `${MIN_TRIES} to ${MAX_TRIES}`}</span>
+                    <input
+                      type="number"
+                      inputMode="numeric"
+                      min={MIN_TRIES}
+                      max={MAX_TRIES}
+                      value={custom}
+                      onFocus={() => setUsingCustom(true)}
+                      onChange={(e) => {
+                        setCustom(e.target.value);
+                        setUsingCustom(true);
+                      }}
+                      placeholder={`${MIN_TRIES} to ${MAX_TRIES}`}
+                      aria-label={`Custom number of ${W.tries}, ${MIN_TRIES} to ${MAX_TRIES}`}
+                      aria-invalid={(usingCustom && !!countError) || undefined}
+                      // iteration 5: once Custom is chosen, the number is required: amber while empty, red if it's out of range
+                      className={`h-7 w-full min-w-0 rounded-md border px-2 font-mono text-[14px] text-bone outline-none [appearance:textfield] placeholder:font-sans placeholder:text-dim focus:border-pulse [&::-webkit-inner-spin-button]:appearance-none [&::-webkit-outer-spin-button]:appearance-none ${
+                        usingCustom ? requiredLook(!customOk, custom.trim() !== "") : "border-divider bg-surface"
+                      }`}
+                    />
                   </label>
                 </div>
-                {usingCustom && countError && <p className="text-[16px] text-bad">{countError}</p>}
+                {/* iteration 5: amber while the number is still missing, red only for a number out of range */}
+                {usingCustom && countError && (
+                  <p className={`text-[15px] ${custom.trim() ? "text-bad" : "text-warn"}`}>
+                    {custom.trim() ? countError : `Custom: enter how many ${W.tries}, ${MIN_TRIES} to ${MAX_TRIES}.`}
+                  </p>
+                )}
                 {/* REC-06: the minimum, next to the choice, and a warning below it */}
-                <p className="text-[16px] leading-[1.5] text-soft">
-                  Training needs at least <span className="font-medium text-bone">{MIN_CLEAN} clean {W.tries}</span> ({MIN_PER_HAND} per hand). A few are usually set aside
-                  for blinks, so record at least {RECOMMENDED_TRIES}.
+                <p className="text-[14px] leading-[1.5] text-muted">
+                  Training needs at least <span className="text-bone">{MIN_CLEAN} clean {W.tries}</span>, {MIN_PER_HAND} per hand. A few are usually set aside for blinks.
                 </p>
                 {chosen !== null && chosen < 16 && (
-                  <p role="status" className="flex items-start gap-2 rounded-lg border border-warn/40 bg-warn/[0.07] px-3 py-2 text-[16px] leading-[1.5] text-soft">
-                    <AlertIcon className="mt-0.5 h-4 w-4 shrink-0 text-warn" />
-                    {W.count(chosen)} are probably too few to train on. You can record more afterwards, but {RECOMMENDED_TRIES} saves a second round.
+                  <p role="status" className="flex items-start gap-2 text-[15px] leading-[1.5] text-warn">
+                    <AlertIcon className="mt-0.5 h-4 w-4 shrink-0" />
+                    <span>
+                      {W.count(chosen)} are probably too few to train on. <span className="text-soft">{RECOMMENDED_TRIES} saves a second round.</span>
+                    </span>
                   </p>
                 )}
               </fieldset>
+            </section>
 
-              {/* REC-02 */}
-              <div className="flex items-center justify-between gap-4 rounded-lg border border-raised px-4 py-3">
-                <span className="flex flex-col">
-                  <span className="text-[16px] text-bone">Start with a practice round</span>
-                  {/* iteration 4: what happens, in order */}
-                  <span className="text-[15px] text-muted">
-                    First {PRACTICE} practice {W.tries}, after a countdown. They aren&apos;t saved. Then you start the recording when the wearer is ready.
-                  </span>
-                </span>
-                <Switch on={practice} label="Start with a practice round" onClick={() => setPractice((p) => !p)} />
-              </div>
-
-              </div>
-            </Card>
-          </div>
+            {/* iteration 5: the optional settings, folded along the card's bottom */}
+            <div className="border-t border-raised px-6 py-3">
+              <MoreDetails label="More options: access and consent reference">
+                <div className="mt-1 grid grid-cols-1 gap-4 lg:grid-cols-2">
+                  <Field label="Who can see the recordings" id="access">
+                    <select
+                      id="access"
+                      value={access}
+                      onChange={(e) => setAccess(e.target.value as Session["access"])}
+                      className="h-11 w-full rounded-lg border border-divider bg-surface px-3 text-[16px] text-bone outline-none focus:border-pulse"
+                    >
+                      <option value="me">Only me</option>
+                      <option value="team">My team</option>
+                    </select>
+                  </Field>
+                  <Field label="Consent reference · optional" id="consent">
+                    <input
+                      id="consent"
+                      value={consentRef}
+                      onChange={(e) => setConsentRef(e.target.value)}
+                      maxLength={40}
+                      autoComplete="off"
+                      placeholder="For example: CF-2026-014"
+                      className="h-11 w-full rounded-lg border border-divider bg-surface px-3 text-[15px] text-bone outline-none placeholder:text-dim focus:border-pulse"
+                    />
+                  </Field>
+                </div>
+              </MoreDetails>
+            </div>
+          </Card>
         )}
 
         {(phase === "recording" || phase === "countdown" || phase === "ready") && (
-          <div className={WORK_SIDE}>
+          // iteration 5: the tries list is as narrow as its rows need (300px), so the cue gets the width
+          <div className="grid flex-1 grid-cols-1 items-stretch gap-6 xl:grid-cols-[minmax(0,1fr)_300px]">
             <Card className="flex flex-col overflow-hidden">
               {/* iteration 4: every row of this card keeps its height while the recording runs, so only the
                   text changes and the screen never rescales (one line here; long labels are cut, not wrapped) */}
@@ -724,7 +740,8 @@ export function Record({
               </div>
 
               {/* the cue the wearer sees */}
-              <div className="relative flex h-[300px] flex-col items-center justify-center gap-4 text-center short:h-[240px]" aria-live="polite">
+              {/* iteration 5: grows into the card's free space (at least 300px, 240px on short windows) */}
+              <div className="relative flex min-h-[300px] flex-1 flex-col items-center justify-center gap-4 text-center short:min-h-[240px]" aria-live="polite">
                 <Marker n={2} className="left-4 top-4" />
                 {phase === "countdown" ? (
                   <>
@@ -781,24 +798,8 @@ export function Record({
                   </div>
                 )}
               </div>
-              {/* REC-07: whose hand; REC-03: how to pause, visible while the tries run */}
-              {/* two fixed lines: the current cue (or none yet), then how it works and how to pause */}
-              <div className="flex h-[64px] shrink-0 flex-col justify-center gap-0.5 border-t border-raised px-5 text-[15px] text-muted">
-                <span className="truncate">
-                  {cue && rec?.phase !== "ready" && phase === "recording" ? (
-                    <>
-                      Cue: the <span className="text-bone">wearer&apos;s {hand(cue)} hand</span>.
-                    </>
-                  ) : (
-                    "No cue right now."
-                  )}
-                </span>
-                <span className="truncate">
-                  A simulated wearer follows the cues; you watch. Press{" "}
-                  <kbd className="rounded border border-divider px-1 font-mono text-[13px] text-soft">Space</kbd> or Pause to pause.
-                </span>
-              </div>
-
+              {/* iteration 5: the strip under the cue ("Cue: the wearer's right hand", "A simulated wearer follows the cues…")
+                  is gone: the cue says whose hand, and Pause with its Space key is in the bar above */}
               <div className="border-t border-raised px-5 py-4 short:py-3">
                 <div className="mb-1.5 flex flex-wrap items-baseline justify-between gap-x-3">
                   <span className="text-[15px] font-medium text-bone">Live signal</span>
@@ -843,7 +844,9 @@ export function Record({
         )}
 
         {phase === "review" && (
-          <div className={WORK_SIDE}>
+          // iteration 5: the cards reach down to the bottom bar, so the list shows more tries; the noisy-try
+          // warning, when there is one, keeps its own height under them
+          <div className={`${WORK_SIDE} flex-1 ${noisyCount > 0 ? "grid-rows-[minmax(0,1fr)_auto]" : "grid-rows-[minmax(0,1fr)]"}`}>
             <Card className="relative flex flex-col">
               <Marker n={5} />
               <CardHeader
@@ -856,16 +859,7 @@ export function Record({
                   </span>
                 }
               />
-              {/* REC-09: what switching a noisy try back on does (iteration 4: until one is on; then the warning under the list says it) */}
-              {noisyCount > 0 && noisyUsed === 0 && (
-                <p className="flex items-start gap-2 border-b border-raised bg-void/30 px-5 py-2.5 text-[16px] leading-[1.5] text-soft">
-                  <AlertIcon className="mt-0.5 h-4 w-4 shrink-0 text-muted" />
-                  <span>
-                    Switching a noisy {W.try} back on usually lowers the score: the blink or movement adds signal that has nothing to do with the hand.
-                  </span>
-                </p>
-              )}
-              {/* as tall as the summary card next to it; the tries scroll inside */}
+              {/* fills the card's height; the tries scroll inside */}
               <div className="relative min-h-[240px] flex-1">
               <ul className="absolute inset-0 flex flex-col overflow-y-auto">
                 {trials.map((t) => (
@@ -882,7 +876,7 @@ export function Record({
                     <span className={`flex flex-1 items-center gap-1.5 text-[16px] ${t.noisy ? "text-warn" : "text-soft"}`}>
                       {t.noisy ? (
                         <>
-                          <AlertIcon className="h-3.5 w-3.5" /> {W.w(`Noisy try (${t.noisy.toLowerCase()})`, `Artifact: ${t.noisy.toLowerCase()}`)}
+                          <AlertIcon className="h-3.5 w-3.5" /> {W.w(`Noisy trial (${t.noisy.toLowerCase()})`, `Artifact: ${t.noisy.toLowerCase()}`)}
                         </>
                       ) : (
                         <>
@@ -899,7 +893,10 @@ export function Record({
 
             <Card className="flex flex-col">
               <CardHeader title={`This ${W.recording}`} />
-              <div className="flex flex-col gap-5 p-5">
+              {/* iteration 5: the content scrolls inside the card, so opening "How noise is detected" never makes the
+                  card taller and the screen never re-fits (min-height: what the card shows closed) */}
+              <div className="relative min-h-[300px] flex-1">
+              <div className="absolute inset-0 flex flex-col gap-5 overflow-y-auto p-5">
                 <div className="grid grid-cols-3 gap-3">
                   <Figure value={trials.length} label="recorded" />
                   <Figure value={trials.length - noisyCount} label="clean" />
@@ -908,21 +905,20 @@ export function Record({
                 <p className="flex flex-wrap items-center gap-2 text-[16px] text-soft">
                   For training: <Badge tone="blue">{usedPer.LEFT} LEFT</Badge>
                   <Badge tone="blue">{usedPer.RIGHT} RIGHT</Badge>
-                  {noisyUsed > 0 && <span className="text-muted">({noisyUsed} noisy switched on)</span>}
+                  {/* iteration 5: how many noisy tries are on is said by the notice under the cards (here it wrapped to a new
+                      line on smaller windows, which moved the layout) */}
                 </p>
-                {enough ? (
-                  <Hint className="text-[15px] leading-[1.5] text-muted">
-                    A {W.try} is set aside when the signal jumps, usually from a blink or a movement. You can add one back with its switch.
-                  </Hint>
-                ) : (
+                {/* iteration 5: only what's needed. The paragraph on why trials are set aside repeated the lead and the
+                    notice below; how it works is folded under "How noise is detected" */}
+                {!enough && (
                   // REC-06 / point 12: under the minimum
                   <div role="alert" className="flex flex-col items-start gap-3 rounded-lg border border-warn/40 bg-warn/[0.07] p-4">
                     <p className="flex items-start gap-2 text-[16px] font-medium leading-[1.5] text-bone">
-                      <AlertIcon className="mt-0.5 h-4 w-4 shrink-0 text-warn" /> Training needs at least {MIN_PER_HAND} clean {W.tries} of each hand.
+                      {/* iteration 5: simpler, what's missing first */}
+                      <AlertIcon className="mt-0.5 h-4 w-4 shrink-0 text-warn" /> {missing.charAt(0).toUpperCase() + missing.slice(1)} needed.
                     </p>
-                    {/* iteration 4: what there is, and what's still missing */}
                     <p className="text-[15px] leading-[1.5] text-soft">
-                      You have {cleanPer.LEFT} clean LEFT and {cleanPer.RIGHT} clean RIGHT, so you need {missing}.
+                      Training needs {MIN_PER_HAND} clean {W.tries} per hand.
                       {noisyUsed > 0 && ` Noisy ${W.tries} switched on don't count.`}
                     </p>
                     <Button size="sm" onClick={() => start(leftover || moreNeeded)}>
@@ -939,35 +935,53 @@ export function Record({
                 )}
                 <MoreDetails label="How noise is detected">
                   {W.w(
-                    "Silvia looks for jumps in the signal during each cue, which a blink or a muscle movement causes. Those tries are set aside by default.",
+                    "Silvia looks for big jumps in the signal during each cue, usually from a blink or a movement, and sets those trials aside. Switch one back on in the list to use it anyway.",
                     "A trial is excluded when a channel exceeds ±100 µV or muscle (EMG) power is high during the cue.",
                   )}
                 </MoreDetails>
               </div>
+              </div>
             </Card>
 
-            {/* iteration 4: a noisy try switched back on, explained in plain words, with the way back */}
-            {noisyUsed > 0 && (
-              <div role="status" className="flex items-start gap-4 rounded-xl border border-warn/40 bg-warn/[0.07] px-5 py-4 xl:col-span-2">
-                <AlertIcon className="mt-1 h-5 w-5 shrink-0 text-warn" />
-                <div className="flex flex-1 flex-col gap-1.5">
-                  <p className="text-[17px] font-medium leading-[1.4] text-bone">
-                    {noisyUsed === 1 ? `1 noisy ${W.try} will be used for training` : `${noisyUsed} noisy ${W.tries} will be used for training`}
+            {/* REC-09, iteration 5: one notice under the cards, always in the same place and the same size, so a switch
+                never moves the layout. Neutral while every noisy try is set aside (what switching one back on does); amber, with
+                the way back, once one is switched on (iteration 4's warning). */}
+            {noisyCount > 0 && (
+              <div
+                role="status"
+                className={`flex min-h-[68px] items-center gap-3.5 rounded-xl border px-5 py-2.5 xl:col-span-2 ${noisyUsed > 0 ? "border-warn/40 bg-warn/[0.07]" : "border-raised bg-surface/50"}`}
+              >
+                {noisyUsed > 0 ? <AlertIcon className="h-4 w-4 shrink-0 text-warn" /> : <InfoIcon className="h-4 w-4 shrink-0 text-muted" />}
+                <div className="flex flex-1 flex-col">
+                  <p className="text-[16px] font-medium leading-[1.45] text-bone">
+                    {noisyUsed === 0
+                      ? W.w(`Noisy ${W.tries} are set aside`, "Trials with artifacts are excluded")
+                      : noisyUsed === 1
+                        ? `1 noisy ${W.try} will be used for training`
+                        : `${noisyUsed} noisy ${W.tries} will be used for training`}
                   </p>
-                  <p className="max-w-[78ch] text-[16px] leading-[1.55] text-soft">
-                    {W.w(
-                      noisyUsed === 1
-                        ? "It contains noise from a blink or movement, which can make the trained profile less accurate."
-                        : "They contain noise from blinks or movements, which can make the trained profile less accurate.",
-                      noisyUsed === 1
-                        ? "Its artifact (a blink or muscle movement) can bias the decoder and reduce its accuracy."
-                        : "Their artifacts (blinks, muscle movement) can bias the decoder and reduce its accuracy.",
-                    )}
+                  {/* the box keeps one height (room for two lines here); the text sits in its middle */}
+                  <p className="text-[15px] leading-[1.45] text-soft">
+                    {noisyUsed === 0
+                      ? W.w(
+                          `Switching a noisy ${W.try} back on usually lowers the score: the blink or movement adds signal that has nothing to do with the hand.`,
+                          "Including a trial with an artifact usually lowers accuracy: the blink or movement adds variance unrelated to motor imagery.",
+                        )
+                      : W.w(
+                          noisyUsed === 1
+                            ? "It contains noise from a blink or movement, which can make the trained model less accurate."
+                            : "They contain noise from blinks or movements, which can make the trained model less accurate.",
+                          noisyUsed === 1
+                            ? "Its artifact (a blink or muscle movement) can bias the decoder and reduce its accuracy."
+                            : "Their artifacts (blinks, muscle movement) can bias the decoder and reduce its accuracy.",
+                        )}
                   </p>
                 </div>
-                <Button size="sm" variant="secondary" onClick={setNoisyAside}>
-                  {noisyUsed === 1 ? "Set it aside again" : "Set them aside again"}
-                </Button>
+                {noisyUsed > 0 && (
+                  <Button size="sm" variant="secondary" onClick={setNoisyAside}>
+                    {noisyUsed === 1 ? "Set it aside again" : "Set them aside again"}
+                  </Button>
+                )}
               </div>
             )}
           </div>
@@ -1069,7 +1083,7 @@ export function Record({
               <span className="flex items-start gap-2 text-warn">
                 <AlertIcon className="mt-1 h-4 w-4 shrink-0" />
                 <span>
-                  {W.w("Can't train the profile yet", "Can't train the model yet")}: you need {missing}.
+                  {W.w("Can't train the model yet", "Can't train the model yet")}: you need {missing}.
                 </span>
               </span>
             )
@@ -1087,7 +1101,7 @@ export function Record({
             }}
             disabled={!enough}
           >
-            Next: {W.w("Train profile", "Train model")} <ArrowIcon />
+            Next: {W.w("Train model", "Train model")} <ArrowIcon />
           </Button>
         </StepFooter>
       )}
@@ -1129,6 +1143,16 @@ export function Record({
 }
 
 /** `missing`: a required field still empty; "required" turns amber until it's filled (iteration 4) */
+/** iteration 5: a numbered section title inside the Record data form (one card, two sections, in reading order) */
+function SectionTitle({ n, id, children }: { n: number; id: string; children: ReactNode }) {
+  return (
+    <h2 id={id} className="flex items-center gap-2.5 text-[17px] font-semibold text-bone">
+      <span className="flex h-6 w-6 items-center justify-center rounded-full border border-divider font-mono text-[13px] font-normal text-muted">{n}</span>
+      {children}
+    </h2>
+  );
+}
+
 function Field({
   label,
   hint,
@@ -1201,13 +1225,14 @@ const PlayIcon = () => (
 function TrialRow({ t, label, setAside }: { t: Trial; label: string; setAside: string }) {
   return (
     <li className="proto-in flex items-center gap-3 border-b border-raised px-5 py-2.5 last:border-b-0">
-      <span className="w-[72px] font-mono text-[14px] text-muted">
+      <span className="w-[68px] shrink-0 font-mono text-[14px] text-muted">
         {label} {t.n}
       </span>
-      <span className="w-14 font-mono text-[14px] text-soft">{t.cue}</span>
-      <span className={`ml-auto flex items-center gap-1.5 text-[15px] ${t.noisy ? "text-muted" : "text-pulse"}`}>
+      <span className="w-12 shrink-0 font-mono text-[14px] text-soft">{t.cue}</span>
+      {/* iteration 5: short, so the list fits 300px; the lead says noisy tries are set aside, the full reason is in the tooltip */}
+      <span title={t.noisy ? `${t.noisy}: ${setAside}` : undefined} className={`ml-auto flex items-center gap-1.5 whitespace-nowrap text-[15px] ${t.noisy ? "text-muted" : "text-pulse"}`}>
         {!t.noisy && <CheckIcon className="h-3.5 w-3.5" />}
-        {t.noisy ? `Noisy (${t.noisy.toLowerCase()}) · ${setAside}` : "Clean"}
+        {t.noisy ? `Noisy: ${t.noisy.toLowerCase()}` : "Clean"}
       </span>
     </li>
   );

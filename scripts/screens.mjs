@@ -63,8 +63,8 @@ for (const theme of ["dark", "light"]) {
 
     // 03 · Train model: the result
     await open("demo=4&story=rehab");
-    await click("Train profile");
-    await until(`document.querySelector("main").textContent.includes("Can you use it?")`, 15000);
+    await click("Train model");
+    await until(`document.querySelector("main").textContent.includes("Can you use it?")`, 40000);
     await sleep(800);
     await shot("03-train");
 

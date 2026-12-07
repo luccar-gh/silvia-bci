@@ -1,0 +1,77 @@
+<!doctype html>
+<html lang="en">
+<head>
+<meta charset="utf-8">
+<meta name="viewport" content="width=device-width, initial-scale=1">
+<title>Silvia design system</title>
+<link rel="stylesheet" href="tokens.css">
+<style>
+body { margin: 0; padding: var(--space-10); font-family: var(--font-sans); background: var(--carbon); color: var(--soft); }
+h1 { margin: 0 0 var(--space-2); color: var(--bone); font-size: 28px; font-weight: 600; }
+h2 { margin: var(--space-10) 0 var(--space-3); font-family: var(--font-mono); font-size: 13px; font-weight: 500; text-transform: uppercase; letter-spacing: .08em; color: var(--muted); }
+h3 { margin: 0 0 var(--space-2); font-size: 16px; font-weight: 500; }
+a { color: var(--pulse); }
+p { margin: 0; max-width: 60ch; }
+section { margin-bottom: var(--space-6); }
+iframe { display: block; width: 100%; max-width: 960px; border: 1px solid var(--raised); border-radius: var(--radius-xl); background: var(--carbon); }
+.swatches { display: grid; grid-template-columns: repeat(auto-fill, minmax(150px, 1fr)); gap: var(--space-3); max-width: 960px; }
+.sw { border: 1px solid var(--raised); border-radius: var(--radius-xl); overflow: hidden; font-family: var(--font-mono); font-size: 13px; }
+.sw i { display: block; height: 48px; }
+.sw span { display: block; padding: var(--space-2) var(--space-3); color: var(--muted); }
+.bar { display: flex; gap: var(--space-3); align-items: center; margin-top: var(--space-4); }
+button { font: inherit; font-size: 14px; height: var(--control-sm); padding: 0 var(--space-3); border: 1px solid var(--divider); border-radius: var(--radius-lg); background: var(--surface); color: var(--bone); cursor: pointer; }
+</style>
+</head>
+<body>
+<h1>Silvia design system</h1>
+<p>Tokens and components of the Silvia prototype. Open this page from a local server so the previews load (for example <code>npx serve .</code> in this folder).</p>
+<div class="bar"><button id="theme" type="button">Switch to light</button></div>
+<h2>Colour</h2>
+<div class="swatches">
+<div class="sw"><i style="background:var(--void)"></i><span>void</span></div><div class="sw"><i style="background:var(--carbon)"></i><span>carbon</span></div><div class="sw"><i style="background:var(--surface)"></i><span>surface</span></div><div class="sw"><i style="background:var(--raised)"></i><span>raised</span></div><div class="sw"><i style="background:var(--divider)"></i><span>divider</span></div><div class="sw"><i style="background:var(--dim)"></i><span>dim</span></div><div class="sw"><i style="background:var(--muted)"></i><span>muted</span></div><div class="sw"><i style="background:var(--soft)"></i><span>soft</span></div><div class="sw"><i style="background:var(--bone)"></i><span>bone</span></div><div class="sw"><i style="background:var(--deep)"></i><span>deep</span></div><div class="sw"><i style="background:var(--neural)"></i><span>neural</span></div><div class="sw"><i style="background:var(--neural-hover)"></i><span>neural-hover</span></div><div class="sw"><i style="background:var(--on-neural)"></i><span>on-neural</span></div><div class="sw"><i style="background:var(--pulse)"></i><span>pulse</span></div><div class="sw"><i style="background:var(--glow)"></i><span>glow</span></div><div class="sw"><i style="background:var(--core)"></i><span>core</span></div><div class="sw"><i style="background:var(--hair)"></i><span>hair</span></div><div class="sw"><i style="background:var(--rule)"></i><span>rule</span></div><div class="sw"><i style="background:var(--warn)"></i><span>warn</span></div><div class="sw"><i style="background:var(--bad)"></i><span>bad</span></div><div class="sw"><i style="background:var(--safety)"></i><span>safety</span></div><div class="sw"><i style="background:var(--violet)"></i><span>violet</span></div>
+</div>
+<h2>Brand</h2>
+<section><h3><a href="components/Cover/README.md">Cover</a></h3><iframe src="components/Cover/preview.html" style="height:328px" title="Cover" loading="lazy"></iframe></section>
+<section><h3><a href="components/Wordmark/README.md">Wordmark</a></h3><iframe src="components/Wordmark/preview.html" style="height:160px" title="Wordmark" loading="lazy"></iframe></section>
+<h2>Layout</h2>
+<section><h3><a href="components/Card/README.md">Card</a></h3><iframe src="components/Card/preview.html" style="height:240px" title="Card" loading="lazy"></iframe></section>
+<section><h3><a href="components/Stat/README.md">Stat</a></h3><iframe src="components/Stat/preview.html" style="height:208px" title="Stat" loading="lazy"></iframe></section>
+<section><h3><a href="components/StepFooter/README.md">StepFooter</a></h3><iframe src="components/StepFooter/preview.html" style="height:136px" title="StepFooter" loading="lazy"></iframe></section>
+<section><h3><a href="components/StepHeader/README.md">StepHeader</a></h3><iframe src="components/StepHeader/preview.html" style="height:176px" title="StepHeader" loading="lazy"></iframe></section>
+<h2>Actions</h2>
+<section><h3><a href="components/Button/README.md">Button</a></h3><iframe src="components/Button/preview.html" style="height:160px" title="Button" loading="lazy"></iframe></section>
+<section><h3><a href="components/HeaderButton/README.md">HeaderButton</a></h3><iframe src="components/HeaderButton/preview.html" style="height:128px" title="HeaderButton" loading="lazy"></iframe></section>
+<section><h3><a href="components/UseButton/README.md">UseButton</a></h3><iframe src="components/UseButton/preview.html" style="height:128px" title="UseButton" loading="lazy"></iframe></section>
+<h2>Inputs</h2>
+<section><h3><a href="components/Field/README.md">Field</a></h3><iframe src="components/Field/preview.html" style="height:340px" title="Field" loading="lazy"></iframe></section>
+<section><h3><a href="components/Select/README.md">Select</a></h3><iframe src="components/Select/preview.html" style="height:160px" title="Select" loading="lazy"></iframe></section>
+<section><h3><a href="components/Switch/README.md">Switch</a></h3><iframe src="components/Switch/preview.html" style="height:128px" title="Switch" loading="lazy"></iframe></section>
+<h2>Menus</h2>
+<section><h3><a href="components/ExportMenu/README.md">ExportMenu</a></h3><iframe src="components/ExportMenu/preview.html" style="height:380px" title="ExportMenu" loading="lazy"></iframe></section>
+<h2>Numbers</h2>
+<section><h3><a href="components/Minimum/README.md">Minimum</a></h3><iframe src="components/Minimum/preview.html" style="height:104px" title="Minimum" loading="lazy"></iframe></section>
+<section><h3><a href="components/MinimumSlider/README.md">MinimumSlider</a></h3><iframe src="components/MinimumSlider/preview.html" style="height:152px" title="MinimumSlider" loading="lazy"></iframe></section>
+<section><h3><a href="components/Score/README.md">Score</a></h3><iframe src="components/Score/preview.html" style="height:112px" title="Score" loading="lazy"></iframe></section>
+<section><h3><a href="components/Sure/README.md">Sure</a></h3><iframe src="components/Sure/preview.html" style="height:104px" title="Sure" loading="lazy"></iframe></section>
+<h2>Status</h2>
+<section><h3><a href="components/Badge/README.md">Badge</a></h3><iframe src="components/Badge/preview.html" style="height:112px" title="Badge" loading="lazy"></iframe></section>
+<section><h3><a href="components/Dot/README.md">Dot</a></h3><iframe src="components/Dot/preview.html" style="height:104px" title="Dot" loading="lazy"></iframe></section>
+<h2>Text</h2>
+<section><h3><a href="components/Hint/README.md">Hint</a></h3><iframe src="components/Hint/preview.html" style="height:104px" title="Hint" loading="lazy"></iframe></section>
+<section><h3><a href="components/MoreDetails/README.md">MoreDetails</a></h3><iframe src="components/MoreDetails/preview.html" style="height:160px" title="MoreDetails" loading="lazy"></iframe></section>
+<section><h3><a href="components/RoleLine/README.md">RoleLine</a></h3><iframe src="components/RoleLine/preview.html" style="height:104px" title="RoleLine" loading="lazy"></iframe></section>
+<script>
+const b = document.getElementById('theme');
+b.addEventListener('click', () => {
+  const light = document.documentElement.dataset.theme !== 'light';
+  if (light) document.documentElement.dataset.theme = 'light'; else delete document.documentElement.dataset.theme;
+  b.textContent = light ? 'Switch to dark' : 'Switch to light';
+  document.querySelectorAll('iframe').forEach(f => {
+    const h = f.contentDocument && f.contentDocument.documentElement;
+    if (!h) return;
+    if (light) h.dataset.theme = 'light'; else delete h.dataset.theme;
+  });
+});
+</script>
+</body>
+</html>

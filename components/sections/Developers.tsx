@@ -3,9 +3,6 @@
 import { useReduced } from "@/lib/motion";
 import { useEffect, useRef, useState, type ReactNode } from "react";
 import { developers } from "@/content/copy";
-import { Frame, Section } from "@/components/ui/Section";
-import { LineReveal } from "@/components/ui/LineReveal";
-import { SectionCode } from "@/components/ui/primitives";
 import { Swap } from "@/components/ui/Swap";
 
 /** the snippets connect an app (they receive commands); training happens in Silvia's app */
@@ -177,33 +174,28 @@ function CodeWindow() {
   );
 }
 
-/** [ 07 ] DEVELOPERS */
-export function Developers() {
+/**
+ * The API, for developers: how an app receives commands. Iteration 5: no longer a section of its own;
+ * it is the "API" tab of section 05, "How it's built", in Technical (components/sections/Built.tsx).
+ */
+export function DevelopersPanel() {
   return (
-    <Section id="developers" chapter="developers" className="py-16 md:py-28">
-      <Frame className="gap-y-8 md:gap-y-12">
-        <div className="col-span-4 md:col-span-8 lg:col-span-12">
-          <SectionCode code={developers.code} />
-        </div>
-        <div className="col-span-4 md:col-span-8 lg:col-span-12">
-          <LineReveal id="developers-title" lines={["Connect your", "app in a", "few lines."]} />
-        </div>
-        <div className="col-span-4 flex flex-col gap-10 md:col-span-8 lg:col-span-4">
-          <Swap v={developers.lead} as="p" className="text-[17px] leading-[28px] text-soft md:text-[19px] md:leading-[30px]" />
-          <dl className="border-t border-rule">
-            {developers.features.map((f) => (
-              <div key={f.key} className="grid grid-cols-[120px_1fr] gap-4 border-b border-rule py-3">
-                <dt className="mono-label text-muted">{f.key}</dt>
-                <dd className="text-[15px] text-bone">{f.value}</dd>
-              </div>
-            ))}
-          </dl>
-          <p className="mono-label text-muted">{developers.note}</p>
-        </div>
-        <div className="col-span-4 md:col-span-8 lg:col-span-8">
-          <CodeWindow />
-        </div>
-      </Frame>
-    </Section>
+    <div className="grid grid-cols-1 gap-10 lg:grid-cols-12 lg:gap-x-6">
+      <div className="flex flex-col gap-8 lg:col-span-4">
+        <Swap v={developers.lead} as="p" className="text-[16px] leading-[26px] text-soft md:text-[17px] md:leading-[28px]" />
+        <dl className="border-t border-rule">
+          {developers.features.map((f) => (
+            <div key={f.key} className="grid grid-cols-[120px_1fr] gap-4 border-b border-rule py-3">
+              <dt className="mono-label text-muted">{f.key}</dt>
+              <dd className="text-[15px] text-bone">{f.value}</dd>
+            </div>
+          ))}
+        </dl>
+        <p className="mono-label text-muted">{developers.note}</p>
+      </div>
+      <div className="lg:col-span-8">
+        <CodeWindow />
+      </div>
+    </div>
   );
 }

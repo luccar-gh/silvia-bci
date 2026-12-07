@@ -7,6 +7,7 @@ import { Frame, Section } from "@/components/ui/Section";
 import { SectionCode } from "@/components/ui/primitives";
 import { Swap } from "@/components/ui/Swap";
 import { Title } from "@/components/ui/Title";
+import { useMode } from "@/lib/mode";
 
 /* Micro-visuals for SENSE → LEARN → ACT */
 
@@ -84,6 +85,7 @@ const VISUALS = [HeadsetDots, NoiseToSquare, Gripper];
 
 /** [ 01 ] THE SIGNAL: what a BCI is, for total beginners, naming the exact signal (EEG, motor imagery). */
 export function Signal() {
+  const { mode } = useMode();
   return (
     <Section id="signal" chapter="signal" className="py-16 md:py-28">
       <Frame className="gap-y-8 md:gap-y-12">
@@ -95,14 +97,21 @@ export function Signal() {
         </div>
         <div className="col-span-4 flex flex-col gap-6 md:col-span-8 lg:col-span-6 lg:col-start-5">
           <Swap v={signal.lead} as="p" className="text-[17px] leading-[28px] text-soft md:text-[20px] md:leading-[32px]" />
-          {/* LP-05 / LP-06: the longer explanation, folded away for whoever wants it */}
-          <details className="group border-t border-rule pt-4">
-            <summary data-cursor="open" className="mono-label flex cursor-pointer list-none items-center gap-2 text-bone hover:text-pulse [&::-webkit-details-marker]:hidden">
-              <span aria-hidden="true" className="inline-block transition-transform group-open:rotate-90">›</span>
-              {signal.more.label}
-            </summary>
-            <Swap v={signal.more.text} as="p" className="mt-4 max-w-[62ch] text-[16px] leading-[26px] text-soft" />
-          </details>
+          {/* iteration 5: the detail is for Technical readers, shown in full there; Plain stays short and leaves it out */}
+          {mode === "technical" && (
+            <div className="flex flex-col gap-4 border-t border-rule pt-4">
+              <span className="mono-label text-bone">{signal.more.label}</span>
+              <p className="max-w-[62ch] text-[16px] leading-[26px] text-soft">{signal.more.text}</p>
+              <dl className="border-t border-rule">
+                {signal.more.specs.map(([k, v]) => (
+                  <div key={k} className="grid grid-cols-1 gap-1 border-b border-rule py-2.5 md:grid-cols-[130px_1fr] md:gap-4">
+                    <dt className="mono-label text-muted">{k}</dt>
+                    <dd className="text-[15px] leading-[22px] text-soft">{v}</dd>
+                  </div>
+                ))}
+              </dl>
+            </div>
+          )}
         </div>
         {/* iteration 4: the empty columns left of the title, where the particle head with the headset sits (components/cortex/engine.ts) */}
         <div aria-hidden="true" data-anchor="signal-stage" className="hidden lg:col-span-4 lg:col-start-1 lg:row-span-2 lg:row-start-2 lg:block" />

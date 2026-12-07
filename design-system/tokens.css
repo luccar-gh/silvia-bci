@@ -1,0 +1,83 @@
+/* Silvia design tokens as CSS custom properties. Generated from tokens.json.
+   Dark is the default theme. Add data-theme="light" to <html> for the light theme. */
+
+@import url("https://fonts.googleapis.com/css2?family=Geist:wght@400;500;600&family=Geist+Mono:wght@400;500&display=swap");
+@font-face { font-family: "Switzer"; src: url("../app/fonts/Switzer-700.woff2") format("woff2"); font-weight: 700; font-style: normal; font-display: swap; }
+@font-face { font-family: "Switzer"; src: url("../app/fonts/Switzer-800.woff2") format("woff2"); font-weight: 800; font-style: normal; font-display: swap; }
+@font-face { font-family: "Switzer"; src: url("../app/fonts/Switzer-800i.woff2") format("woff2"); font-weight: 800; font-style: italic; font-display: swap; }
+@font-face { font-family: "Switzer"; src: url("../app/fonts/Switzer-900.woff2") format("woff2"); font-weight: 900; font-style: normal; font-display: swap; }
+
+:root {
+  --void: #000000;
+  --carbon: #05070d;
+  --surface: #0f172a;
+  --raised: #1e293b;
+  --divider: #334155;
+  --dim: #94a3b8;
+  --muted: #aebbcd;
+  --soft: #d3dbe6;
+  --bone: #f1f5f9;
+  --deep: #0b2a80;
+  --neural: #2563eb;
+  --neural-hover: #3b78f5;
+  --on-neural: #ffffff;
+  --pulse: #60a5fa;
+  --glow: #8ae4fb;
+  --core: #eaf6ff;
+  --hair: rgba(241, 245, 249, 0.06);
+  --rule: rgba(241, 245, 249, 0.12);
+  --warn: #fbbf24;
+  --bad: #f87171;
+  --safety: #f472b6;
+  --violet: #c4b5fd;
+  --shadow-menu: 0 18px 40px rgba(0, 0, 0, 0.35);
+
+  --font-display: "Switzer", "Arial Black", sans-serif;
+  --font-sans: "Geist", ui-sans-serif, system-ui, sans-serif;
+  --font-mono: "Geist Mono", ui-monospace, monospace;
+  --space-1: 4px;
+  --space-1\.5: 6px;
+  --space-2: 8px;
+  --space-3: 12px;
+  --space-4: 16px;
+  --space-5: 20px;
+  --space-6: 24px;
+  --space-7: 28px;
+  --space-10: 40px;
+  --radius-xs: 1px;
+  --radius-sm: 2px;
+  --radius-md: 3px;
+  --radius-lg: 4px;
+  --radius-xl: 4px;
+  --radius-2xl: 6px;
+  --radius-3xl: 8px;
+  --radius-full: 9999px;
+  --control-sm: 36px;
+  --field: 40px;
+  --control-md: 44px;
+  --input-lg: 48px;
+  --card-header: 52px;
+  --use-button: 104px;
+  --side-column: 360px;
+}
+
+[data-theme="light"] {
+  --void: #ffffff;
+  --carbon: #f3f5f9;
+  --surface: #ffffff;
+  --raised: #e4e9f0;
+  --divider: #c4cdd9;
+  --dim: #4f5e73;
+  --muted: #3f4d61;
+  --soft: #223042;
+  --bone: #0a1222;
+  --pulse: #1d4ed8;
+  --glow: #0e7490;
+  --core: #0b2a80;
+  --hair: rgba(10, 18, 34, 0.06);
+  --rule: rgba(10, 18, 34, 0.12);
+  --warn: #b45309;
+  --bad: #c81e1e;
+  --safety: #be185d;
+  --violet: #6d28d9;
+}

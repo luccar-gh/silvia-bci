@@ -3,7 +3,7 @@
 import Link from "next/link";
 import { useRouter } from "next/navigation";
 import { useCallback, useEffect, useLayoutEffect, useRef, useState, type ReactNode } from "react";
-import { MODES, useMode, type Mode } from "@/lib/mode";
+import { type Mode } from "@/lib/mode";
 import { track } from "@/lib/analytics";
 import {
   DEFAULT_OUTPUT,
@@ -11,13 +11,17 @@ import {
   INTEGRATIONS,
   RESULTS,
   SEEDS,
+  SYSTEM,
   USE_CASE,
+  VERSION,
+  MODELS,
   STEPS,
   batch,
   emptyProject,
   simulateRun,
   stepName,
   trainModel,
+  type Algo,
   type Fault,
   type Headset,
   type LastTest,
@@ -27,8 +31,9 @@ import {
   type Run,
   type Session,
   type Signal,
+  type TrainSettings,
 } from "./model";
-import { Button, CheckIcon, LockIcon } from "./ui";
+import { Button, CheckIcon, InspectContext, LockIcon } from "./ui";
 import { Marker, NotesPanel, NotesProvider } from "./notes";
 import { Facilitator, type Clock } from "./Facilitator";
 import { SetUp } from "./SetUp";
@@ -40,6 +45,11 @@ import { Test, PauseIcon } from "./Test";
 import { Results } from "./Results";
 import { UseCase } from "./UseCase";
 import { Projects } from "./Projects";
+import { Inspect, hasInspect, inspectReady } from "./Inspect";
+import { System } from "./System";
+import { Version } from "./Version";
+import { Models } from "./Models";
+import { type ExportData } from "./Export";
 import { Score, useWords } from "./words";
 import { MotionToggle, ThemeToggle } from "@/components/chrome/ThemeToggle";
 
@@ -65,16 +75,17 @@ const uid = () => Math.random().toString(36).slice(2, 10);
  */
 function seed(demo: number, story?: Story): ProjectData {
   const names = story ? STORIES[story] : { project: "Left or right hand project", wearer: "W-01" };
-  const n = Math.min(Math.max(Math.round(demo) || 1, 1), STEPS.length + 2) - 1;
+  // iteration 5: ?demo=9 opens How Silvia works
+  const n = Math.min(Math.max(Math.round(demo) || 1, 1), STEPS.length + 3) - 1;
   // ?demo=7 (Test results) and ?demo=8 (the example) open with two saved tests and two profiles
   const results = n >= RESULTS;
   const trials = results ? [...batch(0, 20), ...batch(20, 8)] : batch(0, 20);
   const session: Session | null = n >= 3 ? { wearer: names.wearer, access: "me", trials } : null;
   const profiles: Model[] = [];
   const runs: Run[] = [];
-  if (n >= 4 && session) profiles.push({ ...trainModel(batch(0, 20), 1), at: new Date(Date.now() - 20 * 60_000) });
+  if (n >= 4 && session) profiles.push({ ...trainModel(batch(0, 20), 1), wearer: names.wearer, at: new Date(Date.now() - 20 * 60_000) });
   if (results && session) {
-    profiles.push({ ...trainModel(session.trials, 2, "update", 1), at: new Date(Date.now() - 6 * 60_000) });
+    profiles.push({ ...trainModel(session.trials, 2, "update", 1), wearer: names.wearer, at: new Date(Date.now() - 6 * 60_000) });
     const at = Date.now();
     const setup = { speed: "normal" as const, noisyUsed: 0, noisyTotal: 3, headset: DEVICES[0].name, sensors: "4 of 4 good" };
     runs.push(simulateRun(profiles[0], DEFAULT_OUTPUT, SEEDS[0], { n: 1, wearer: names.wearer, at: new Date(at - 14 * 60_000), setup }));
@@ -193,9 +204,11 @@ export function Prototype({
   });
   const [ready, setReady] = useState(!persist);
   const sampleWearer = story ? STORIES[story].wearer : "W-01";
-  // D5 (iteration 4): the same wording choice as the website, remembered between them (?mode= still wins)
-  const { mode, setMode } = useMode();
   const [view, setView] = useState<"step" | "projects">("step");
+  // iteration 5: a step's Technical details, its second stage (the step stays open underneath)
+  const [inspecting, setInspecting] = useState(false);
+  /** iteration 5: the model version whose page is open (VERSION), and the screen to go back to */
+  const [openVersion, setOpenVersion] = useState<{ v: number; back: number } | null>(null);
   // "Run another test" from Test results opens the test's settings, not the last summary
   const [freshTest, setFreshTest] = useState(false);
 
@@ -210,16 +223,7 @@ export function Prototype({
   // point 12: errors the facilitator arms; each shows once, where it would happen
   const [faults, setFaults] = useState<Fault[]>([]);
   const clearFault = useCallback((f: Fault) => setFaults((fs) => fs.filter((x) => x !== f)), []);
-  // "I want this" on integrations that aren't available yet (counted, no personal data)
-  const [requests, setRequests] = useState<string[]>([]);
   const [headsetRequests, setHeadsetRequests] = useState<string[]>([]);
-  const onRequest = useCallback(
-    (id: string) => {
-      if (!requests.includes(id)) track("proto_vote", { integration: id });
-      setRequests((r) => (r.includes(id) ? r.filter((x) => x !== id) : [...r, id]));
-    },
-    [requests],
-  );
   const [notesOn, setNotesOn] = useState(notes);
 
   // A page opened in a background tab can keep React's streamed copy of this screen hidden in
@@ -275,6 +279,8 @@ export function Prototype({
   const cur = ws.projects.find((p) => p.id === ws.active) ?? ws.projects[0];
   const { project, step, done, session, profiles, output, runs, lastTest } = cur;
   const model = profiles.find((p) => p.version === cur.inUse) ?? null;
+  /** iteration 5: what Export puts in its files (Test results and the saved test) */
+  const exportData: ExportData = { project, session, profiles, model, output, runs };
 
   /** change the open project */
   const patch = useCallback((f: (p: ProjectData) => Partial<ProjectData>) => {
@@ -307,7 +313,7 @@ export function Prototype({
 
   useEffect(() => {
     mainRef.current?.scrollTo({ top: 0 });
-  }, [step, view, ws.active]);
+  }, [step, view, ws.active, inspecting]);
 
   // N shows or hides the notes (not while typing)
   useEffect(() => {
@@ -326,6 +332,7 @@ export function Prototype({
     (i: number) => {
       const t = performance.now();
       if (i !== 5) setFreshTest(false);
+      setInspecting(false);
       setView("step");
       patch(() => ({ step: i }));
       setClock((c) => (c.enter[i] === null ? { ...c, enter: c.enter.map((v, k) => (k === i ? t : v)) } : c));
@@ -347,6 +354,7 @@ export function Prototype({
       setLeaving({ to: "projects" });
       return;
     }
+    setInspecting(false);
     setView("projects");
   };
   const leave = () => {
@@ -356,7 +364,10 @@ export function Prototype({
       if (persist) clearSaved();
       router.push("/");
     }
-    else if (to === "projects") setView("projects");
+    else if (to === "projects") {
+      setInspecting(false);
+      setView("projects");
+    }
     else if (to !== undefined) navigate(to);
   };
 
@@ -401,7 +412,8 @@ export function Prototype({
     }
   }, [setClock]);
   const onModel = useCallback(
-    (m: Model) => patch((p) => ({ profiles: [...p.profiles.filter((x) => x.version !== m.version), m], inUse: m.version })),
+    // iteration 5: a model keeps the code of the wearer it was trained on
+    (m: Model) => patch((p) => ({ profiles: [...p.profiles.filter((x) => x.version !== m.version), { ...m, wearer: m.wearer ?? p.session?.wearer }], inUse: m.version })),
     [patch],
   );
   const onFirstCommand = useCallback(() => {
@@ -409,7 +421,22 @@ export function Prototype({
     setClock((c) => (c.firstCommand === null ? { ...c, firstCommand: t } : c));
   }, [setClock]);
   const onSession = useCallback((s: Session) => patch(() => ({ session: s })), [patch]);
+  /** iteration 5: Compare models → "Use this": a new version of the profile with that model, put in use */
+  const onUseAlgo = useCallback(
+    (a: Algo) => {
+      if (!session) return;
+      const next = (profiles.reduce((v, p) => Math.max(v, p.version), 0) || 0) + 1;
+      onModel({ ...trainModel(session.trials, next, model ? "update" : "new", model?.version, a), at: new Date() });
+      track("proto_algo", { algo: a });
+    },
+    [session, profiles, model, onModel],
+  );
   const setOutput = useCallback((o: Output) => patch(() => ({ output: o })), [patch]);
+  /** iteration 5: open one model version's page */
+  const openModel = (v: number) => {
+    setOpenVersion({ v, back: step === VERSION ? (openVersion?.back ?? 3) : step });
+    go(VERSION);
+  };
   // new tries don't make the profile out of date: they're tries it has never seen, to check it on (the data scientist review, finding 3)
   const unseen = model && session ? session.trials.filter((t) => t.use && !model.signature.split(",").includes(`${t.n}+`)) : [];
 
@@ -419,11 +446,13 @@ export function Prototype({
     const empty = ws.projects.find((p) => !p.project);
     const id = empty?.id ?? uid();
     setWs((w) => ({ projects: empty ? w.projects : [...w.projects, emptyProject(id)], active: id }));
+    setInspecting(false);
     setView("step");
     track("proto_new_project", {});
   };
   const openProject = (id: string) => {
     setWs((w) => ({ ...w, active: id }));
+    setInspecting(false);
     setView("step");
   };
 
@@ -442,6 +471,7 @@ export function Prototype({
     screen = (
       <SetUp
         project={project}
+        onSystem={() => go(SYSTEM)}
         onCreate={(p) => {
           patch(() => ({ project: p }));
           mark(0, true);
@@ -502,6 +532,7 @@ export function Prototype({
         nextVersion={(profiles.reduce((v, p) => Math.max(v, p.version), 0) || 0) + 1}
         onModel={onModel}
         onRecordMore={() => go(2)}
+        onOpen={openModel}
         onConnect={() => go(1)}
         onNext={() => {
           mark(3, true);
@@ -517,8 +548,6 @@ export function Prototype({
         onTrain={() => go(3)}
         output={output}
         onOutput={setOutput}
-        requests={requests}
-        onRequest={onRequest}
         onNext={() => {
           mark(4, true);
           go(5);
@@ -555,8 +584,49 @@ export function Prototype({
         onExample={() => go(USE_CASE)}
         onDone={() => mark(5, true)}
         fresh={freshTest}
+        exportData={exportData}
       />
     );
+  else if (step === SYSTEM) screen = <System go={go} />;
+  else if (step === MODELS)
+    screen = (
+      <Models profiles={profiles} runs={runs} inUse={cur.inUse} wearer={session?.wearer} onOpen={openModel} onUse={(v) => patch(() => ({ inUse: v }))} onTrain={() => go(3)} />
+    );
+  else if (step === VERSION && openVersion && profiles.some((p) => p.version === openVersion.v)) {
+    const m = profiles.find((p) => p.version === openVersion.v)!;
+    const next = profiles.reduce((v, p) => Math.max(v, p.version), 0) + 1;
+    screen = (
+      <Version
+        key={m.version}
+        model={m}
+        inUse={cur.inUse === m.version}
+        runs={runs}
+        nextVersion={next}
+        canTrain={!!session?.trials.length}
+        onUse={() => patch(() => ({ inUse: m.version }))}
+        onTune={(a: Algo, st: TrainSettings) => {
+          if (!session) return null;
+          // the same trials this version learned from, so only the settings change; a candidate until saved
+          const learned = new Set(m.signature.split(",").filter((x) => x.endsWith("+")).map((x) => Number(x.slice(0, -1))));
+          const same = session.trials.map((t) => ({ ...t, use: learned.has(t.n) }));
+          track("proto_tune", { algo: a });
+          return { ...trainModel(same, next, "update", m.version, a, st), at: new Date() };
+        }}
+        onSave={(c: Model) => {
+          onModel({ ...c, at: new Date() });
+          setOpenVersion((o) => (o ? { ...o, v: c.version } : o));
+        }}
+        onAddData={() => {
+          // the next training updates this version with the new trials
+          patch(() => ({ inUse: m.version }));
+          go(2);
+        }}
+        onTest={() => go(5)}
+        onCompare={() => go(RESULTS)}
+        onBack={() => go(openVersion.back)}
+      />
+    );
+  }
   else if (step === USE_CASE)
     // only back to the test when it's open (the example itself is open any time)
     screen = <UseCase model={model} output={output} onTest={unlocked(5) ? () => go(5) : undefined} hasResult={!!lastTest && unlocked(5)} />;
@@ -564,9 +634,8 @@ export function Prototype({
     screen = (
       <Results
         runs={runs}
-        profiles={profiles}
-        model={model}
-        onUse={(v) => patch(() => ({ inUse: v }))}
+        exportData={exportData}
+        onOpen={openModel}
         canTest={unlocked(5)}
         onTest={() => {
           setFreshTest(true);
@@ -600,10 +669,9 @@ export function Prototype({
               togglePause={() => setPaused((p) => !p)}
               notes={notesOn}
               toggleNotes={() => setNotesOn((v) => !v)}
-              mode={mode}
-              setMode={setMode}
               onProjects={openProjects}
               projectsOpen={view === "projects"}
+              onRename={(name) => patch((p) => ({ project: p.project && { ...p.project, name } }))}
               onLeaveSite={(e) => {
                 // iteration 4: going back to the website resets the prototype (asked first when busy, see leave())
                 if (!busy) {
@@ -643,6 +711,7 @@ export function Prototype({
                 go={go}
                 needsModel={!model}
                 results={runs.length}
+                models={profiles.length}
                 status={[
                   project ? "Left or right hand" : null,
                   headset
@@ -672,9 +741,37 @@ export function Prototype({
               />
               <main ref={mainRef} className="proto-main min-w-0 flex-1 overflow-y-auto" data-lenis-prevent>
                 {ready && (
-                  <FitScreen key={`${ws.active}-${view}-${step}`}>
-                    {screen}
-                  </FitScreen>
+                  <InspectContext.Provider
+                    value={{
+                      // not during a recording or a live test: those must stay on screen
+                      // iteration 5: hidden until the step has data to show (it was disabled)
+                      available: view === "step" && hasInspect(step) && !busy && inspectReady(step, { headset, session, model, last: lastTest, runs }),
+                      open: () => setInspecting(true),
+                    }}
+                  >
+                    {/* the step stays mounted while its Technical details are open, so nothing in it is lost */}
+                    <FitScreen key={`${ws.active}-${view}-${step}`} hidden={inspecting}>
+                      {screen}
+                    </FitScreen>
+                    {inspecting && view === "step" && (
+                      <FitScreen key={`inspect-${ws.active}-${step}`}>
+                        <Inspect
+                          step={step}
+                          headset={headset}
+                          signal={signal}
+                          session={session}
+                          model={model}
+                          profiles={profiles}
+                          output={output}
+                          last={lastTest}
+                          runs={runs}
+                          onBack={() => setInspecting(false)}
+                          onUseAlgo={onUseAlgo}
+                          go={go}
+                        />
+                      </FitScreen>
+                    )}
+                  </InspectContext.Provider>
                 )}
               </main>
               {notesShown && <NotesPanel step={step} onClose={() => setNotesOn(false)} />}
@@ -704,9 +801,11 @@ const MIN_FIT = 0.7;
  * It re-fits when the window or the notes panel changes size and when the screen's content changes
  * (a new phase, a warning). Long lists scroll inside their own card, so they don't count.
  */
-function FitScreen({ children }: { children: ReactNode }) {
+function FitScreen({ children, hidden = false }: { children: ReactNode; hidden?: boolean }) {
   const box = useRef<HTMLDivElement>(null);
   useLayoutEffect(() => {
+    // iteration 5: hidden while its Technical details are open; it fits itself again when it comes back
+    if (hidden) return;
     const el = box.current;
     // the scrolling window is the parent (a parent's ref isn't attached yet when a child's layout effect runs)
     const m = el?.parentElement;
@@ -752,9 +851,9 @@ function FitScreen({ children }: { children: ReactNode }) {
       ro.disconnect();
       mo.disconnect();
     };
-  }, []);
+  }, [hidden]);
   return (
-    <div ref={box} className="proto-in mx-auto flex w-full flex-col px-10 pt-7 short:pt-5">
+    <div ref={box} hidden={hidden} className="proto-in mx-auto flex w-full flex-col px-10 pt-7 short:pt-5">
       {children}
     </div>
   );
@@ -807,9 +906,66 @@ function Wordmark() {
 }
 
 /**
+ * Iteration 5: the project's name in the top bar. Double-click it (or press Enter on it) to rename the project
+ * in place: Enter or clicking away saves, Escape cancels, and an empty name keeps the old one.
+ */
+function ProjectName({ name, onRename }: { name: string; onRename: (name: string) => void }) {
+  const [editing, setEditing] = useState(false);
+  const [value, setValue] = useState(name);
+  const input = useRef<HTMLInputElement>(null);
+  const start = () => {
+    setValue(name);
+    setEditing(true);
+  };
+  useEffect(() => {
+    if (editing) input.current?.select();
+  }, [editing]);
+  const save = () => {
+    const next = value.trim();
+    if (next && next !== name) onRename(next);
+    setEditing(false);
+  };
+  if (editing)
+    return (
+      <input
+        ref={input}
+        value={value}
+        maxLength={60}
+        aria-label="Project name"
+        onChange={(e) => setValue(e.target.value)}
+        onBlur={save}
+        onKeyDown={(e) => {
+          if (e.key === "Enter") save();
+          if (e.key === "Escape") setEditing(false);
+        }}
+        style={{ width: `${Math.max(10, value.length + 2)}ch` }}
+        className="h-9 min-w-0 max-w-[320px] rounded-lg border border-neural bg-surface px-2 text-[14px] font-medium text-bone outline-none"
+      />
+    );
+  return (
+    <button
+      type="button"
+      onDoubleClick={start}
+      onKeyDown={(e) => e.key === "Enter" && start()}
+      title="Double-click to rename"
+      className="group inline-flex h-9 min-w-0 items-center gap-1.5 rounded-lg px-2 text-[14px] font-medium text-bone transition-colors hover:bg-raised/60"
+    >
+      <span className="truncate">{name}</span>
+      <PencilIcon className="h-3.5 w-3.5 shrink-0 text-dim opacity-0 transition-opacity group-hover:opacity-100 group-focus-visible:opacity-100" />
+    </button>
+  );
+}
+
+const PencilIcon = ({ className }: { className?: string }) => (
+  <svg viewBox="0 0 24 24" fill="none" stroke="currentColor" strokeWidth="1.6" strokeLinecap="round" strokeLinejoin="round" className={className} aria-hidden="true">
+    <path d="M4 20h4L19 9l-4-4L4 16v4zM13.5 6.5l4 4" />
+  </svg>
+);
+
+/**
  * NAV-01 / NAV-03 (iteration 4): the logo and "Back to website" on the left, always one click to
  * the landing page (with a question first during a recording or a live test); the projects next
- * to them; on the right the Pause button when live, the wording toggle, the design notes, the
+ * to them; on the right the Pause button when live, the design notes, the
  * display controls and one status badge for the simulated data.
  */
 function TopBar({
@@ -819,13 +975,14 @@ function TopBar({
   togglePause,
   notes,
   toggleNotes,
-  mode,
-  setMode,
   extra,
   onLeaveSite,
   onProjects,
   projectsOpen,
+  onRename,
 }: {
+  /** a new name for the open project */
+  onRename: (name: string) => void;
   extra?: ReactNode;
   onLeaveSite: (e: React.MouseEvent) => void;
   project: ProjectData["project"];
@@ -834,8 +991,6 @@ function TopBar({
   togglePause: () => void;
   notes: boolean;
   toggleNotes: () => void;
-  mode: Mode;
-  setMode: (m: Mode) => void;
   onProjects: () => void;
   projectsOpen: boolean;
 }) {
@@ -864,7 +1019,8 @@ function TopBar({
         <GridIcon />
         Projects
       </button>
-      <span className="min-w-0 truncate text-[14px] font-medium text-bone">{project ? project.name : "New project"}</span>
+      {/* iteration 5: double-click the name to rename the project, right there */}
+      {project ? <ProjectName name={project.name} onRename={onRename} /> : <span className="min-w-0 truncate text-[14px] font-medium text-bone">New project</span>}
 
       <div className="ml-auto flex shrink-0 items-center gap-2 whitespace-nowrap xl:gap-3">
         {extra}
@@ -880,26 +1036,7 @@ function TopBar({
             {paused ? "Resume output" : "Pause output"}
           </button>
         )}
-        {/* D5: one wording toggle, the same as on the website */}
-        <div className="flex items-center gap-2">
-          <span className="hidden text-[13px] text-muted 2xl:inline" id="wording-label">
-            Wording
-          </span>
-          <div role="group" aria-label="Wording" className="flex rounded-lg border border-raised p-0.5 text-[14px]">
-            {MODES.map((m) => (
-              <button
-                key={m}
-                type="button"
-                aria-pressed={mode === m}
-                onClick={() => setMode(m)}
-                title={m === "plain" ? "Plain words, with short explanations" : "The usual BCI terms (trials, model, accuracy, sensor codes); explanations hidden"}
-                className={`rounded-md px-2.5 py-1 transition-colors ${mode === m ? "bg-raised text-bone" : "text-muted hover:text-soft"}`}
-              >
-                {m === "plain" ? "Plain" : "Technical"}
-              </button>
-            ))}
-          </div>
-        </div>
+        {/* iteration 5: no wording switch in the prototype: one wording for everyone (words.tsx) */}
         {/* NAV-07: a button that opens a notes panel, labelled; it never changes the side menu */}
         <button
           type="button"
@@ -948,6 +1085,7 @@ function Menu({
   go,
   needsModel,
   results,
+  models,
   status,
 }: {
   needsModel: boolean;
@@ -957,6 +1095,8 @@ function Menu({
   go: (i: number) => void;
   /** how many test results are saved */
   results: number;
+  /** iteration 5: how many model versions are kept */
+  models: number;
   /** what each step has produced, one short line (amber when it needs you) */
   status: Status[];
 }) {
@@ -1022,12 +1162,27 @@ function Menu({
           <span className={`flex-1 ${step === RESULTS ? "font-semibold" : ""}`}>{stepName(RESULTS, W.tech)}</span>
           <span className="text-[14px] text-muted">{results}</span>
         </button>
+        {/* iteration 5: every trained model version (a model page counts as here) */}
+        <button type="button" onClick={() => go(MODELS)} aria-current={step === MODELS || step === VERSION ? "page" : undefined} className={item(step === MODELS || step === VERSION, true)}>
+          <span className={`flex h-6 w-6 shrink-0 items-center justify-center rounded-md border ${step === MODELS || step === VERSION ? "border-pulse text-pulse" : "border-divider text-muted"}`}>
+            <LayersIcon />
+          </span>
+          <span className={`flex-1 ${step === MODELS || step === VERSION ? "font-semibold" : ""}`}>{stepName(MODELS)}</span>
+          <span className="text-[14px] text-muted">{models}</span>
+        </button>
         {/* one real-world example, open any time */}
         <button type="button" onClick={() => go(USE_CASE)} aria-current={step === USE_CASE ? "page" : undefined} className={item(step === USE_CASE, true)}>
           <span className={`flex h-6 w-6 shrink-0 items-center justify-center rounded-md border ${step === USE_CASE ? "border-pulse text-pulse" : "border-divider text-muted"}`}>
             <HandIcon />
           </span>
           <span className={`flex-1 ${step === USE_CASE ? "font-semibold" : ""}`}>{stepName(USE_CASE)}</span>
+        </button>
+        {/* iteration 5: the whole system, its plugins and what's simulated, open any time */}
+        <button type="button" onClick={() => go(SYSTEM)} aria-current={step === SYSTEM ? "page" : undefined} className={item(step === SYSTEM, true)}>
+          <span className={`flex h-6 w-6 shrink-0 items-center justify-center rounded-md border ${step === SYSTEM ? "border-pulse text-pulse" : "border-divider text-muted"}`}>
+            <FlowIcon />
+          </span>
+          <span className={`flex-1 ${step === SYSTEM ? "font-semibold" : ""}`}>{stepName(SYSTEM)}</span>
         </button>
       </div>
     </nav>
@@ -1040,6 +1195,22 @@ const HandIcon = () => (
   </svg>
 );
 
+const FlowIcon = () => (
+  <svg viewBox="0 0 24 24" fill="none" stroke="currentColor" strokeWidth="1.7" strokeLinecap="round" strokeLinejoin="round" className="h-3.5 w-3.5" aria-hidden="true">
+    <rect x="3" y="9" width="5" height="6" rx="1" />
+    <rect x="16" y="9" width="5" height="6" rx="1" />
+    <path d="M8 12h8M13 9.5l3 2.5-3 2.5" />
+  </svg>
+);
+
+/** iteration 5: stacked versions, for Models */
+const LayersIcon = () => (
+  <svg viewBox="0 0 24 24" fill="none" stroke="currentColor" strokeWidth="1.6" strokeLinecap="round" strokeLinejoin="round" className="h-3.5 w-3.5" aria-hidden="true">
+    <path d="M12 4l8 4-8 4-8-4z" />
+    <path d="M4 12l8 4 8-4" />
+    <path d="M4 16l8 4 8-4" />
+  </svg>
+);
 const ListIcon = () => (
   <svg viewBox="0 0 24 24" fill="none" stroke="currentColor" strokeWidth="1.7" strokeLinecap="round" className="h-3.5 w-3.5" aria-hidden="true">
     <path d="M9 6h11M9 12h11M9 18h11M4.5 6h.01M4.5 12h.01M4.5 18h.01" />

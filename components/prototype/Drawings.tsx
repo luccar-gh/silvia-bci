@@ -75,13 +75,39 @@ function Frame({ id }: { id: string }) {
   );
 }
 
-export function HeadDrawing({ device, className = "" }: { device: Headset; className?: string }) {
+/** a sensor's dot colour by its contact (the same colours as the contact list) */
+const CONTACT_FILL: Record<string, string> = {
+  good: "var(--color-neural)",
+  fair: "var(--color-warn)",
+  poor: "var(--color-bad)",
+  checking: "var(--color-divider)",
+};
+
+export function HeadDrawing({
+  device,
+  className = "",
+  legend = true,
+  numbered,
+  contact,
+  focus = null,
+}: {
+  device: Headset;
+  className?: string;
+  /** the list of names under the drawing (off where the contact list next to it already names each number) */
+  legend?: boolean;
+  /** numbers in the dots whatever the count (iteration 5: on Connect headset, numbered up to 8 sensors) */
+  numbered?: boolean;
+  /** each sensor's contact, to colour its dot: good · fair · poor · checking */
+  contact?: string[];
+  /** the sensor that needs adjusting: a ring around it */
+  focus?: number | null;
+}) {
   const { tech } = useWords();
   // up to 4 sensors: numbered dots and a legend, so names never overlap (sensors can sit close together)
-  const named = device.count <= 4;
+  const named = numbered ?? device.count <= 4;
   return (
     <figure className="flex w-full flex-col items-center gap-2">
-      <svg viewBox="-12 6 224 218" className={`text-soft ${className}`} role="img" aria-label={`Where the ${device.name} sits: ${device.sensors.map((s) => PLACE[s] ?? s).join(", ")}`}>
+      <svg viewBox="-12 6 224 236" className={`text-soft ${className}`} role="img" aria-label={`Where the ${device.name} sits: ${device.sensors.map((s) => PLACE[s] ?? s).join(", ")}`}>
         {/* the head from above: nose up, ears at the sides */}
         <g {...line} stroke="var(--color-divider)" strokeWidth={1.5}>
           <path d="M90 34 L100 19 L110 34" />
@@ -91,11 +117,13 @@ export function HeadDrawing({ device, className = "" }: { device: Headset; class
         <Frame id={device.id} />
         {device.sensors.map((s, i) => {
           const [x, y] = POS[s] ?? [100, 126];
+          const level = contact?.[i];
           return (
             <g key={s}>
-              <circle cx={x} cy={y} r={named ? 8 : 4.5} fill="var(--color-neural)" stroke="var(--color-carbon)" strokeWidth="2" />
+              {focus === i && <circle cx={x} cy={y} r={13} fill="none" stroke="var(--color-bad)" strokeWidth="1.5" strokeDasharray="3 2" />}
+              <circle cx={x} cy={y} r={named ? 8 : 4.5} fill={CONTACT_FILL[level ?? "good"] ?? "var(--color-neural)"} stroke="var(--color-carbon)" strokeWidth="2" />
               {named ? (
-                <text x={x} y={y + 3.5} textAnchor="middle" fontSize="10" fontWeight="600" fill="#fff" className="font-mono">
+                <text x={x} y={y + 3.5} textAnchor="middle" fontSize="10" fontWeight="600" fill={level === "fair" ? "#111827" : "#fff"} className="font-mono">
                   {i + 1}
                 </text>
               ) : (
@@ -106,11 +134,12 @@ export function HeadDrawing({ device, className = "" }: { device: Headset; class
             </g>
           );
         })}
-        <text x="100" y="222" textAnchor="middle" fontSize="9.5" fill="var(--color-dim)" className="font-mono">
+        {/* iteration 5: well clear of the head's outline (it ends at y 214) */}
+        <text x="100" y="236" textAnchor="middle" fontSize="9.5" fill="var(--color-dim)" className="font-mono">
           SEEN FROM ABOVE · NOSE UP
         </text>
       </svg>
-      {named && (
+      {named && legend && (
         <ol className="grid w-full grid-cols-2 gap-x-4 gap-y-1 text-[13px] leading-[1.45]">
           {device.sensors.map((s, i) => (
             <li key={s} className="flex items-center gap-2 text-soft">
@@ -137,6 +166,15 @@ function trace(noisy: boolean) {
 }
 
 /** point 8: what a good and a noisy signal look like, side by side */
+/** iteration 5: a good or a noisy signal as a tiny inline picture, next to its word (the two example cards became one line) */
+export function MiniWave({ noisy = false }: { noisy?: boolean }) {
+  return (
+    <svg viewBox="0 0 120 30" className="inline-block h-4 w-12 shrink-0 align-middle" aria-hidden="true">
+      <path d={trace(noisy)} fill="none" stroke={noisy ? "var(--color-warn)" : "var(--color-pulse)"} strokeWidth="2" />
+    </svg>
+  );
+}
+
 export function SignalExamples({ className = "" }: { className?: string }) {
   return (
     <div className={`flex flex-col gap-2 ${className}`} aria-label="Examples of a good and a noisy signal">

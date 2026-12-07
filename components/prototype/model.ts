@@ -7,16 +7,36 @@ export const STEPS = [
   { id: "setup", name: "Set up", tech: "Set up" },
   { id: "connect", name: "Connect headset", tech: "Connect headset" },
   { id: "record", name: "Record data", tech: "Record data" },
-  { id: "train", name: "Train profile", tech: "Train model" },
+  { id: "train", name: "Train model", tech: "Train model" },
   { id: "send", name: "Send to an app", tech: "Send to an app" },
   { id: "test", name: "Test and improve", tech: "Test and improve" },
 ] as const;
 export const stepName = (i: number, tech = false) =>
-  i === RESULTS ? (tech ? "Runs" : "Test results") : i === USE_CASE ? "Example: hand rehab" : tech ? STEPS[i].tech : STEPS[i].name;
+  i === RESULTS
+    ? tech
+      ? "Runs"
+      : "Test results"
+    : i === VERSION
+      ? "Model version"
+      : i === MODELS
+      ? "Models"
+      : i === USE_CASE
+      ? "Example: hand rehab"
+      : i === SYSTEM
+        ? "How Silvia works"
+        : tech
+          ? STEPS[i].tech
+          : STEPS[i].name;
 /** the 7th item in the menu (point 14): every saved test result, always reachable; not a step */
 export const RESULTS = 6;
 /** the 8th item: one real-world example of what the training is for (point 6 of the second round) */
 export const USE_CASE = 7;
+/** iteration 5: the 9th item, how the system works (architecture, plugins, what's simulated); always open */
+export const SYSTEM = 8;
+/** iteration 5: one model version's own page (results, tune, retrain); opened from Train model and Test results */
+export const VERSION = 9;
+/** iteration 5: every trained model version, as a list (a model registry); always open */
+export const MODELS = 10;
 
 /** the headset is chosen in Connect only (point 4), so a project is a name and a ready-made setup */
 export type Project = { name: string; template: "hands" };
@@ -55,12 +75,14 @@ export const DEVICES: Headset[] = [
 
 /** headsets that aren't supported yet: listed so it's clear, with "I want this" (point 7 of the second round) */
 export type LaterHeadset = { id: string; name: string; short: string; brand: string; count: number; link: string };
-/** HS-01 / D3 (iteration 4): shown greyed out and can't be chosen, so nobody picks one that would fail */
+/**
+ * HS-01 / D3 (iteration 4): shown greyed out and can't be chosen, so nobody picks one that would fail.
+ * Iteration 5: four, so they make a 2 × 2 grid (g.tec's Unicorn was the fifth).
+ */
 export const LATER_DEVICES: LaterHeadset[] = [
   { id: "emotiv", name: "Emotiv EPOC X", short: "EPOC X", brand: "Emotiv", count: 14, link: "USB receiver or Bluetooth" },
   { id: "ganglion", name: "OpenBCI Ganglion", short: "Ganglion", brand: "OpenBCI", count: 4, link: "Bluetooth" },
   { id: "insight", name: "Emotiv Insight", short: "Insight", brand: "Emotiv", count: 5, link: "Bluetooth" },
-  { id: "unicorn", name: "Unicorn Hybrid Black", short: "Unicorn", brand: "g.tec", count: 8, link: "Bluetooth" },
   { id: "muse2", name: "Muse 2", short: "Muse 2", brand: "Interaxon", count: 4, link: "Bluetooth" },
 ];
 
@@ -106,7 +128,119 @@ export const batch = (start: number, of: number): Trial[] =>
     return { n: start + i + 1, cue: CUE_ORDER[i % CUE_ORDER.length], noisy, use: !noisy };
   });
 
+/**
+ * Iteration 5: the models a profile can use. Every one is scored on the same tries, and the operator
+ * picks which one a profile uses (Train profile → Technical details → Compare models). Simulated:
+ * the scores follow from the number of clean tries, as they would on real data (EEGNet needs many
+ * more tries than the others and overfits a short session).
+ */
+export type Algo = "csp" | "fbcsp" | "riemann" | "eegnet";
+export const ALGO_IDS: Algo[] = ["csp", "fbcsp", "riemann", "eegnet"];
+export const ALGOS: Record<
+  Algo,
+  {
+    name: string;
+    /** what it does, in plain words */
+    plain: string;
+    /** the pipeline, in the usual terms */
+    how: string;
+    /** trainable parameters (4 sensors) */
+    params: string;
+    /** seconds to train on 20 tries, and milliseconds of processing per decision */
+    trainS: number;
+    latency: number;
+    /** below this many clean tries it overfits */
+    minTrials: number;
+    /** error rate with enough tries, and below the minimum */
+    err: [number, number];
+  }
+> = {
+  csp: {
+    name: "CSP + LDA",
+    plain: "The standard method. Quick, and works with few trials.",
+    how: "Band-pass 8–30 Hz → 4 CSP filters → log-variance → shrinkage LDA",
+    params: "21",
+    trainS: 0.4,
+    latency: 15,
+    minTrials: 12,
+    err: [0.1, 0.17],
+  },
+  fbcsp: {
+    name: "Filter-bank CSP + LDA",
+    plain: "Looks at several rhythm bands instead of one.",
+    how: "6 sub-bands (8–30 Hz) × 4 CSP filters → 8 features by mutual information → shrinkage LDA",
+    params: "57",
+    trainS: 2.1,
+    latency: 22,
+    minTrials: 16,
+    err: [0.07, 0.2],
+  },
+  riemann: {
+    name: "Riemannian",
+    plain: "Compares the overall shape of the signals. Often steadier from day to day.",
+    how: "Covariance matrices → tangent space at the Riemannian mean → logistic regression",
+    params: "11",
+    trainS: 0.6,
+    latency: 9,
+    minTrials: 12,
+    err: [0.11, 0.18],
+  },
+  eegnet: {
+    name: "EEGNet",
+    plain: "A small neural network. It needs many more trials than you have.",
+    how: "Compact CNN: temporal conv (8) → depthwise spatial conv → separable conv → dense; dropout 0.5",
+    params: "≈ 2,300",
+    trainS: 38,
+    latency: 31,
+    minTrials: 80,
+    err: [0.06, 0.3],
+  },
+};
+
+/**
+ * Iteration 5: the settings a model version was trained with, so it can be tuned and retrained. Simulated: a
+ * setting away from the default usually costs a little accuracy (or speed), as it would on real data.
+ */
+export type TrainSettings = { band: "8-30" | "8-13" | "13-30" | "4-40"; filters: 2 | 4 | 6 | 8; shrinkage: "auto" | "none"; window: 0.5 | 1 | 2 };
+export const DEFAULT_SETTINGS: TrainSettings = { band: "8-30", filters: 4, shrinkage: "auto", window: 1 };
+export const SETTING_OPTIONS = {
+  band: [
+    { value: "8-30", label: "8–30 Hz", note: "mu and beta (default)" },
+    { value: "8-13", label: "8–13 Hz", note: "mu only" },
+    { value: "13-30", label: "13–30 Hz", note: "beta only" },
+    { value: "4-40", label: "4–40 Hz", note: "wide, more noise" },
+  ],
+  filters: [
+    { value: 2, label: "2" },
+    { value: 4, label: "4", note: "default" },
+    { value: 6, label: "6" },
+    { value: 8, label: "8", note: "needs many trials" },
+  ],
+  shrinkage: [
+    { value: "auto", label: "Automatic", note: "default, steadier with few trials" },
+    { value: "none", label: "None" },
+  ],
+  window: [
+    { value: 0.5, label: "0.5 s", note: "faster, less accurate" },
+    { value: 1, label: "1 s", note: "default" },
+    { value: 2, label: "2 s", note: "steadier, slower" },
+  ],
+} as const;
+/** extra errors from settings away from the default, for n trials */
+const settingsPenalty = (s: TrainSettings, n: number) =>
+  (s.band === "8-30" ? 0 : 1) +
+  (s.filters === 4 ? 0 : s.filters === 2 ? 1 : s.filters === 6 ? (n >= 24 ? 0 : 1) : n >= 30 ? 1 : 2) +
+  (s.shrinkage === "auto" || n >= 30 ? 0 : 1) +
+  (s.window === 0.5 ? 2 : 0);
+export const sameSettings = (a: TrainSettings, b: TrainSettings) => a.band === b.band && a.filters === b.filters && a.shrinkage === b.shrinkage && a.window === b.window;
+
 export type Model = {
+  /** iteration 5: which model it is; saved before iteration 5 means CSP + LDA */
+  algo?: Algo;
+  /** iteration 5: the settings it was trained with; none saved means DEFAULT_SETTINGS */
+  settings?: TrainSettings;
+  /** iteration 5: the wearer's code it was trained on (a model only works for that person); never a name */
+  wearer?: string;
   version: number;
   /** which trials it was trained on; new tries since are tries it has never seen */
   signature: string;
@@ -159,10 +293,14 @@ export const signature = (trials: Trial[]) => trials.map((t) => `${t.n}${t.use ?
  * Simulated training, consistent with the trials used: a few mistakes, mostly on RIGHT,
  * and fewer once there is more data (so "record more, retrain" visibly helps).
  */
-export function trainModel(trials: Trial[], version: number, kind: Model["kind"] = "new", from?: number): Model {
+export function trainModel(trials: Trial[], version: number, kind: Model["kind"] = "new", from?: number, algo: Algo = "csp", settings: TrainSettings = DEFAULT_SETTINGS): Model {
   const used = trials.filter((t) => t.use);
   const n = used.length;
-  const errors = Math.max(1, Math.round(n * (n >= 12 ? 0.1 : 0.17)));
+  const A = ALGOS[algo];
+  const errors = Math.min(Math.max(1, n - 4), Math.max(1, Math.round(n * (n >= A.minTrials ? A.err[0] : A.err[1]))) + settingsPenalty(settings, n));
+  // each model gets different tries wrong (CSP + LDA keeps the choice it always had)
+  const shift = ALGO_IDS.indexOf(algo);
+  const salt = [0, 11, 5, 17][shift];
   const pools: Record<Cue, Trial[]> = {
     RIGHT: used.filter((t) => t.cue === "RIGHT").reverse(),
     LEFT: used.filter((t) => t.cue === "LEFT").reverse(),
@@ -173,7 +311,7 @@ export function trainModel(trials: Trial[], version: number, kind: Model["kind"]
     const cue: Cue = k % 2 === 0 ? "RIGHT" : "LEFT";
     // never all of one command wrong
     if (wrongPer[cue] >= pools[cue].length - 1) continue;
-    const t = pools[cue].find((x) => !wrong.has(x.n));
+    const t = pools[cue].find((x, j) => j >= shift && !wrong.has(x.n)) ?? pools[cue].find((x) => !wrong.has(x.n));
     if (!t) continue;
     wrong.add(t.n);
     wrongPer[cue]++;
@@ -185,23 +323,27 @@ export function trainModel(trials: Trial[], version: number, kind: Model["kind"]
   }
   const unsure: Model["unsure"] = used
     .filter((t) => wrong.has(t.n))
-    .map((t) => ({ n: t.n, cue: t.cue, conf: 0.52 + ((t.n * 7) % 9) / 100, wrong: true }));
+    // iteration 5: realistic overlap between right and wrong (the ROC was a near-perfect step, AUC 0.99); wrong
+    // ones stay under the default 75% minimum
+    .map((t) => ({ n: t.n, cue: t.cue, conf: 0.6 + ((t.n * 7) % 15) / 100, wrong: true }));
   const near = used.find((t) => !wrong.has(t.n) && t.cue === "RIGHT");
   if (near) unsure.push({ n: near.n, cue: near.cue, conf: 0.61, wrong: false });
   const accuracy = n ? (n - wrong.size) / n : 0;
   const [low, high] = range(accuracy, n);
   const conf = used.map((t) => {
     const u = unsure.find((x) => x.n === t.n);
-    return u ? u.conf : 0.72 + ((t.n * 37) % 24) / 100;
+    return u ? u.conf : 0.51 + ((t.n * 37 + salt) % 45) / 100;
   });
   return {
+    algo,
+    settings,
     version,
     signature: signature(trials),
     used: n,
     accuracy,
     low,
     high,
-    latency: 15,
+    latency: A.latency,
     kind,
     from,
     at: new Date(),
@@ -234,8 +376,8 @@ export const GROUPS = [
 ] as const;
 /** OUT-01 (iteration 4): `does` says in one line what each target does with LEFT and RIGHT */
 export const INTEGRATIONS: (Integration & { does: string })[] = [
-  { id: "game", name: "Demo game", text: "Move a dot to a target. Built in.", does: "LEFT moves a dot one step left, RIGHT one step right. Built into Silvia, for testing.", group: "ready", target: "game", icon: "game" },
-  { id: "app", name: "Your app", text: "Any language, over a WebSocket. With a code snippet.", does: "Your app receives a small message for each command and decides what LEFT and RIGHT do.", group: "ready", target: "app", icon: "code" },
+  { id: "game", name: "Demo game", text: "Move a dot to a target. Built in.", does: "LEFT moves a dot left, RIGHT moves it right. Built in, for testing.", group: "ready", target: "game", icon: "game" },
+  { id: "app", name: "Your app", text: "Any language, over a WebSocket. With a code snippet.", does: "It receives a small message for each command and decides what LEFT and RIGHT do.", group: "ready", target: "app", icon: "code" },
   { id: "ros", name: "Robot arm", text: "ROS 2: robot arms and mobile robots.", does: "LEFT turns the gripper left, RIGHT turns it right, over ROS 2.", group: "later", icon: "arm" },
   { id: "engines", name: "Game engines", text: "Unity and Unreal Engine: games and simulations.", does: "LEFT and RIGHT become inputs in a Unity or Unreal game, like steering.", group: "later", icon: "cube" },
   { id: "vr", name: "VR headsets", text: "Meta Quest and WebXR: hands and menus in VR.", does: "LEFT and RIGHT pick the previous or next item in a VR menu.", group: "later", icon: "goggles" },
@@ -445,5 +587,5 @@ export const FAULTS: { id: Fault; name: string; where: string }[] = [
   { id: "notfound", name: "Headset not found", where: "next search" },
   { id: "battery", name: "Low battery", where: "next connection" },
   { id: "lost", name: "Connection lost", where: "next recording or live test" },
-  { id: "few", name: "Too few clean tries", where: "next recording" },
+  { id: "few", name: "Too few clean trials", where: "next recording" },
 ];

@@ -1,9 +1,8 @@
 "use client";
 
-import { useEffect, useRef, useState, type ReactNode } from "react";
+import { useEffect, useRef, useState } from "react";
 import {
   ACTION_LABEL,
-  GROUPS,
   INTEGRATIONS,
   SPEED_MS,
   type Action,
@@ -14,10 +13,10 @@ import {
   type Session,
   type Trial,
 } from "./model";
-import { ArrowIcon, Badge, Button, Card, CardHeader, CheckIcon, Dot, LockIcon, MinimumSlider, StepFooter, StepHeader, WORK_SIDE } from "./ui";
+import { ArrowIcon, Button, Card, CardHeader, CheckIcon, Dot, LockIcon, MinimumSlider, StepFooter, StepHeader, WORK_SIDE } from "./ui";
 import { Marker } from "./notes";
-import { Mark, Marks, OUTPUT_MARKS } from "@/components/ui/Mark";
-import { Hint, ShieldIcon, useWords } from "./words";
+import { Marks, OUTPUT_MARKS } from "@/components/ui/Mark";
+import { ShieldIcon, useWords } from "./words";
 
 /**
  * Step 5 · SEND TO AN APP (story map v2, ITERATION_3_DECISIONS.md points 3 and 10)
@@ -25,8 +24,8 @@ import { Hint, ShieldIcon, useWords } from "./words";
  * - Link each brain command to an app action, like "left" moves the cursor left.
  * - Get a short code snippet to receive the commands in my own app.
  * - [Safety] Choose how sure the profile must be before the app acts.
- * Later: connect a VR or robot adapter. The catalogue shows what's coming, previews a
- * robot arm, and counts "I want this" requests (evidence for the lean canvas).
+ * Later: connect a VR or robot adapter. The catalogue shows what's coming, disabled.
+ * Iteration 5: the robot arm preview and the "I want this" requests are gone.
  */
 
 export function Send({
@@ -34,8 +33,6 @@ export function Send({
   session,
   output,
   onOutput,
-  requests,
-  onRequest,
   onNext,
   onTrain,
 }: {
@@ -44,22 +41,18 @@ export function Send({
   session: Session | null;
   output: Output;
   onOutput: (o: Output) => void;
-  requests: string[];
-  onRequest: (id: string) => void;
   onNext: () => void;
   onTrain: () => void;
 }) {
   const W = useWords();
   const set = (patch: Partial<Output>) => onOutput({ ...output, ...patch });
-  // point 10: the robot arm is a preview only ("coming later"); it never becomes the output
-  const [preview, setPreview] = useState(false);
 
   if (!model)
     return (
       <Blocked
         title="Send to an app"
         text={`Commands come from a trained ${W.profile}, and none is in use yet. Train one first, then choose where its commands go.`}
-        action={`Go to ${W.w("Train profile", "Train model")}`}
+        action={`Go to ${W.w("Train model", "Train model")}`}
         onAction={onTrain}
       />
     );
@@ -67,59 +60,78 @@ export function Send({
   const pctT = Math.round(output.threshold * 100);
   const pass = model.conf.filter((c) => c >= output.threshold).length;
   const wrongPass = model.unsure.filter((u) => u.wrong && u.conf >= output.threshold).length;
-  const target = INTEGRATIONS.find((i) => i.target === output.target)!;
   // OUT-01: required to continue: at least one command must do something
   const nothingMapped = output.map.LEFT === "none" && output.map.RIGHT === "none";
 
   return (
     <>
       <div className="flex flex-1 flex-col gap-5 short:gap-4">
-        {/* point 10: the strip says what this screen is for, so it takes the description's place */}
-        <StepHeader n={5} title="Send to an app" lead={<Strip output={output} />} />
+        {/* iteration 5: one plain line first; the two worked examples (iteration 4's strip) fold away, the privacy line stays */}
+        <StepHeader
+          n={5}
+          title="Send to an app"
+          lead={
+            <div className="flex flex-col gap-1.5">
+              <p className="step-lead text-[17px] leading-[1.5] text-soft">
+                {W.w(
+                  "Choose where the commands go, what each one does, and how sure Silvia must be before it sends one.",
+                  "Route decoded commands to an output, map each class to an action and set the confidence threshold.",
+                )}
+              </p>
+              <span className="flex items-center gap-1.5 text-[14px] text-muted">
+                <LockIcon className="h-3.5 w-3.5 shrink-0" />
+                <span>{W.w("Silvia sends only commands, never brain data.", "Silvia sends commands, never brain data.")}</span>
+              </span>
+              {/* iteration 5: "How a command travels" (the two worked examples) is a tab of Technical details now; opened
+                  here it made the screen re-fit and every word smaller */}
+            </div>
+          }
+        />
 
         <div className={WORK_SIDE}>
-          <div className="flex min-w-0 flex-col gap-5 short:gap-4">
+          {/* iteration 5: one card: where the commands go, then what that output does (they were two cards) */}
+          <Card className="relative flex min-w-0 flex-col">
+            <Marker n={1} />
+            <CardHeader title="Where to send" />
             <Catalogue
               output={output}
-              requests={requests}
-              preview={preview}
-              onPick={(t) => {
-                setPreview(false);
-                set({ target: t });
-              }}
-              onPreview={() => setPreview(true)}
-              onRequest={onRequest}
+              onPick={(t) => set({ target: t })}
             />
-
-            <Card className="relative flex flex-1 flex-col">
-              <Marker n={1} />
-              {/* OUT-01: what this target does with LEFT and RIGHT, in one line */}
-              <p className="border-b border-raised bg-void/30 px-5 py-2.5 text-[16px] leading-[1.5] text-soft">
-                <span className="font-medium text-bone">{preview ? "Robot arm" : target.name}:</span>{" "}
-                {preview ? INTEGRATIONS.find((i) => i.id === "ros")!.does : target.does}
-              </p>
-              {preview ? (
-                <RobotPreview model={model} output={output} asked={requests.includes("ros")} onRequest={() => onRequest("ros")} onBack={() => setPreview(false)} back={target.name} />
-              ) : output.target === "game" ? (
-                <>
-                  <Route model={model} target={target} />
-                  <GameOptions output={output} model={model} tries={session?.trials ?? []} />
-                </>
-              ) : (
-                <AppOptions output={output} model={model} target={target} />
-              )}
-            </Card>
-          </div>
+            {/* iteration 5: the demo game and your app take the same room, so switching between them never changes
+                the boxes' height. Both are laid out in one place; the one not chosen is hidden and can't be reached (and
+                starts fresh when it's chosen). */}
+            {/* one column, never wider than the card (the code sample's long line used to widen it, past the card's edge) */}
+            <div className="grid flex-1 grid-cols-[minmax(0,1fr)] border-t border-raised">
+              {INTEGRATIONS.filter((i) => i.target).map((i) => {
+                const on = output.target === i.target;
+                return (
+                  <div
+                    key={`${i.id}-${on ? "on" : "off"}`}
+                    aria-hidden={!on || undefined}
+                    inert={!on}
+                    className={`col-start-1 row-start-1 flex min-w-0 flex-col ${on ? "" : "invisible"}`}
+                  >
+                    {/* OUT-01: what this target does with LEFT and RIGHT, in one line */}
+                    <p className="px-5 pt-4 text-[16px] leading-[1.5] text-soft">
+                      <span className="font-medium text-bone">{i.name}:</span> {i.does}
+                    </p>
+                    {i.target === "game" ? <GameOptions output={output} model={model} tries={session?.trials ?? []} /> : <AppOptions output={output} model={model} />}
+                  </div>
+                );
+              })}
+            </div>
+          </Card>
 
           {/* what each command does, and the safety gate: the same for every interface */}
           <Card className="relative flex flex-col">
             <Marker n={2} />
-            <CardHeader title="What each command does" sub="Required: at least one must do something" />
+            <CardHeader title="What each command does" />
             <div className="flex flex-col gap-3 px-5 py-4 short:gap-2.5 short:py-3">
               {(["LEFT", "RIGHT"] as Cue[]).map((c) => (
                 <label key={c} className="flex flex-col gap-1.5">
                   <span className="text-[15px] text-muted">
-                    When the wearer imagines <span className="font-mono text-bone">{c}</span> <span className="text-dim">(their {c === "LEFT" ? "left" : "right"} hand)</span>
+                    {/* iteration 5: one line */}
+                    <span className="font-mono text-bone">{c}</span> <span className="text-dim">· the wearer&apos;s {c === "LEFT" ? "left" : "right"} hand</span>
                   </span>
                   <select
                     value={output.map[c]}
@@ -138,7 +150,7 @@ export function Send({
               {nothingMapped && <p className="text-[16px] text-bad">Choose an action for LEFT or RIGHT to continue.</p>}
               {/* the profile has no "rest" command, so resting isn't guaranteed to send nothing (the data scientist review, finding 5) */}
               <p className="text-[14px] leading-[1.45] text-muted">
-                When the {W.profile} isn&apos;t sure, nothing is sent. Resting can still send a command: raise the minimum if it does.
+                {W.w("Resting can still send a command. If it does, raise the minimum below.", "Rest can still trigger a command; if it does, raise the threshold below.")}
               </p>
             </div>
 
@@ -152,7 +164,7 @@ export function Send({
               </div>
               {/* OUT-02, iteration 4: what the setting does, in one short line (the title says what it is) */}
               <p className="text-[15px] leading-[1.45] text-muted">
-                {W.w("Higher: fewer commands, fewer mistakes.", "Threshold on the classifier's probability. Higher: fewer false positives.")}
+                {W.w("Higher: fewer commands, fewer mistakes.", "Threshold on classifier probability. Higher: fewer false positives.")}
               </p>
               <MinimumSlider id="gate" value={pctT} onChange={(v) => set({ threshold: v / 100 })} />
               <p className="text-[15px] leading-[1.45] text-soft">
@@ -223,92 +235,61 @@ export function Blocked({ title, text, action, onAction, n = 5 }: { title: strin
 
 /* ── A · the catalogue ─────────────────────────────────────── */
 
-function Catalogue({
-  output,
-  requests,
-  preview,
-  onPick,
-  onPreview,
-  onRequest,
-}: {
-  output: Output;
-  requests: string[];
-  /** the robot arm preview is open */
-  preview: boolean;
-  onPick: (t: NonNullable<Integration["target"]>) => void;
-  onPreview: () => void;
-  onRequest: (id: string) => void;
-}) {
-  const [noted, setNoted] = useState<string | null>(null);
-  const notedTimer = useRef(0);
-  useEffect(() => () => window.clearTimeout(notedTimer.current), []);
-  const ask = (id: string, name: string, asked: boolean) => {
-    onRequest(id);
-    setNoted(asked ? null : name);
-    window.clearTimeout(notedTimer.current);
-    if (!asked) notedTimer.current = window.setTimeout(() => setNoted(null), 4000);
-  };
+function Catalogue({ output, onPick }: { output: Output; onPick: (t: NonNullable<Integration["target"]>) => void }) {
   return (
-    <Card className="relative flex flex-col">
-      <CardHeader
-        title="Where to send"
-        right={
-          <span className="relative text-[14px] text-muted" role="status">
-            <Marker n={6} className="-left-8 -top-0.5" />
-            {noted ? (
-              <span className="proto-in text-pulse">
-                <CheckIcon className="mr-1 inline h-3.5 w-3.5" />
-                Thanks, noted: we&apos;ll let you know when {noted} is ready.
-              </span>
-            ) : (
-              "Choose one"
-            )}
-          </span>
-        }
-      />
-      {/* each output with its brand's own mark, or a line icon when it isn't a brand (point 7 of the second round, for the outputs) */}
-      <div className="flex items-start gap-4 px-5 py-3 short:py-2">
-        {GROUPS.map((g) => (
-          <div key={g.id} className={`flex flex-col gap-1.5 ${g.id === "later" ? "min-w-0 flex-1 border-l border-raised pl-4" : ""}`}>
-            <span className="text-[13px] text-muted">{g.id === "later" ? "Coming later · click for a preview or to ask" : g.name}</span>
-            <div className="flex gap-1.5">
-              {INTEGRATIONS.filter((i) => i.group === g.id).map((i) => {
-                const ready = !!i.target;
-                const asked = requests.includes(i.id);
-                const on = ready ? output.target === i.target && !preview : i.id === "ros" && preview;
-                return (
-                  <button
-                    key={i.id}
-                    type="button"
-                    aria-pressed={ready || i.id === "ros" ? on : asked}
-                    aria-label={ready ? i.name : `${i.name}, coming later. ${i.id === "ros" ? "Preview" : asked ? "Requested" : "I want this"}`}
-                    title={ready ? i.text : `${i.text} Coming later. ${i.id === "ros" ? "See a preview." : asked ? "You asked for it." : "Click: I want this."}`}
-                    onClick={() => (ready ? onPick(i.target!) : i.id === "ros" ? onPreview() : ask(i.id, i.name, asked))}
-                    className={`group relative flex flex-col items-center gap-0.5 rounded-lg border px-1 pb-1 pt-0.5 transition-colors ${ready ? "w-[92px]" : "w-[70px] border-dashed"} ${
-                      on ? "border-neural bg-neural/[0.1]" : asked ? "border-pulse/60" : "border-divider hover:border-dim"
-                    }`}
-                  >
-                    <span className={`flex h-9 items-center justify-center ${ready || on ? "text-bone" : "text-muted group-hover:text-soft"}`}>
-                      <Marks keys={OUTPUT_MARKS[i.id] ?? ["code"]} className={ready ? "h-6 w-6" : "h-5 w-5"} />
-                    </span>
-                    <span className={`w-full text-center text-[13px] leading-[1.45] ${on || ready ? "text-bone" : "text-muted"}`}>{i.name}</span>
-                    {!ready && (
-                      <span className={`absolute right-1 top-0.5 font-mono text-[13px] ${asked ? "text-pulse" : "text-dim group-hover:text-pulse"}`} aria-hidden="true">
-                        {i.id === "ros" ? "◉" : asked ? "✓" : "+"}
-                      </span>
-                    )}
-                  </button>
-                );
-              })}
-            </div>
-          </div>
-        ))}
+    // each output with its brand's own mark, or a line icon when it isn't a brand (point 7 of the second round).
+    // Iteration 5: the ones coming later look and act disabled, as the headsets on Connect do (dashed, dimmed,
+    // can't be chosen)
+    <div className="flex items-start gap-5 px-5 py-4 short:py-3">
+      <div className="flex flex-col gap-1.5">
+        <span className="font-mono text-[13px] uppercase tracking-[0.12em] text-muted">Ready now</span>
+        <div className="flex gap-1.5">
+          {INTEGRATIONS.filter((i) => i.group === "ready").map((i) => {
+            const on = output.target === i.target;
+            return (
+              <button
+                key={i.id}
+                type="button"
+                aria-pressed={on}
+                title={i.text}
+                onClick={() => onPick(i.target!)}
+                className={`flex w-[92px] flex-col items-center gap-0.5 rounded-lg border px-1 pb-1 pt-0.5 transition-colors ${
+                  on ? "border-neural bg-neural/[0.1]" : "border-divider hover:border-dim"
+                }`}
+              >
+                <span className="flex h-9 items-center justify-center text-bone">
+                  <Marks keys={OUTPUT_MARKS[i.id] ?? ["code"]} className="h-6 w-6" />
+                </span>
+                <span className="w-full text-center text-[13px] leading-[1.45] text-bone">{i.name}</span>
+              </button>
+            );
+          })}
+        </div>
       </div>
-    </Card>
+      <div className="flex min-w-0 flex-1 flex-col gap-1.5 border-l border-raised pl-5">
+        <span className="font-mono text-[13px] uppercase tracking-[0.12em] text-muted">
+          Coming later <span className="normal-case tracking-normal">· can&apos;t be chosen yet</span>
+        </span>
+        <ul className="flex gap-1.5" aria-label="Outputs coming later, not available yet">
+          {INTEGRATIONS.filter((i) => i.group === "later").map((i) => (
+            <li
+              key={i.id}
+              title={`${i.text} Not available yet.`}
+              className="flex w-[70px] cursor-not-allowed select-none flex-col items-center gap-0.5 rounded-lg border border-dashed border-raised px-1 pb-1 pt-0.5 opacity-60"
+            >
+              <span className="flex h-9 items-center justify-center text-dim">
+                <Marks keys={OUTPUT_MARKS[i.id] ?? ["code"]} className="h-5 w-5" />
+              </span>
+              <span className="w-full text-center text-[13px] leading-[1.45] text-dim">{i.name}</span>
+            </li>
+          ))}
+        </ul>
+      </div>
+    </div>
   );
 }
 
-/* ── B · the strip and the robot preview (point 10) ───────── */
+/* ── B · the strip (point 10) ───────── */
 
 /** what travels where, always visible: the wearer imagines → Silvia sends a command → the app acts */
 /**
@@ -317,7 +298,7 @@ function Catalogue({
  * Each step has a small picture: the wearer, how sure Silvia is (the fill) against the minimum (the
  * pink tick), and the game.
  */
-function Strip({ output }: { output: Output }) {
+export function Strip({ output }: { output: Output }) {
   const W = useWords();
   const act = output.map.LEFT;
   const app = output.target === "game" ? "The game" : "Your app";
@@ -427,102 +408,11 @@ function Strip({ output }: { output: Output }) {
           )}
         </>
       </div>
-      <span className="flex items-center gap-1.5 text-[14px] text-muted">
-        <LockIcon className="h-3.5 w-3.5 shrink-0" />
-        <span>{W.w("Silvia sends only commands, never brain data.", "Silvia sends commands, never brain data.")}</span>
-      </span>
     </div>
-  );
-}
-
-/** a robot arm that would follow the commands: a mock preview, marked "coming later" */
-function RobotPreview({
-  model,
-  output,
-  asked,
-  onRequest,
-  onBack,
-  back,
-}: {
-  model: Model;
-  output: Output;
-  asked: boolean;
-  onRequest: () => void;
-  onBack: () => void;
-  back: string;
-}) {
-  const [k, setK] = useState(0);
-  useEffect(() => {
-    const id = window.setInterval(() => setK((x) => x + 1), 1400);
-    return () => window.clearInterval(id);
-  }, []);
-  const cue: Cue = k % 2 === 0 ? "LEFT" : "RIGHT";
-  const act = output.map[cue];
-  const conf = model.conf[k % model.conf.length] ?? 0.8;
-  const sent = conf >= output.threshold && act !== "none";
-  const angle = sent ? (act === "left" ? -34 : 34) : 0;
-  return (
-    <>
-      <Route model={model} target={{ icon: "ros", name: "Robot arm · ROS 2" }} status={<Badge>Coming later · preview</Badge>} />
-      <div className="grid flex-1 grid-cols-1 gap-6 px-5 py-4 xl:grid-cols-[minmax(0,1fr)_230px] short:py-3">
-        <div className="flex flex-col gap-2">
-          <svg viewBox="0 0 240 120" className="h-[118px] w-full rounded-lg border border-raised bg-void/40" role="img" aria-label={`A robot arm: the gripper turns ${sent ? act : "nowhere"}`}>
-            <g fill="none" stroke="var(--color-soft)" strokeWidth="2.2" strokeLinecap="round" strokeLinejoin="round">
-              <path d="M90 112h60M104 112v-8h32v8" />
-              <path d="M120 104V64" />
-              <circle cx="120" cy="64" r="4" fill="var(--color-carbon)" />
-              <g style={{ transform: `rotate(${angle}deg)`, transformOrigin: "120px 64px", transformBox: "view-box", transition: "transform 0.5s ease-out" }}>
-                <path d="M120 64V30" />
-                <path d="M120 30l-10-10M120 30l10-10" stroke="var(--color-pulse)" />
-              </g>
-            </g>
-          </svg>
-          <p className="font-mono text-[13px] text-muted" aria-live="polite">
-            {cue} · {Math.floor(conf * 100)}% sure → {sent ? `gripper turns ${act}` : "ignored"}
-          </p>
-        </div>
-        <div className="flex flex-col items-start gap-3">
-          <p className="text-[15px] leading-[1.45] text-soft">
-            A preview of what a command would do: LEFT turns the gripper left, RIGHT turns it right, sent over ROS 2. It isn&apos;t available yet.
-          </p>
-          <Button size="sm" variant={asked ? "secondary" : "primary"} onClick={onRequest}>
-            {asked ? (
-              <>
-                <CheckIcon className="h-3.5 w-3.5 text-pulse" /> Thanks, noted
-              </>
-            ) : (
-              "I want this"
-            )}
-          </Button>
-          <Button size="sm" variant="ghost" onClick={onBack}>
-            Back to {back.toLowerCase()}
-          </Button>
-        </div>
-      </div>
-    </>
   );
 }
 
 /* ── C · options per interface ─────────────────────────────── */
-
-/** model → interface, with commands flowing along the line */
-function Route({ model, target, status }: { model: Model; target: Pick<Integration, "icon" | "name">; status?: ReactNode }) {
-  const W = useWords();
-  return (
-    <div className="flex min-h-[52px] items-center gap-3 border-b border-raised px-5 py-2.5">
-      <Badge tone="blue">
-        {W.Profile} v{model.version}
-      </Badge>
-      <span className="relative h-px flex-1 overflow-hidden bg-divider" aria-hidden="true">
-        <span className="proto-flow absolute inset-y-[-2px] left-0 w-full" />
-      </span>
-      <span className="flex items-center gap-2 text-[16px] font-semibold text-bone">
-        <Mark k={target.icon} /> {target.name}
-      </span>
-      {status}
-    </div>
-  );
-}
 
 /**
  * Point 4 (second round): the demo game, explained. What it is, then a replay of the
@@ -530,21 +420,23 @@ function Route({ model, target, status }: { model: Model; target: Pick<Integrati
  * The dot's speed is a test setting, so it moved to Test and improve.
  */
 function GameOptions({ output, model, tries }: { output: Output; model: Model; tries: Trial[] }) {
-  const W = useWords();
+  // iteration 5: the line above the card already says what the game is; the replay is all that's left here
   return (
-    <div className="flex flex-1 flex-col gap-3 px-5 py-4 short:gap-2.5 short:py-3">
-      <Hint className="text-[16px] leading-[1.45] text-soft">A simple game built into Silvia, to test your {W.profile} before you connect a real app.</Hint>
+    <div className="flex flex-1 flex-col justify-center gap-3 px-5 py-4 short:py-3">
       <Replay output={output} model={model} tries={tries} />
     </div>
   );
 }
 
 /** the wearer's recorded tries, one by one, as the profile would send them with these settings */
+type ReplayStep = { n: number; cue: Cue; guess: Cue; conf: number; outcome: "moves" | "ignored" | "nothing"; act: string };
+
 function Replay({ output, model, tries }: { output: Output; model: Model; tries: Trial[] }) {
   const W = useWords();
   const used = tries.filter((t) => t.use);
   const [pos, setPos] = useState(3);
-  const [line, setLine] = useState<ReactNode>(null);
+  // iteration 5: the current trial, and the four before it as a short log, so the box shows a few trials at once
+  const [log, setLog] = useState<ReplayStep[]>([]);
   const k = useRef(0);
   useEffect(() => {
     if (!used.length) return;
@@ -552,39 +444,35 @@ function Replay({ output, model, tries }: { output: Output; model: Model; tries:
       const i = k.current++ % used.length;
       const t = used[i];
       const conf = model.conf[i] ?? 0.8;
-      // the profile's own guess for this try: wrong on the tries it got wrong in training
+      // the model's own guess for this trial: wrong on the trials it got wrong in training
       const guess: Cue = model.unsure.some((u) => u.n === t.n && u.wrong) ? (t.cue === "LEFT" ? "RIGHT" : "LEFT") : t.cue;
       const act = output.map[guess];
       const under = conf < output.threshold;
       const moves = !under && act !== "none";
       if (moves) setPos((p) => (p <= 1 || p >= 5 ? 3 : p + (act === "left" ? -1 : 1)));
-      setLine(
-        <>
-          {W.Try} {t.n}: wearer imagined <span className="text-bone">{t.cue}</span> → Silvia guessed <span className="text-bone">{guess}</span>,{" "}
-          <span className="text-muted">{Math.floor(conf * 100)}% sure</span> →{" "}
-          {under ? (
-            // iteration 4: the ignored outcome in amber, so it stands out from the rest of the line
-            <span className="text-warn">ignored, under {Math.round(output.threshold * 100)}%</span>
-          ) : act === "none" ? (
-            "set to do nothing"
-          ) : (
-            // iteration 4: what went through, in blue (what was ignored is amber)
-            <span className="text-pulse">the dot moves {act}</span>
-          )}
-        </>,
-      );
+      const step: ReplayStep = { n: t.n, cue: t.cue, guess, conf, outcome: under ? "ignored" : act === "none" ? "nothing" : "moves", act };
+      setLog((l) => [step, ...l].slice(0, 5));
     }, SPEED_MS.normal);
     return () => window.clearInterval(id);
-    // eslint-disable-next-line react-hooks/exhaustive-deps -- restart when the settings or the tries change
+    // eslint-disable-next-line react-hooks/exhaustive-deps -- restart when the settings or the trials change
   }, [output, model, used.length]);
+  const min = Math.round(output.threshold * 100);
+  const outcome = (r: ReplayStep) =>
+    r.outcome === "ignored" ? (
+      // iteration 4: what was ignored in amber, what went through in blue
+      <span className="text-warn">ignored, under {min}%</span>
+    ) : r.outcome === "nothing" ? (
+      "set to do nothing"
+    ) : (
+      <span className="text-pulse">the dot moves {r.act}</span>
+    );
+  const [now, ...before] = log;
   return (
-    <div className="flex flex-col gap-2 rounded-lg border border-raised bg-void/30 px-4 py-3">
-      <div className="flex items-center justify-between gap-3">
-        <span className="text-[16px] font-medium text-bone">
-          Your {W.count(used.length)}, replayed <span className="font-normal text-muted">(not live)</span>
-        </span>
-      </div>
-      <div className="relative h-12" aria-hidden="true">
+    <div className="flex flex-col gap-5 short:gap-3">
+      <span className="text-[16px] font-medium text-bone">
+        Your {W.count(used.length)}, replayed <span className="font-normal text-muted">(not live)</span>
+      </span>
+      <div className="relative h-10" aria-hidden="true">
         <span className="absolute inset-x-[8%] top-1/2 h-px bg-divider" />
         {Array.from({ length: 7 }).map((_, i) => (
           <span key={i} className="absolute top-1/2 h-1.5 w-1.5 -translate-x-1/2 -translate-y-1/2 rounded-full bg-raised" style={{ left: `${8 + i * 14}%` }} />
@@ -594,14 +482,36 @@ function Replay({ output, model, tries }: { output: Output; model: Model; tries:
           style={{ left: `${8 + pos * 14}%` }}
         />
       </div>
-      <p className="min-h-[19px] font-mono text-[13px] leading-[1.45] text-soft" aria-live="polite">
-        {line ?? `Replaying your ${W.tries}…`}
+      {/* the current trial: two lines, what the wearer did, then what Silvia did with it (always two lines tall) */}
+      <p className="min-h-[42px] font-mono text-[13px] leading-[1.6] text-soft" aria-live="polite">
+        {now ? (
+          <>
+            <span className="block">
+              {W.Try} {now.n}: wearer imagined <span className="text-bone">{now.cue}</span>
+            </span>
+            → Silvia guessed <span className="text-bone">{now.guess}</span>, <span className="text-muted">{Math.floor(now.conf * 100)}% sure</span> → {outcome(now)}
+          </>
+        ) : (
+          `Replaying your ${W.tries}…`
+        )}
       </p>
+      {/* the four before it, one line each; always four rows tall, so the box never changes height */}
+      <div className="flex flex-col border-t border-raised pt-3 short:pt-2">
+        <span className="mb-1 text-[13px] text-muted">Before</span>
+        {/* four rows; three on short windows */}
+        <ol className="flex min-h-[88px] flex-col font-mono text-[13px] leading-[22px] text-muted short:min-h-[66px] short:[&>li:nth-child(n+4)]:hidden">
+          {before.map((r) => (
+            <li key={`${r.n}-${r.conf}`} className="truncate">
+              {W.Try} {r.n} · {r.cue} → {r.guess}, {Math.floor(r.conf * 100)}% → {outcome(r)}
+            </li>
+          ))}
+        </ol>
+      </div>
     </div>
   );
 }
 
-function AppOptions({ output, model, target }: { output: Output; model: Model; target: Integration }) {
+function AppOptions({ output, model }: { output: Output; model: Model }) {
   const [lang, setLang] = useState<"js" | "py">("js");
   const [copied, setCopied] = useState(false);
   const [connected, setConnected] = useState(false);
@@ -635,21 +545,16 @@ function AppOptions({ output, model, target }: { output: Output; model: Model; t
 
   return (
     <>
-    <Route
-      model={model}
-      target={target}
-      status={
-        <span
-          className="relative ml-1 flex items-center gap-2 text-[14px] text-soft"
-          title={connected ? "In your project, run the code to connect your app." : "In this prototype, a sample app connects by itself."}
-        >
-          <Marker n={4} className="-right-3 -top-5" />
-          <Dot tone={connected ? "blue" : "muted"} pulse />
-          {connected ? "Connected: a sample app (simulated)" : "Waiting for your app…"}
-        </span>
-      }
-    />
     <div className="flex flex-1 flex-col gap-3 px-5 py-4 short:gap-2 short:py-2">
+      <span
+        className="relative flex items-center gap-2 text-[14px] text-soft"
+        title={connected ? "In your project, run the code to connect your app." : "In this prototype, a sample app connects by itself."}
+        aria-live="polite"
+      >
+        <Marker n={4} className="-left-8 -top-0.5" />
+        <Dot tone={connected ? "blue" : "muted"} pulse />
+        {connected ? "Connected: a sample app (simulated)" : "Waiting for your app…"}
+      </span>
       <div className="relative flex min-w-0 flex-col overflow-hidden rounded-lg border border-raised">
         <div className="flex items-center gap-2 border-b border-raised px-3 py-1.5 short:py-1">
           <div role="tablist" aria-label="Language" className="flex rounded-md border border-raised p-0.5">
@@ -674,7 +579,7 @@ function AppOptions({ output, model, target }: { output: Output; model: Model; t
           <span className="relative ml-auto flex min-w-0 items-center">
             <Marker n={5} className="-left-8 -top-0.5" />
             <span className="truncate text-[13px] text-muted" title="The key only works with simulated data.">
-              Test key, simulated data only
+              Test key
             </span>
           </span>
           <Button size="sm" variant="secondary" onClick={copy}>
@@ -699,13 +604,14 @@ function AppOptions({ output, model, target }: { output: Output; model: Model; t
         <Button size="sm" variant="secondary" onClick={test} disabled={!connected}>
           Send a test command
         </Button>
-        <div className="min-w-0 flex-1 break-all rounded-md border border-raised bg-void/50 px-2.5 py-1 font-mono text-[13px] leading-[1.45] text-soft" title="What your app receives">
+        {/* iteration 5: two lines tall from the start, so a test message doesn't make the box taller */}
+        <div className="flex min-h-[50px] min-w-0 flex-1 items-center break-all rounded-md border border-raised bg-void/50 px-2.5 py-1 font-mono text-[13px] leading-[1.45] text-soft" title="What your app receives">
           {messages.length ? (
             <span key={messages.length} className="proto-in text-glow">
               {messages[0]}
             </span>
           ) : (
-            <span className="text-dim">For developers: your own software gets one small message per command, never brain data.</span>
+            <span className="text-dim">The message your app receives shows here.</span>
           )}
         </div>
       </div>

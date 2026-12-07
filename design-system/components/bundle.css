@@ -1,0 +1,141 @@
+/* Silvia components: a hand-written rendition of the Tailwind classes in components/prototype/ui.tsx and words.tsx,
+   for the static previews of this design system. Every value is a token or the code's own literal. */
+
+body { margin: 0; font-family: var(--font-sans); font-size: 16px; line-height: 1.5; background: var(--carbon); color: var(--soft); }
+:focus-visible { outline: 2px solid var(--pulse); outline-offset: 3px; }
+.sv-stage { display: flex; flex-wrap: wrap; align-items: center; gap: var(--space-3); padding: var(--space-5); }
+.sv-col { display: flex; flex-direction: column; gap: var(--space-3); padding: var(--space-5); }
+.sv-icon { width: 16px; height: 16px; flex-shrink: 0; }
+.sv-mono { font-family: var(--font-mono); }
+
+/* Button: primary · secondary · ghost, md 44px · sm 36px */
+.sv-btn { display: inline-flex; flex-shrink: 0; align-items: center; justify-content: center; gap: var(--space-2); border: 1px solid transparent; border-radius: var(--radius-lg); font: inherit; font-weight: 500; cursor: pointer; background: transparent; transition: background-color .15s, border-color .15s, color .15s, transform .15s; }
+.sv-btn:active { transform: translateY(1px); }
+.sv-btn-md { height: var(--control-md); padding: 0 var(--space-4); font-size: 16px; }
+.sv-btn-sm { height: var(--control-sm); padding: 0 var(--space-3); font-size: 14px; }
+.sv-btn-primary { background: var(--neural); color: var(--on-neural); }
+.sv-btn-primary:hover { background: var(--neural-hover); }
+.sv-btn-secondary { border-color: var(--divider); background: var(--surface); color: var(--bone); }
+.sv-btn-secondary:hover { border-color: var(--dim); background: var(--raised); }
+.sv-btn-ghost { color: var(--pulse); }
+.sv-btn-ghost:hover { background: color-mix(in srgb, var(--neural) 10%, transparent); }
+.sv-btn:disabled { cursor: not-allowed; color: var(--dim); transform: none; }
+.sv-btn-primary:disabled { background: var(--raised); }
+.sv-spin { animation: sv-spin 1s linear infinite; }
+@keyframes sv-spin { to { transform: rotate(360deg); } }
+
+/* HeaderButton (Technical details, Export): 36px, 14px, an icon in pulse */
+.sv-hbtn { display: inline-flex; flex-shrink: 0; align-items: center; gap: var(--space-2); height: var(--control-sm); padding: 0 var(--space-3); border: 1px solid var(--raised); border-radius: var(--radius-lg); background: transparent; color: var(--soft); font: inherit; font-size: 14px; cursor: pointer; transition: border-color .15s, color .15s; }
+.sv-hbtn:hover { border-color: var(--divider); color: var(--bone); }
+.sv-hbtn .sv-icon { color: var(--pulse); }
+.sv-hbtn:disabled { cursor: not-allowed; border-style: dashed; color: var(--dim); }
+.sv-hbtn:disabled .sv-icon { color: var(--dim); }
+
+/* UseButton: one control, two states, one width */
+.sv-use { width: var(--use-button); }
+.sv-inuse { display: inline-flex; flex-shrink: 0; align-items: center; justify-content: center; gap: var(--space-1\.5); width: var(--use-button); height: var(--control-sm); padding: 0 var(--space-3); border: 1px solid color-mix(in srgb, var(--neural) 50%, transparent); border-radius: var(--radius-lg); background: color-mix(in srgb, var(--neural) 10%, transparent); color: var(--pulse); font-size: 14px; font-weight: 500; box-sizing: border-box; }
+
+/* Badge: muted · blue · warn · bad */
+.sv-badge { display: inline-flex; flex-shrink: 0; align-items: center; justify-content: center; gap: var(--space-1\.5); padding: 2px var(--space-2); border: 1px solid var(--raised); border-radius: var(--radius-md); font-family: var(--font-mono); font-size: 13px; line-height: 1.45; color: var(--muted); white-space: nowrap; }
+.sv-badge-blue { border-color: color-mix(in srgb, var(--neural) 40%, transparent); background: color-mix(in srgb, var(--neural) 10%, transparent); color: var(--pulse); }
+.sv-badge-warn { border-color: color-mix(in srgb, var(--warn) 40%, transparent); background: color-mix(in srgb, var(--warn) 10%, transparent); color: var(--warn); }
+.sv-badge-bad { border-color: color-mix(in srgb, var(--bad) 40%, transparent); background: color-mix(in srgb, var(--bad) 10%, transparent); color: var(--bad); }
+
+/* Dot */
+.sv-dot { display: inline-block; width: 8px; height: 8px; flex-shrink: 0; border-radius: var(--radius-full); background: var(--dim); }
+.sv-dot-blue { background: var(--pulse); } .sv-dot-warn { background: var(--warn); } .sv-dot-bad { background: var(--bad); }
+
+/* Card and CardHeader */
+.sv-card { border: 1px solid var(--raised); border-radius: var(--radius-xl); background: color-mix(in srgb, var(--surface) 50%, transparent); }
+.sv-card-header { display: flex; min-height: var(--card-header); align-items: center; justify-content: space-between; gap: var(--space-4); padding: 10px var(--space-5); border-bottom: 1px solid var(--raised); box-sizing: border-box; }
+.sv-card-title { margin: 0; font-size: 17px; font-weight: 600; color: var(--bone); }
+.sv-card-sub { margin: 0; font-size: 15px; color: var(--muted); }
+.sv-card-body { padding: var(--space-4) var(--space-5); }
+.sv-row { display: flex; align-items: center; gap: var(--space-4); padding: var(--space-3) var(--space-5); border-top: 1px solid var(--raised); }
+
+/* StepHeader */
+.sv-step-header { display: flex; flex-direction: column; gap: var(--space-2); }
+.sv-step-top { display: flex; flex-wrap: wrap; align-items: center; justify-content: space-between; gap: var(--space-2) var(--space-6); }
+.sv-step-title { margin: 0; font-size: 30px; font-weight: 600; line-height: 1.15; letter-spacing: -0.02em; color: var(--bone); }
+.sv-step-lead { margin: 0; font-size: 17px; line-height: 1.5; color: var(--soft); }
+
+/* StepFooter */
+.sv-step-footer { display: flex; align-items: center; justify-content: space-between; gap: var(--space-6); padding: var(--space-3) var(--space-10); border-top: 1px solid var(--raised); background: color-mix(in srgb, var(--carbon) 90%, transparent); }
+.sv-step-footer .sv-status { min-width: 0; font-size: 16px; color: var(--soft); }
+.sv-actions { display: flex; align-items: center; gap: var(--space-2); }
+
+/* Stat */
+.sv-stat { display: flex; flex-direction: column; gap: var(--space-1); padding: var(--space-5); }
+.sv-stat-label { font-size: 15px; color: var(--muted); }
+.sv-stat-value { font-size: 40px; font-weight: 600; line-height: 1.1; letter-spacing: -0.02em; color: var(--bone); }
+.sv-stat-unit { margin-left: var(--space-1); font-size: 20px; font-weight: 500; color: var(--muted); }
+.sv-stat-note { font-size: 16px; line-height: 1.5; color: var(--soft); }
+
+/* The three numbers: Score (blue) · Sure (grey, mono) · Minimum (pink, with the shield) */
+.sv-score { color: var(--pulse); }
+.sv-sure { font-family: var(--font-mono); color: var(--muted); }
+.sv-minimum { white-space: nowrap; color: var(--safety); }
+.sv-minimum .sv-icon { display: inline-block; margin-right: 6px; vertical-align: -0.2em; color: var(--safety); }
+
+/* MinimumSlider */
+.sv-slider { display: flex; flex-direction: column; gap: var(--space-1); width: 100%; }
+.sv-slider input { width: 100%; accent-color: var(--neural); }
+.sv-slider-marks { position: relative; height: 20px; margin: 0 var(--space-2); font-family: var(--font-mono); font-size: 13px; color: var(--dim); }
+.sv-slider-marks span { position: absolute; top: 0; transform: translateX(-50%); }
+.sv-slider-marks .sv-on { color: var(--safety); }
+
+/* Switch */
+.sv-switch { position: relative; display: inline-flex; flex-shrink: 0; align-items: center; width: 44px; height: 24px; padding: 0; border: 1px solid var(--divider); border-radius: var(--radius-full); background: var(--raised); cursor: pointer; transition: background-color .2s, border-color .2s; box-sizing: border-box; }
+.sv-switch::after { content: ""; position: absolute; left: 2px; top: 50%; width: 18px; height: 18px; border-radius: var(--radius-full); background: var(--on-neural); box-shadow: 0 1px 2px rgba(0, 0, 0, 0.05); transform: translateY(-50%); transition: transform .2s; }
+.sv-switch[aria-checked="true"] { border-color: var(--neural); background: var(--neural); }
+.sv-switch[aria-checked="true"]::after { transform: translate(22px, -50%); }
+.sv-switch-sm { width: 36px; height: 20px; }
+.sv-switch-sm::after { width: 14px; height: 14px; }
+.sv-switch-sm[aria-checked="true"]::after { transform: translate(18px, -50%); }
+
+/* Fields: label · RequiredTag · input · select */
+.sv-field { display: flex; flex-direction: column; gap: var(--space-2); max-width: 340px; }
+.sv-label { font-size: 16px; font-weight: 500; color: var(--bone); }
+.sv-tag { font-weight: 400; color: var(--muted); }
+.sv-tag-empty { color: var(--warn); }
+.sv-input { height: var(--input-lg); padding: 0 14px; border: 1px solid var(--divider); border-radius: var(--radius-lg); background: var(--surface); color: var(--bone); font: inherit; font-size: 15px; outline: none; box-sizing: border-box; }
+.sv-input::placeholder { color: var(--dim); }
+.sv-input:focus { border-color: var(--pulse); }
+.sv-input-empty { border-color: color-mix(in srgb, var(--warn) 70%, transparent); background: color-mix(in srgb, var(--warn) 5%, transparent); }
+.sv-input-left { border-color: var(--bad); }
+.sv-help { margin: 0; font-size: 15px; color: var(--muted); }
+.sv-help-bad { color: var(--bad); }
+.sv-select { height: var(--field); padding: 0 40px 0 12px; border: 1px solid var(--divider); border-radius: var(--radius-lg); background: var(--surface) url("data:image/svg+xml,%3Csvg xmlns='http://www.w3.org/2000/svg' viewBox='0 0 24 24' fill='none' stroke='%238a97aa' stroke-width='2' stroke-linecap='round' stroke-linejoin='round'%3E%3Cpath d='M6 9l6 6 6-6'/%3E%3C/svg%3E") no-repeat right 14px center / 16px; color: var(--bone); font: inherit; font-size: 16px; appearance: none; outline: none; }
+.sv-select:focus { border-color: var(--pulse); }
+
+/* RoleLine, Hint, MoreDetails */
+.sv-roleline { display: flex; align-items: center; gap: var(--space-2); margin: 0; font-size: 16px; color: var(--soft); }
+.sv-roleline .sv-icon { color: var(--pulse); }
+.sv-roleline b { font-weight: 500; color: var(--bone); }
+.sv-hint { margin: 0; font-size: 15px; line-height: 1.45; color: var(--muted); }
+.sv-more summary { display: inline-flex; align-items: center; gap: var(--space-1\.5); list-style: none; cursor: pointer; font-size: 16px; color: var(--pulse); }
+.sv-more summary::-webkit-details-marker { display: none; }
+.sv-more summary:hover { text-decoration: underline; }
+.sv-more .sv-chev { display: inline-block; transition: transform .15s; }
+.sv-more[open] .sv-chev { transform: rotate(90deg); }
+.sv-more .sv-open { display: none; }
+.sv-more[open] .sv-open { display: inline; }
+.sv-more[open] .sv-closed { display: none; }
+.sv-more-body { margin-top: var(--space-2); font-size: 16px; line-height: 1.5; color: var(--soft); }
+
+/* Wordmark */
+.sv-wordmark { font-family: var(--font-display); font-weight: 900; text-transform: uppercase; letter-spacing: -0.04em; line-height: 1; color: var(--bone); }
+.sv-wordmark i { font-style: normal; color: var(--neural); }
+
+/* Menu (the Export menu's panel) */
+.sv-menu { display: flex; flex-direction: column; width: 380px; max-width: 100%; overflow: hidden; border: 1px solid var(--raised); border-radius: var(--radius-xl); background: var(--surface); box-shadow: var(--shadow-menu); }
+.sv-menu-item { display: flex; flex-direction: column; gap: 2px; padding: var(--space-3) var(--space-4); border: 0; border-bottom: 1px solid var(--raised); background: transparent; text-align: left; font: inherit; cursor: pointer; }
+.sv-menu-item:hover { background: color-mix(in srgb, var(--raised) 40%, transparent); }
+.sv-menu-item:disabled { cursor: not-allowed; opacity: .6; }
+.sv-menu-top { display: flex; align-items: baseline; justify-content: space-between; gap: var(--space-3); }
+.sv-menu-title { font-size: 15px; font-weight: 500; color: var(--bone); }
+.sv-menu-item:disabled .sv-menu-title { color: var(--muted); }
+.sv-menu-ext { font-family: var(--font-mono); font-size: 12px; color: var(--pulse); white-space: nowrap; }
+.sv-menu-item:disabled .sv-menu-ext { color: var(--dim); }
+.sv-menu-text { font-size: 14px; line-height: 1.45; color: var(--muted); }
+.sv-menu-foot { margin: 0; padding: 10px var(--space-4); font-size: 13px; line-height: 1.45; color: var(--muted); background: color-mix(in srgb, var(--void) 40%, transparent); }

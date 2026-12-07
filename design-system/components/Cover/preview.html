@@ -1,0 +1,54 @@
+<!doctype html>
+<html lang="en">
+<head>
+<meta charset="utf-8">
+<title>Silvia</title>
+<link rel="stylesheet" href="../../tokens.css">
+<link rel="stylesheet" href="../bundle.css">
+<style>
+  html, body { margin: 0; height: 100%; }
+  body { background: var(--carbon); color: var(--bone); font-family: var(--font-sans); overflow: hidden; }
+  .cover { position: relative; height: 288px; overflow: hidden; }
+  .art { position: absolute; top: 0; left: 480px; width: 480px; height: 288px; overflow: hidden; }
+  .art svg { display: block; width: 480px; height: 288px; }
+  .brand { fill: var(--neural); }
+  .deep { fill: var(--deep); }
+  .tint { fill: var(--pulse); }
+  .spark { fill: var(--glow); }
+  .blk { rx: var(--radius-lg); }
+  .dot { fill: var(--on-neural); }
+  .dot.spark { fill: var(--glow); }
+  .words { position: absolute; left: var(--space-10); bottom: var(--space-7); max-width: 440px; }
+  .name { margin: 0; font-family: var(--font-display); font-size: 112px; font-weight: 900; line-height: .9; letter-spacing: -0.04em; color: var(--bone); }
+  .tag { margin: var(--space-3) 0 0 4px; font-size: 14px; line-height: 20px; color: var(--muted); }
+</style>
+</head>
+<body>
+<div class="cover">
+<div class="art" aria-hidden="true">
+<svg viewBox="0 0 480 288" width="480" height="288">
+<!--
+  blocks      neural 144×240 bled off the top (the one brand colour, largest) · deep 312×216 bleeding off the right · pulse 96×32 (blue as text, the relief) · glow 32×32 once (the icon's one cyan dot) — about a third of 960×288
+  arrangement one tall neural slab with a wide deep block beside it, bottoms on one line space-6 above the edge, space-6 gutter, two small satellites under the slab space-4 apart
+  pattern     a dot grid, from the app icon's eight dots and the precise, technical, mono-label system: 4 × 8 dots at a space-6 pitch over the deep block in on-neural (it reads on deep in both themes), one in glow, as in the icon
+  scales      sides in space-2 multiples; gutters space-6 and space-4; pitch space-6; corners radius-lg (4px); dots radius-full (r = space-1)
+-->
+<rect class="brand blk" x="24" y="-24" width="144" height="240" rx="4"/>
+<rect class="tint blk" x="24" y="232" width="96" height="32" rx="4"/>
+<rect class="spark blk" x="136" y="232" width="32" height="32" rx="4"/>
+<rect class="deep blk" x="192" y="48" width="312" height="216" rx="4"/>
+<g>
+<circle class="dot" cx="228" cy="84" r="4"/><circle class="dot" cx="252" cy="84" r="4"/><circle class="dot" cx="276" cy="84" r="4"/><circle class="dot" cx="300" cy="84" r="4"/><circle class="dot" cx="324" cy="84" r="4"/><circle class="dot" cx="348" cy="84" r="4"/><circle class="dot" cx="372" cy="84" r="4"/><circle class="dot spark" cx="396" cy="84" r="4"/>
+<circle class="dot" cx="228" cy="108" r="4"/><circle class="dot" cx="252" cy="108" r="4"/><circle class="dot" cx="276" cy="108" r="4"/><circle class="dot" cx="300" cy="108" r="4"/><circle class="dot" cx="324" cy="108" r="4"/><circle class="dot" cx="348" cy="108" r="4"/><circle class="dot" cx="372" cy="108" r="4"/><circle class="dot" cx="396" cy="108" r="4"/>
+<circle class="dot" cx="228" cy="132" r="4"/><circle class="dot" cx="252" cy="132" r="4"/><circle class="dot" cx="276" cy="132" r="4"/><circle class="dot" cx="300" cy="132" r="4"/><circle class="dot" cx="324" cy="132" r="4"/><circle class="dot" cx="348" cy="132" r="4"/><circle class="dot" cx="372" cy="132" r="4"/><circle class="dot" cx="396" cy="132" r="4"/>
+<circle class="dot" cx="228" cy="156" r="4"/><circle class="dot" cx="252" cy="156" r="4"/><circle class="dot" cx="276" cy="156" r="4"/><circle class="dot" cx="300" cy="156" r="4"/><circle class="dot" cx="324" cy="156" r="4"/><circle class="dot" cx="348" cy="156" r="4"/><circle class="dot" cx="372" cy="156" r="4"/><circle class="dot" cx="396" cy="156" r="4"/>
+</g>
+</svg>
+</div>
+<div class="words">
+<p class="name">Silvia</p>
+<p class="tag">Software that connects brain headsets to any interface.</p>
+</div>
+</div>
+</body>
+</html>

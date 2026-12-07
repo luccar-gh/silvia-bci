@@ -121,14 +121,14 @@ try {
 
   await open("demo=4");
   await shot("04a-train-choose");
-  await click("Train profile");
+  await click("Train model");
   await sleep(2600);
   await shot("04b-train-progress");
-  await until(has("Can you use it?"), 15000);
+  await until(has("Can you use it?"), 40000);
   await sleep(800);
   await shot("04c-train-result");
 
-  // point 10: the strip on top, and the robot arm preview
+  // point 10: the demo game, then your own app (iteration 5: the robot arm preview is gone)
   await open("demo=5");
   await sleep(1800);
   await shot("05a-send-demo-game");
@@ -137,9 +137,6 @@ try {
   await click("Send a test command");
   await sleep(900);
   await shot("05b-send-your-app");
-  await click("Robot arm");
-  await sleep(1600);
-  await shot("05c-send-robot-preview");
 
   // points 11, 13, RES-02: the settings, live, paused, the verdict, then the saved summary
   await open("demo=6");
@@ -212,7 +209,7 @@ try {
   // point 2: the same screen in Technical words
   await open("demo=4&mode=technical");
   await click("Train model");
-  await until(has("Can you use it?"), 15000);
+  await until(has("Can you use it?"), 40000);
   await sleep(800);
   await shot("t1-train-result-technical");
 

@@ -1,7 +1,6 @@
 "use client";
 
-import { useMode } from "@/lib/mode";
-import type { ReactNode } from "react";
+import { createContext, useContext, type ReactNode } from "react";
 
 /**
  * Plain words (ITERATION_3_DECISIONS.md, points 2 and 3). The prototype has its own
@@ -16,6 +15,21 @@ const NOUNS = {
     Tries: "Tries",
     profile: "profile",
     Profile: "Profile",
+    recording: "recording",
+    Recording: "Recording",
+    result: "test result",
+    Result: "Test result",
+    results: "test results",
+    setup: "ready-made setup",
+  },
+  /** iteration 5: the prototype's one wording (Plain's words, with trial and model) */
+  middle: {
+    try: "trial",
+    tries: "trials",
+    Try: "Trial",
+    Tries: "Trials",
+    profile: "model",
+    Profile: "Model",
     recording: "recording",
     Recording: "Recording",
     result: "test result",
@@ -47,10 +61,16 @@ export type Words = Record<keyof (typeof NOUNS)["plain"], string> & {
   count: (n: number) => string;
 };
 
+/** iteration 5: Technical details are for data scientists, so they keep the technical words */
+const WordsContext = createContext<"middle" | "technical">("middle");
+export const TechnicalWords = ({ children }: { children: ReactNode }) => <WordsContext.Provider value="technical">{children}</WordsContext.Provider>;
+
 export function useWords(): Words {
-  const { mode } = useMode();
-  const tech = mode === "technical";
-  const nouns = NOUNS[tech ? "technical" : "plain"];
+  // iteration 5: the prototype has one wording, in the middle: professional, without needless complexity. It is the
+  // Plain text (explanations shown) with two standard terms, trial and model. Technical details use the technical words
+  // (TechnicalWords). The website keeps its Plain / Technical switch.
+  const tech = useContext(WordsContext) === "technical";
+  const nouns = tech ? NOUNS.technical : NOUNS.middle;
   return {
     ...nouns,
     tech,
@@ -143,7 +163,8 @@ export function Score({ accuracy, short = false, className = "" }: { accuracy: n
   const pct = Math.round(accuracy * 100);
   return (
     <span className={`text-pulse ${className}`}>
-      {tech ? `${pct}% accuracy` : short ? `right ${outOf10(accuracy)} of 10` : `Right about ${outOf10(accuracy)} of 10 times`}
+      {/* iteration 5: the prototype's one wording: a percentage everyone reads, with "about 9 of 10" where there's room */}
+      {tech || short ? `${pct}% accuracy` : `${pct}% accuracy, about ${outOf10(accuracy)} of 10`}
     </span>
   );
 }

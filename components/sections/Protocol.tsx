@@ -145,7 +145,7 @@ function TryIt() {
             {T.title}
           </h3>
           <div className="flex flex-col items-start gap-6 lg:col-span-7">
-            <p className="max-w-[56ch] text-[17px] leading-[28px] text-soft md:text-[19px] md:leading-[30px]">{T.text}</p>
+            <Swap v={T.text} as="p" className="max-w-[56ch] text-[17px] leading-[28px] text-soft md:text-[19px] md:leading-[30px]" />
             <div className="hidden flex-wrap items-center gap-3 lg:flex print:hidden">
               <Button href={PROTOTYPE_START} arrow="→" onClick={() => track("proto_open", { place: "tour" })}>
                 {T.open}
