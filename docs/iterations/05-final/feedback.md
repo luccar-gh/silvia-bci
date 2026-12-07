@@ -1,4 +1,4 @@
-# Final version · SUS test
+# Iteration 5 · Feedback and test data
 
 ## Session
 
@@ -7,12 +7,12 @@
 | Date, place | 5 December 2026, a Romanian dinner event in Odense |
 | Device | Lenovo T15 laptop, Brave browser |
 | Build | https://silvia-snowy.vercel.app/prototype, Plain wording |
-| People | 6 (S01–S06): 5 SDU master's students, 1 entrepreneur in Denmark; none with BCI or EEG experience |
+| People | 6 (S01–S06), 5 SDU master's students and 1 entrepreneur in Denmark. None with BCI or EEG experience |
 | Recruitment | Asked at the event (convenience sample) |
 | Moderator | One team member, who was also the note-taker |
-| Language | Consent, guidance and tasks spoken in Romanian; statements and extra questions in English |
-| Consent | Read aloud to all 6; anonymous codes; no recording; simulated data; not a medical product |
-| Answers | Online form; S01–S04 on 5 December, S05–S06 on 6 December |
+| Language | Consent, guidance and tasks spoken in Romanian. Statements and extra questions in English |
+| Consent | Read aloud to all 6, with anonymous codes, no recording, simulated data and a note that it is not a medical product |
+| Answers | Online form, S01–S04 on 5 December and S05–S06 on 6 December |
 
 ## Tasks
 

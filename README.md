@@ -27,15 +27,15 @@ Silvia is a student project from the course 02810 UX Design Prototyping at DTU, 
 
 ## Versions
 
-`main` is the final version, the one online. Every iteration has a commit and a tag.
+`main` is the final version, the one online. Every iteration has a commit, a tag and a folder in `docs/iterations/`. Each folder follows the same five steps, what we wanted to find out, what we built, how we tested it, the results and what we learned.
 
-| Tag | Version | Online from |
+| Tag | Iteration | Online from |
 | --- | --- | --- |
-| `iteration-1` | The idea, a landing page with a five-step tour of the product | 9 Nov 2026 |
-| `iteration-2` | The first prototype with all six steps | 14 Nov 2026 |
-| `iteration-3` | Made for newcomers to brain headsets | 19 Nov 2026 |
-| `iteration-4` | Less text and more trust | 29 Nov 2026 |
-| `iteration-5` | The final version, with this documentation and the design system | 2 Dec 2026 |
+| `iteration-1` | [1 · The idea](docs/iterations/01-idea/) | 9 Nov 2026 |
+| `iteration-2` | [2 · First prototype](docs/iterations/02-first-prototype/) | 14 Nov 2026 |
+| `iteration-3` | [3 · For newcomers](docs/iterations/03-newcomers/) | 19 Nov 2026 |
+| `iteration-4` | [4 · Clarity and trust](docs/iterations/04-clarity-and-trust/) | 29 Nov 2026 |
+| `iteration-5` | [5 · Final version](docs/iterations/05-final/) | 2 Dec 2026 |
 
 We learned to work with Git and version control during the project and used it from iteration 4 on. The code of iterations 1 to 3 comes from the copies our hosting service kept of each version we put online, so each of those commits holds exactly what was online then, with the date it went online.
 
