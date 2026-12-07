@@ -2,7 +2,9 @@
 
 ## AI first
 
-We worked with an AI-first mindset. AI tools were part of the process from the first week, and we used them to design, build and check Silvia. The idea is close to the design engineer, someone who designs and builds in the same place instead of handing over static files. We set the direction and made the decisions, and AI helped us get to a working product faster. Our main tool was Claude, made by Anthropic.
+We worked with an AI-first mindset. AI tools were part of the process from the first week, and we used them to design, build and check Silvia. We set the direction and made the decisions. Our main tool was Claude, made by Anthropic.
+
+This way of working is close to the design engineer, a newer role in product teams that joins design and development in one role. The same person designs a screen and builds it in code, so there is no handover of static mock-ups, and every design decision can be tried in the real product right away. AI tools make this role much easier to take on.
 
 ## One brief to start from
 
@@ -24,15 +26,9 @@ In iteration 5 we collected the tokens, the components and the writing rules fro
 
 | Part | How |
 | --- | --- |
-| Landing page, prototype | Built in code with AI, from our instructions. We reviewed every change in the browser. |
-| Design system | AI helped us collect the tokens, components and writing rules from the code. |
-| FigJam board | AI helped us place our own canvases, maps and flows on the board. |
-| Checks | Some checks were run by AI, for example persona walkthroughs, reviews, word counts and a tone check. They are marked **AI** in these documents. |
-| Texts | AI helped us structure and draft texts, including the report and parts of this repository, and fix wording and spelling. We edited everything. |
-| Not used | Tests with people, notes, SUS scores and design decisions. No participant, answer or number was generated. |
+| Landing page, prototype | Built in code with AI, from our instructions. |
+| Design system | Collected from the code with AI. |
+| FigJam board | AI helped us place our canvases, maps and flows. |
+| Checks | Some reviews were run by AI. They are marked **AI** in these documents. |
 
 No people took part in the AI checks, so we never count them as user feedback.
-
-## What we learned
-
-Speed was the big win, and we could show a new version every week. It also made it easy to build more than we had tested, and the screens filled up with text. Some testers felt the text sounded AI-made and trusted the product less, so we cut words and checked the tone of every screen. AI checks are quick, but most of the findings that changed the product came from people. Next time we would keep the same order, a clear brief first, then the real product in code, then tests with people.
