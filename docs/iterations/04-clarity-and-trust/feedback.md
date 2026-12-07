@@ -59,7 +59,7 @@ Written comments after the pitch presentation on 30 November 2026 (2 from staff,
 | 4-040 | Pitch, team note 1 | Wants more detail on sensitivity and the raw curve, or a plug-in model so different models can be compared. Sees it as under-developed on what is going on technically. | N5 |
 | 4-041 | Pitch, team note 2 | Unique idea. Liked the sensor tracking and that it helps disabled people. The plain mode should be plainer and simpler. | P1 |
 | 4-042 | Pitch, team note 3 | Easy to understand, and the scope is clear. 'They want this from the report.' Good, well-documented process. | P1 |
-| 4-043 | Pitch, Staff | Per and the TA gave very good reviews of the presentation. | P1 |
+| 4-043 | Pitch, Staff | The teacher and the TA gave very good reviews of the presentation. | P1 |
 | 4-044 | Pitch, Audience | The audience did not get it to the same level. The product and customer segment are hard to understand. | T3 |
 | 4-045 | Pitch, Audience | Slim down the text in the workflow. Many people said it is too much information. | T1 |
 

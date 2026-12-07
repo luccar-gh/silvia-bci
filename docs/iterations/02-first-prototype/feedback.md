@@ -6,7 +6,7 @@ AI checks are marked **AI**, and no people took part in them.
 
 | From | Feedback | What we changed |
 |---|---|---|
-| Teachers (19 Nov) | **Course rules.** Public FigJam. Story maps in Per's structure, one per user type, colours by iteration. Wireframes with arrows labelled Trigger, Rules, Feedback. No business content. No AI-generated report text. | Board made public. Three story maps. Wireframes with 34 views and 33 arrows. Business content removed from the deck on 19 Nov. How we used AI is in [process.md](../../process.md). |
+| Teachers (19 Nov) | **Course rules.** Public FigJam. Story maps in the teacher's structure, one per user type, colours by iteration. Wireframes with arrows labelled Trigger, Rules, Feedback. No business content. No AI-generated report text. | Board made public. Three story maps. Wireframes with 34 views and 33 arrows. Business content removed from the deck on 19 Nov. How we used AI is in [process.md](../../process.md). |
 | Teachers | **Validation.** Never claim tests with people who did not take part. AI testing only as a marked supplement. Documentation detailed enough to repeat the test. Tables with the precise data. | AI checks labelled as AI. The tests are documented in detail in the report and in these files. |
 | Team review | **Audience, privacy, integration.** BCI researchers and ML engineers first. A short privacy disclaimer. Share commands, not raw signals. Make clear what Silvia sends. | First line “For BCI researchers and ML engineers”. A “Private by design” note. One JSON message per command. |
 | Wireframe comments (11 threads) | **Connecting and recording.** How to connect the headset. Ask for other devices. Say “the participant” and explain the experiment. Cues must follow the set-up. | Steps per headset. “Ask for it” for missing headsets. Operator and wearer named. Only the left/right hand set-up can be chosen. |
@@ -20,12 +20,12 @@ AI checks are marked **AI**, and no people took part in them.
 | ID | From | Feedback | Theme |
 |---|---|---|---|
 | 2-001 | Teachers, Staff | Diagrams and maps go in the public FigJam everyone can access. | N1 |
-| 2-002 | Teachers, Staff | User story maps follow Per's structure. | N1 |
+| 2-002 | Teachers, Staff | User story maps follow the teacher's structure. | N1 |
 | 2-003 | Teachers, Staff | Story colours show when a story was added, not the part of the product. | N1 |
 | 2-004 | Teachers, Staff | One story map per user type (Dev-X, training the model with a user, the user themselves). | N1 |
 | 2-005 | Teachers, Staff | No AI-generated text in the report. Keep it short. | N1 |
 | 2-006 | Teachers, Staff | No business content (pricing, willingness to pay). | N1 |
-| 2-007 | Teachers, Staff | Wireframes annotated Per's way. Arrows from the specific trigger to the destination view, labelled with Trigger, Rules and Feedback. | N1 |
+| 2-007 | Teachers, Staff | Wireframes annotated the way the teacher asked. Arrows from the specific trigger to the destination view, labelled with Trigger, Rules and Feedback. | N1 |
 | 2-008 | Teachers, Staff | Never claim tests with a group that did not take part. | N3 |
 | 2-009 | Teachers, Staff | AI testing only as a supplement to tests with people, clearly marked, with its limits. | N3 |
 | 2-010 | Teachers, Staff | Test documentation detailed enough to repeat the test exactly. | N3 |
